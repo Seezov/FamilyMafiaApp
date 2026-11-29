@@ -44,7 +44,7 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={absolute('og.png')} />
-    <meta property="og:url" content={new URL(Astro.url.pathname, 'https://seezov.github.io').toString()} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).toString()} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#111318" />
     <script is:inline>

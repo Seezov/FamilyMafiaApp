@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const dist = path.resolve('dist');
 const dataDir = process.env.SITE_DATA_DIR ?? path.resolve('data');
-const base = '/FamilyMafiaApp/';
+const base = '/';
 const errors = [];
 // The Firebase web key is public by design (firestore.rules guard the data);
 // it is the only key allowed in the build.
@@ -22,7 +22,7 @@ for (const file of files) {
   if (keys.some((k) => k !== allowedKey)) errors.push(`API key pattern in ${path.relative(dist, file)}`);
   if (!file.endsWith('.html')) continue;
   for (const [, url] of text.matchAll(/(?:href|src)="([^"]+)"/g)) {
-    if (!url.startsWith(base)) continue;
+    if (!url.startsWith(base) || url.startsWith('//')) continue;
     const rel = decodeURI(url.slice(base.length).split(/[?#]/)[0]);
     let target = path.join(dist, rel);
     if (rel === '' || rel.endsWith('/')) target = path.join(target, 'index.html');

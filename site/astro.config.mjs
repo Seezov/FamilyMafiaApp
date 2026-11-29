@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://seezov.github.io',
-  base: '/FamilyMafiaApp',
+  site: 'https://familymafia.club',
+  base: '/',
   trailingSlash: 'always',
   build: { format: 'directory' },
 });

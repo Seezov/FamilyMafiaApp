@@ -76,7 +76,7 @@ Bundled seasons from `assets/raw/*.json`. Remote seasons from Google Sheets API 
 
 ## Web site
 
-Deployed to https://seezov.github.io/FamilyMafiaApp/ by `.github/workflows/web.yml`
+Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbun) by `.github/workflows/web.yml`
 (push to `feature/flutter_migration`, nightly, or "Run workflow"). The workflow file
 must also be on `master` — GitHub only runs `schedule` / shows the button from the
 default branch.
