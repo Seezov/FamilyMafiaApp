@@ -90,7 +90,7 @@ const placeTip = (p: number) => (p > 100 ? `Мала ліга #${p - 100}` : und
   .years a { padding: 7px 13px; font-weight: 600; color: var(--muted); }
   .years a:hover { color: var(--text); }
   .years a[aria-current='page'] { background: var(--text); color: var(--panel); }
-  .standings .row { display: grid; grid-template-columns: 3em 1fr repeat(5, 6.5em); gap: 6px; align-items: center; padding: 8px 4px; }
+  .standings .row { display: grid; grid-template-columns: 42px 1fr repeat(5, 91px); /* px, not em: the head row has a smaller font */ gap: 6px; align-items: center; padding: 8px 4px; }
   .rank { font-family: var(--font-display); font-weight: 700; justify-self: center; width: 28px; height: 28px; display: grid; place-items: center; }
   .rank.r1 { background: var(--gold); color: #111318; } .rank.r2 { background: var(--silver); color: #111318; } .rank.r3 { background: var(--bronze); color: #fff; }
   .standings .head { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--panel-2); }
@@ -106,7 +106,7 @@ const placeTip = (p: number) => (p > 100 ? `Мала ліга #${p - 100}` : und
   .num { text-align: center; font-variant-numeric: tabular-nums; }
   .strong { font-weight: 600; }
   @media (max-width: 640px) {
-    .standings .row { grid-template-columns: 2.5em 1fr 4.5em 4em; }
+    .standings .row { grid-template-columns: 35px 1fr 63px 72px; }
     .standings .row > :nth-child(n + 5) { display: none; }
     .entries li { grid-template-columns: 1fr 3em 4em; }
     .entries .kind { display: none; }

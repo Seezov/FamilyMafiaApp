@@ -12,6 +12,7 @@ const data = JSON.stringify({ players, base: href('') }).replace(/</g, '\\u003c'
 
   <section data-view="signed-out" class="box" hidden>
     <p>Увійди, щоб привʼязати свій акаунт до гравця клубу.</p>
+    <p id="inapp-note" class="msg-warn" hidden></p>
     <button class="btn primary" id="sign-in" type="button">Увійти через Google</button>
   </section>
 

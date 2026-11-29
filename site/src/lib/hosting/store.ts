@@ -5,7 +5,7 @@ import { rememberAdmin } from '../admin-flag';
 import {
   collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where, type Timestamp,
 } from 'firebase/firestore';
-import { auth, db, signIn, signOutUser } from '../firebase';
+import { auth, db, popupClosed, signIn, signOutUser } from '../firebase';
 import type { DocBody } from './form';
 import type { GameDoc } from './types';
 
@@ -57,6 +57,6 @@ export function explainError(e: unknown): string {
   const code = (e as { code?: string }).code ?? '';
   if (code === 'permission-denied') return 'Немає прав зберегти цю гру (не ведучий або чужа гра).';
   if (code === 'unavailable' || code === 'deadline-exceeded' || !navigator.onLine) return 'Немає зʼєднання. Чернетка збережена — спробуй ще.';
-  if (code === 'auth/popup-closed-by-user') return 'Вхід скасовано.';
+  if (code === 'auth/popup-closed-by-user') return popupClosed();
   return `Помилка: ${code || (e as Error).message}`;
 }

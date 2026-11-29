@@ -1,5 +1,5 @@
 // The /account/ page: sign-in, claiming a player, nick + avatar settings.
-import { signIn, signOutUser } from '../lib/firebase';
+import { IN_APP_HINT, inAppBrowser, signIn, signOutUser } from '../lib/firebase';
 import { cancelClaim, explainAccountError, getClaim, getMyInvite, listProfiles, onAccount, redeemInvite, saveProfile, submitClaim, type AccountUser } from '../lib/account/store';
 import { accountView, pickList, takenKeys, type Claim, type Profile } from '../lib/account/state';
 import { cropRect, encodeAvatar } from '../lib/account/avatar';
@@ -126,6 +126,7 @@ async function refresh() {
 function alertBox(text: string) { $('who').textContent = text; }
 
 $('sign-in').addEventListener('click', () => signIn().catch((e) => alertBox(explainAccountError(e))));
+if (inAppBrowser()) { $('inapp-note').textContent = IN_APP_HINT; $('inapp-note').hidden = false; }
 $('sign-out').addEventListener('click', async () => { remember(null); await signOutUser(); });
 $('pick-q').addEventListener('input', renderPick);
 $('pick-list').addEventListener('click', async (e) => {

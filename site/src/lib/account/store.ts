@@ -4,7 +4,7 @@ import { rememberAdmin } from '../admin-flag';
 import {
   collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch, type Timestamp,
 } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth, db, popupClosed } from '../firebase';
 import { playerKey } from '../profiles/core';
 import type { Claim, Profile } from './state';
 import { inviteKey, type Invite } from './invites';
@@ -136,6 +136,6 @@ export function explainAccountError(e: unknown): string {
   const code = (e as { code?: string }).code ?? '';
   if (code === 'permission-denied') return 'Немає прав на цю дію (або гравця вже привʼязано).';
   if (code === 'unavailable' || code === 'deadline-exceeded' || !navigator.onLine) return 'Немає зʼєднання — спробуй ще.';
-  if (code === 'auth/popup-closed-by-user') return 'Вхід скасовано.';
+  if (code === 'auth/popup-closed-by-user') return popupClosed();
   return `Помилка: ${code || (e as Error).message}`;
 }
