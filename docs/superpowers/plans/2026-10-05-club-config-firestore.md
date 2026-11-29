@@ -300,14 +300,14 @@ describe('clubBody', () => {
     const file: SeasonConfigFile = {
       tournaments: [
         { season: 30, type: 'minicap', name: ' A ', games: 3, date: '', podium: ['x', ' '] },
-        { season: 31, type: 'maxicap', name: 'B', games: 5, date: '01.09.2026', status: 'detected', podium: [] },
+        { season: 31, type: 'bigcap', name: 'B', games: 5, date: '01.09.2026', status: 'detected', podium: [] },
       ],
       rejectedCandidates: ['31|2026-09-08'],
     };
     expect(clubBody(file, { '31': 41 })).toEqual({
       tournaments: [
         { season: 30, type: 'minicap', name: 'A', games: 3, podium: ['x'] },
-        { season: 31, type: 'maxicap', name: 'B', games: 5, date: '01.09.2026', status: 'detected', podium: [] },
+        { season: 31, type: 'bigcap', name: 'B', games: 5, date: '01.09.2026', status: 'detected', podium: [] },
       ],
       rejectedCandidates: ['31|2026-09-08'],
       gameLimits: { '31': 41 },

@@ -14,7 +14,7 @@ const places = ['1 місце', '2 місце', '3 місце'];
 ---
 <Base
   title="Турніри"
-  description={`Турнірів: ${d.totals.tournaments}, ігор: ${d.totals.games} — мінікапи, максікапи, бігкапи, марафони й кубки по сезонах.`}
+  description={`Турнірів: ${d.totals.tournaments}, ігор: ${d.totals.games} — мінікапи, бігкапи, марафони й кубки по сезонах.`}
   active="tournaments"
 >
   <div class="pagehead"><h1 class="display">Турніри</h1></div>
@@ -89,7 +89,7 @@ const places = ['1 місце', '2 місце', '3 місце'];
 </Base>
 
 <style>
-  .t-minicap { --c: var(--t-minicap); } .t-maxicap { --c: var(--t-maxicap); } .t-bigcap { --c: var(--t-bigcap); }
+  .t-minicap { --c: var(--t-minicap); } .t-bigcap { --c: var(--t-bigcap); }
   .t-marathon { --c: var(--t-marathon); } .t-tournament { --c: var(--t-tournament); }
 
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }

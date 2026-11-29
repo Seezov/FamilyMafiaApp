@@ -75,7 +75,7 @@ void main() {
         t(TournamentType.minicap, ['Браун', 'A', 'B']),
         t(TournamentType.minicap, ['A', 'B', 'Braun']),
         t(TournamentType.bigcap, ['A', 'Braun']),
-        t(TournamentType.maxicap, ['A', 'B', 'C', 'Braun']), // 4th: no prize
+        t(TournamentType.bigcap, ['A', 'B', 'C', 'Braun']), // 4th: no prize
         t(TournamentType.marathon, const []),
       ],
       resolver,

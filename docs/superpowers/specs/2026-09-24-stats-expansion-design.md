@@ -59,12 +59,12 @@
 `remote_config.json`, поле `tournaments`):
 
 ```json
-{"type": "minicap|maxicap|marathon|tournament", "name": "Мінікап 26.03", "games": 4, "date": "2026-03-26"}
+{"type": "minicap|bigcap|marathon|tournament", "name": "Мінікап 26.03", "games": 4, "date": "2026-03-26"}
 ```
 
 Початкові дані — зі сторінки «Турніри Family Mafia» (зібрано з Google-таблиць
 сезонів 0–30). Типи: мінікап (разом з фіналами мінікапів і «міні міні-капом»),
-максікап, марафон, турнір (загальна категорія: кубки, Big/Біг-серія, NoTail,
+бігкап, марафон, турнір (загальна категорія: кубки, Big/Біг-серія, NoTail,
 Alligators, Вівторок, Master Shifu, CheRog, FAS, Ліга №1).
 Нагадування: після зміни `remote_config.json` пушити і `master`, і
 `feature/flutter_migration`.
@@ -96,7 +96,7 @@ Overview не рахує порожні ніки, `_blank_*` і `kExcludedPlayer
 | Host avg мінус | середній мінус за гру, мін. 20 відведених | тільки Main |
 | No host | к-сть ігор без ведучого (без топ-4) | тільки Main; для 0–1 — «no data» |
 
-Під сіткою — чипи турнірів сезону за типами («2 мінікапи · 3 максікапи»),
+Під сіткою — чипи турнірів сезону за типами («2 мінікапи · 3 бігкапи»),
 кольори як на сторінці турнірів.
 «Most Killed» лишається нагородою в Season Awards.
 
@@ -108,7 +108,7 @@ Overview не рахує порожні ніки, `_blank_*` і `kExcludedPlayer
 повноекранна таблиця з усіма сезонами.
 
 Колонки: Season · Games · City WR · Mafia WR · Players · Main league ·
-Minicaps · Maxicaps · Marathons · Tournaments · Most games · MVP · Most ПУ ·
+Minicaps · Bigcaps · Marathons · Tournaments · Most games · MVP · Most ПУ ·
 Top ПУ % · Most hosted · Host avg + · Best Don · Best Sheriff · Best Civilian ·
 Best Mafia.
 Колонки з іменами сортуються за числом біля імені (MVP / Best-ролі — за їхнім

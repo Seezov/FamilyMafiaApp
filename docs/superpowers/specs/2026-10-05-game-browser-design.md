@@ -116,7 +116,7 @@ Rules for 17+:
 
 A row with only column A filled, within the 3 rows above a «Дата» row, is the label of that game
 (seasons 19–30 have ≈40: «1 стіл», «2-ИЙ СТІЛ», «МІНІКАП», «Family Combat DAY 1», «Гра 3»,
-«Максікап 2025-11-25», «Стіл 1, гра 1»…). A label naming a table (`стіл` with a 1 or 2, any case,
+«Бігкап 2025-11-25», «Стіл 1, гра 1»…). A label naming a table (`стіл` with a 1 or 2, any case,
 «1-ИЙ»/«2-ИЙ» included) sets `table` for that game **and the following games of the same date**
 until another table label; such a label is not also shown as an event label. Any other label is
 stored in `label` for that one game.

@@ -70,7 +70,7 @@ const seasons = [...new Set([...d.tournaments.map((t) => t.season), ...d.candida
   .dbg-head .acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 0;
     color: var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 15%, transparent); }
-  .chip.t-minicap { --c: var(--t-minicap); } .chip.t-maxicap { --c: var(--t-maxicap); } .chip.t-bigcap { --c: var(--t-bigcap); }
+  .chip.t-minicap { --c: var(--t-minicap); } .chip.t-bigcap { --c: var(--t-bigcap); }
   .chip.t-marathon { --c: var(--t-marathon); } .chip.t-tournament { --c: var(--t-tournament); }
   .chip.s-detected { --c: var(--mid); } .chip.s-confirmed { --c: var(--good); } .chip.s-sheet { --c: var(--muted); }
   .chip.s-candidate { --c: var(--sheriff); } .chip.s-pending { --c: var(--accent); }

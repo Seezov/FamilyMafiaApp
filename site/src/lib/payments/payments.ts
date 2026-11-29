@@ -3,7 +3,7 @@
 // club's (see chargeFor). Debt = charged − paid, from config.startSeason on.
 
 export const EVENT_TYPES = {
-  marathon: 'Марафон', series: 'Серія', minicap: 'Мінікап', bigcap: 'Бігкап', maxicap: 'Максікап', tournament: 'Турнір',
+  marathon: 'Марафон', series: 'Серія', minicap: 'Мінікап', bigcap: 'Бігкап', tournament: 'Турнір',
 } as const;
 export type EventType = keyof typeof EVENT_TYPES;
 export const isEventType = (v: unknown): v is EventType => typeof v === 'string' && v in EVENT_TYPES;
@@ -93,7 +93,7 @@ export function eventDates(tournaments: { season?: number; type?: string; date?:
   const out = new Map<string, EventType>();
   for (const t of tournaments) {
     if ((t.season ?? 0) < startSeason || !t.date) continue;
-    const type: EventType | null = t.type === 'marathon' || t.type === 'minicap' || t.type === 'bigcap' || t.type === 'maxicap' ? t.type
+    const type: EventType | null = t.type === 'marathon' || t.type === 'minicap' || t.type === 'bigcap' ? t.type
       : t.type === 'tournament' && tournamentDays(t.date).length > 1 ? 'series' : t.type === 'tournament' ? 'tournament' : null;
     if (type) for (const d of tournamentDays(t.date)) out.set(d, type);
   }
