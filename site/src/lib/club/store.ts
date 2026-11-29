@@ -11,7 +11,7 @@ export { signIn, signOutUser };
 export type ClubAdmin = { uid: string; email: string; name: string; admin: boolean };
 
 const clubRef = () => doc(db, 'config', 'club');
-const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
+const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid });
 
 export function onClubUser(cb: (u: ClubAdmin | null | 'not-host') => void) {
   onAuthStateChanged(auth, async (u) => {

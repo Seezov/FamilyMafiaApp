@@ -5,7 +5,7 @@ import type { ClubAdmin } from '../club/store';
 import type { EventDraft } from './validate';
 
 const events = () => collection(db, 'events');
-const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
+const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid });
 const body = (d: EventDraft) => ({
   year: d.year, kind: d.kind, name: d.name.trim(), date: d.date,
   stars: d.kind === 'tournament' ? d.stars : null,

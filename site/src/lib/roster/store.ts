@@ -7,7 +7,7 @@ import { moveForRosterOp } from '../federations/core';
 import { fedRef, fedStamp, toFedDoc } from '../federations/store';
 
 const ref = () => doc(db, 'config', 'players');
-const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
+const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid });
 const toEntries = (raw: unknown): RosterEntry[] => (Array.isArray(raw) ? raw : []).map((p) => ({
   name: String(p?.name ?? ''),
   nicknames: Array.isArray(p?.nicknames) ? p.nicknames.map(String) : [],

@@ -26,7 +26,7 @@ describe('formToDoc', () => {
   });
   it('round-trips through docToForm (penalties shown positive)', () => {
     const f = emptyForm(32, '2026-12-03'); f.seats[0].penalty = '0.5'; f.result = 'city'; f.gameNumber = 2; f.host = 'X';
-    const back = docToForm({ ...formToDoc(f), createdBy: 'u', createdByEmail: 'e', createdAt: null, updatedBy: 'u', updatedAt: null });
+    const back = docToForm({ ...formToDoc(f), createdBy: 'u', createdAt: null, updatedBy: 'u', updatedAt: null });
     expect(back.seats[0].penalty).toBe('0.5');
     expect(back.gameNumber).toBe(2);
   });

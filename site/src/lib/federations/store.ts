@@ -6,7 +6,7 @@ import type { ClubAdmin } from '../club/store';
 import { applyFedOp, type FedDoc, type FedOp } from './core';
 
 export const fedRef = () => doc(db, 'config', 'federations');
-export const fedStamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
+export const fedStamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid });
 export const toFedDoc = (raw: Record<string, unknown> | undefined): FedDoc => ({
   links: (raw?.links ?? {}) as FedDoc['links'],
   rejected: (raw?.rejected ?? {}) as FedDoc['rejected'],

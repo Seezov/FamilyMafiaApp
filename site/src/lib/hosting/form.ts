@@ -1,6 +1,6 @@
 import type { FormSeat, FormState, GameDoc } from './types';
 
-export type DocBody = Omit<GameDoc, 'createdBy' | 'createdByEmail' | 'createdAt' | 'updatedBy' | 'updatedAt'>;
+export type DocBody = Omit<GameDoc, 'createdBy' | 'createdAt' | 'updatedBy' | 'updatedAt'>;
 
 /** Trim and collapse inner whitespace — "Іван  Петров" and "Іван Петров" are one player. */
 export const normalizeName = (s: string) => s.trim().replace(/\s+/g, ' ');

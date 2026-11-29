@@ -26,20 +26,32 @@ service cloud.firestore {
     // Allowed «Доп»: 0.2–1.0 in steps of 0.1, or 1.3. Keep in sync with site/src/lib/hosting/additional.ts.
     function validAdditional(n) { return n in [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.3]; }
     function validSeat(s) {
-      return s.player is string && s.player.size() > 0
+      return s.player is string && s.player.size() > 0 && s.player.size() <= 60
         && s.role in ['Мирний', 'Мафія', 'Дон', 'Шериф']
         && (!('additional' in s) || s.additional == 0 || validAdditional(s.additional));
     }
 
+    // Slots are 0–10 ints (0 = none / the whole game): they are rendered into the admins' /host/ page.
+    function slotInt(v) { return v is int && v >= 0 && v <= 10; }
+    function validProto(p) {
+      return p.keys().hasOnly(['slot', 'version', 'color']) && slotInt(p.slot)
+        && (p.get('version', null) == null || slotInt(p.version))
+        && (p.get('color', null) == null
+          || (p.color.keys().hasOnly(['slot', 'black']) && slotInt(p.color.slot) && p.color.black is bool));
+    }
+    // Rules cannot loop: check every index up to the list's cap. Comments are only capped (checking 20
+    // entries hits the rules' evaluation limit); /host/ coerces their slots to numbers before rendering.
+    function protoAt(l, i) { return l.size() <= i || validProto(l[i]); }
+
     function validGame(d) {
       return d.keys().hasOnly(['season', 'date', 'table', 'gameNumber', 'host', 'seats', 'firstKilled',
           'supportFive', 'protocol', 'result', 'comments',
-          'createdBy', 'createdByEmail', 'createdAt', 'updatedBy', 'updatedAt'])
+          'createdBy', 'createdAt', 'updatedBy', 'updatedAt'])
         && d.season is int
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.table in [1, 2]
         && d.gameNumber is int && d.gameNumber >= 1
-        && d.host is string && d.host.size() > 0
+        && d.host is string && d.host.size() > 0 && d.host.size() <= 60
         && d.seats is list && d.seats.size() == 10
         && validSeat(d.seats[0]) && validSeat(d.seats[1]) && validSeat(d.seats[2]) && validSeat(d.seats[3])
         && validSeat(d.seats[4]) && validSeat(d.seats[5]) && validSeat(d.seats[6]) && validSeat(d.seats[7])
@@ -47,8 +59,11 @@ service cloud.firestore {
         && d.firstKilled is int && d.firstKilled >= 0 && d.firstKilled <= 10
         && d.supportFive is list && d.supportFive.size() <= 5
         && d.protocol is list && d.protocol.size() <= 9
+        && protoAt(d.protocol, 0) && protoAt(d.protocol, 1) && protoAt(d.protocol, 2) && protoAt(d.protocol, 3)
+        && protoAt(d.protocol, 4) && protoAt(d.protocol, 5) && protoAt(d.protocol, 6) && protoAt(d.protocol, 7)
+        && protoAt(d.protocol, 8)
         && d.result in ['city', 'mafia', 'unrated']
-        && d.comments is list
+        && d.comments is list && d.comments.size() <= 20
         && d.updatedBy == request.auth.uid
         && d.updatedAt == request.time;
     }
@@ -58,13 +73,11 @@ service cloud.firestore {
       // Auto ids only: the id is rendered into the /host/ page.
       allow create: if isHost() && id.matches('^[A-Za-z0-9]{20}$') && validGame(request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdByEmail == email()
         && request.resource.data.createdAt == request.time;
       allow update: if isHost()
         && (resource.data.createdBy == request.auth.uid || isAdmin())
         && validGame(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.createdByEmail == resource.data.createdByEmail
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
     }
@@ -221,26 +234,24 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['tournaments', 'rejectedCandidates', 'gameLimits',
-             'updatedAt', 'updatedBy', 'updatedByEmail'])
+             'updatedAt', 'updatedBy'])
         && request.resource.data.tournaments is list
         && request.resource.data.rejectedCandidates is list
         && request.resource.data.gameLimits is map
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedByEmail == email();
+        && request.resource.data.updatedBy == request.auth.uid;
     }
 
     // Roster player ↔ federation profile links, confirmed on /federations/edit/. Keys are roster display names.
     match /config/federations {
       allow read: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['links', 'rejected', 'gameDecisions', 'updatedAt', 'updatedBy', 'updatedByEmail'])
+        && request.resource.data.keys().hasOnly(['links', 'rejected', 'gameDecisions', 'updatedAt', 'updatedBy'])
         && request.resource.data.links is map
         && request.resource.data.rejected is map
         && (!('gameDecisions' in request.resource.data) || request.resource.data.gameDecisions is map)
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedByEmail == email();
+        && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if false;
     }
 
@@ -249,12 +260,11 @@ service cloud.firestore {
     match /config/players {
       allow read: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['players', 'updatedAt', 'updatedBy', 'updatedByEmail'])
+        && request.resource.data.keys().hasOnly(['players', 'updatedAt', 'updatedBy'])
         && request.resource.data.players is list
         && request.resource.data.players.size() <= 2000
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedByEmail == email();
+        && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if false;
     }
 
@@ -263,19 +273,18 @@ service cloud.firestore {
     match /config/seasons {
       allow read: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['seasons', 'updatedAt', 'updatedBy', 'updatedByEmail'])
+        && request.resource.data.keys().hasOnly(['seasons', 'updatedAt', 'updatedBy'])
         && request.resource.data.seasons is list
         && request.resource.data.seasons.size() <= 100
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedByEmail == email();
+        && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if false;
     }
 
     match /events/{id} {
       allow read: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['year', 'kind', 'name', 'date', 'stars', 'participants', 'results', 'updatedAt', 'updatedBy', 'updatedByEmail'])
+        && request.resource.data.keys().hasOnly(['year', 'kind', 'name', 'date', 'stars', 'participants', 'results', 'updatedAt', 'updatedBy'])
         && request.resource.data.year is int && request.resource.data.year >= 2000 && request.resource.data.year <= 2100
         && request.resource.data.kind in ['tournament', 'series', 'marathon', 'season']
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 200
@@ -288,8 +297,7 @@ service cloud.firestore {
             || (request.resource.data.get('stars', null) is int && request.resource.data.stars >= 0 && request.resource.data.stars <= 5
                 && request.resource.data.get('participants', null) is int && request.resource.data.participants >= 1))
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedByEmail == email();
+        && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if isAdmin();
     }
     // Debts for club evenings (/payments/): admins only, read and write. Players' debts are private.

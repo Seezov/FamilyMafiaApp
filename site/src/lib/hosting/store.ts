@@ -42,10 +42,10 @@ export async function saveGame(
     if (existing) {
       const cur = await tx.get(ref);
       if (!cur.exists() || millis(cur.data().updatedAt) !== existing.updatedAtMillis) throw new StaleGameError();
-      const { createdBy, createdByEmail, createdAt } = cur.data();
-      tx.set(ref, { ...body, createdBy, createdByEmail, createdAt, ...stamp });
+      const { createdBy, createdAt } = cur.data();
+      tx.set(ref, { ...body, createdBy, createdAt, ...stamp });
     } else {
-      tx.set(ref, { ...body, createdBy: user.uid, createdByEmail: user.email, createdAt: serverTimestamp(), ...stamp });
+      tx.set(ref, { ...body, createdBy: user.uid, createdAt: serverTimestamp(), ...stamp });
     }
     tx.set(doc(db, 'meta', 'state'), { updatedAt: serverTimestamp() });
   });
