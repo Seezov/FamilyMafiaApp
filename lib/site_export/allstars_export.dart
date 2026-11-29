@@ -105,7 +105,7 @@ SiteTable _champions(List<AllstarsEvent> events, PlayerResolver resolver,
       SiteColumn('1'),
       SiteColumn('2'),
       SiteColumn('3'),
-      SiteColumn('Подіуми'),
+      SiteColumn('Призові місця'),
       SiteColumn('Перемоги', numeric: false),
     ],
     rows: [

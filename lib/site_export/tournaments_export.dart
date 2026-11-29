@@ -97,7 +97,7 @@ SiteTable _winners(
       SiteColumn('1 місце'),
       SiteColumn('2 місце'),
       SiteColumn('3 місце'),
-      SiteColumn('Подіуми'),
+      SiteColumn('Призові місця'),
       SiteColumn('Перемоги в мінікапах'),
     ],
     rows: [

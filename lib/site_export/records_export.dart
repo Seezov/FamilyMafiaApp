@@ -204,7 +204,7 @@ Map<String, Object?> recordsJson(ExportContext x) {
       SiteColumn('1 місце'),
       SiteColumn('2 місце'),
       SiteColumn('3 місце'),
-      SiteColumn('Подіуми'),
+      SiteColumn('Призові місця'),
     ], rows));
   }
 
