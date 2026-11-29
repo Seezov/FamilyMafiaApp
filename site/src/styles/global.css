@@ -71,7 +71,7 @@ h1.display { font-size: clamp(30px, 4.5vw, 52px); line-height: 1.05; margin: 0; 
 .role-civilian { color: var(--civilian); } .role-sheriff { color: var(--sheriff); }
 .role-mafia { color: var(--mafia); } .role-don { color: var(--don); }
 
-.pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
 .pill {
   white-space: nowrap; padding: 5px 12px; border: 1px solid var(--border);
   border-radius: var(--radius); color: var(--muted); font-size: 13px; font-weight: 600; background: var(--panel);

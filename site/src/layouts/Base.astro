@@ -170,6 +170,8 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
   .foot { background: var(--header-bg); color: var(--header-muted); font-size: 13px; }
   .foot .wrap { padding-top: 22px; padding-bottom: 22px; }
   @media (max-width: 1099px) { .search input { width: 140px; } }
+  /* Sit the admin menu in line with the tabs: cancel the bar gap so its spacing matches theirs. */
+  @media (min-width: 900px) { .admin-menu { margin-left: -22px; } }
   @media (max-width: 899px) {
     .bar { flex-wrap: wrap; height: auto; gap: 0 10px; padding-top: 10px; }
     .logo { font-size: 16px; }
