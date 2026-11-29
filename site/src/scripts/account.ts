@@ -1,5 +1,6 @@
 // The /account/ page: sign-in, claiming a player, nick + avatar settings.
 import { IN_APP_HINT, inAppBrowser, signIn, signOutUser } from '../lib/firebase';
+import { rememberAccount } from '../lib/admin-flag';
 import { cancelClaim, explainAccountError, getClaim, getMyInvite, listProfiles, onAccount, redeemInvite, saveProfile, submitClaim, type AccountUser } from '../lib/account/store';
 import { accountView, pickList, takenKeys, type Claim, type Profile } from '../lib/account/state';
 import { cropRect, encodeAvatar } from '../lib/account/avatar';
@@ -17,9 +18,7 @@ type P = { name: string; slug: string; games: number; seasons: number };
 const page = JSON.parse(document.getElementById('account-data')!.textContent!) as { players: P[]; base: string };
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const remember = (v: { label: string; avatar?: string } | null) => {
-  try { if (v) localStorage.setItem('fm-account', JSON.stringify(v)); else localStorage.removeItem('fm-account'); } catch { /* private mode */ }
-};
+const remember = rememberAccount;
 
 let user: AccountUser | null = null;
 let claim: Claim | null = null;

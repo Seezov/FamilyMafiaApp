@@ -1,7 +1,8 @@
 // Firebase client for the /host/ page. Thin on purpose: all game logic lives in
 // form.ts / validate.ts (unit-tested); access control lives in firestore.rules.
 import { onAuthStateChanged } from 'firebase/auth';
-import { rememberAdmin } from '../admin-flag';
+import { rememberAccount, rememberAdmin } from '../admin-flag';
+import { rememberBadge } from '../account/store';
 import {
   collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where, type Timestamp,
 } from 'firebase/firestore';
@@ -16,7 +17,8 @@ export class StaleGameError extends Error {}
 
 export function onUser(cb: (u: HostUser | null | 'not-host') => void) {
   onAuthStateChanged(auth, async (u) => {
-    if (!u?.email) { rememberAdmin(false); return cb(null); }
+    if (!u?.email) { rememberAdmin(false); rememberAccount(null); return cb(null); }
+    void rememberBadge(u.uid, u.displayName ?? u.email);
     const host = await getDoc(doc(db, 'hosts', u.email)).catch(() => null);
     if (!host?.exists()) { rememberAdmin(false); return cb('not-host'); }
     rememberAdmin(host.data().admin === true);

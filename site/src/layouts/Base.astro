@@ -98,11 +98,16 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
         const m = document.querySelector('.admin-menu');
         if (m && m.open && !m.contains(e.target)) m.open = false;
       });
-      // Admin-only links: the flag is set by pages that check the signed-in user (lib/admin-flag.ts).
-      try { if (localStorage.getItem('fm-admin') === '1') document.querySelectorAll('.admin-only').forEach((a) => { a.hidden = false; }); } catch {}
+      // Admin links and the account badge come from flags the signed-in pages set (lib/admin-flag.ts), which call this again.
+      window.fmHeader = () => {
+      try {
+        const admin = localStorage.getItem('fm-admin') === '1';
+        document.querySelectorAll('.admin-only').forEach((a) => { a.hidden = !admin; });
+      } catch {}
       try {
         const acc = JSON.parse(localStorage.getItem('fm-account') || 'null');
         const a = document.querySelector('.account');
+        if (a && !acc) { a.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Увійти' })); a.title = 'Мій профіль'; }
         if (acc && a) {
           a.textContent = '';
           if (acc.avatar) {
@@ -118,6 +123,8 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
           a.title = acc.label || 'Мій профіль';
         }
       } catch {}
+      };
+      window.fmHeader();
     </script>
   </body>
 </html>
