@@ -79,15 +79,22 @@ describe('validate', () => {
     const f = valid(); f.protocol = [{ slot: 11, version: null, color: null }];
     expect(validate(f).errors).toContain('Протокол: невірний номер вбитого');
   });
-  it('warns when Доп + ОП > 3.6 (does not block)', () => {
-    const f = valid(); f.seats.forEach((s) => { s.additional = '0.4'; });
+  it('Доп over 3.6 in total blocks saving and marks the Доп cells', () => {
+    const f = valid(); f.seats.slice(0, 7).forEach((s) => { s.additional = '0.6'; }); // 4.2
     const r = validate(f);
-    expect(r.errors).toEqual([]);
-    expect(r.warnings).toContain('Сума Доп + ОП більша за 3.6');
+    expect(r.errors).toContain('Сума Доп не може бути більшою за 3.6 (зараз 4.2)');
+    expect(r.fields.has('seat-1-additional')).toBe(true);
   });
-  it('warns when more than 7 point cells are filled', () => {
-    const f = valid(); f.firstKilled = 6; f.seats.slice(0, 7).forEach((s) => { s.additional = '0.1'; });
-    expect(validate(f).warnings).toContain('Бали мають більше ніж 7 клітинок');
+  it('exactly 3.6 is fine; ОП does not count towards it', () => {
+    const f = valid(); f.firstKilled = 6; f.supportFive = [5, 7, 9];
+    ['1', '1', '1', '0.6'].forEach((v, i) => { f.seats[i].additional = v; });
+    expect(validate(f).errors).toEqual([]);
+  });
+  it('Доп for more than 7 players blocks saving', () => {
+    const f = valid(); f.seats.slice(0, 8).forEach((s) => { s.additional = '0.2'; });
+    expect(validate(f).errors).toContain('Доп можуть отримати не більше 7 гравців (зараз 8)');
+    const g = valid(); g.seats.slice(0, 7).forEach((s) => { s.additional = '0.2'; });
+    expect(validate(g).errors).toEqual([]);
   });
   it('duplicates differing only by inner spaces are caught', () => {
     const f = valid(); f.seats[0].player = 'Іван  Петров'; f.seats[1].player = 'Іван Петров';

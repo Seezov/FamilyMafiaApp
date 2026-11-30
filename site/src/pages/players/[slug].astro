@@ -55,7 +55,7 @@ const chase = p.timeline.find((t) => t.needed);
     <Panel title="Ролі" class="span-4">
       <Bars items={p.roles.map((r) => ({
         label: r.label, value: r.share, color: roleColor[r.role], badge: r.top,
-        text: `${r.games} · ${pct(r.share)} · ${r.wins}/${r.games} перемог`,
+        text: `${r.games} · ${pct(r.share, 1)} · ${r.wins}/${r.games} перемог`,
       }))} />
     </Panel>
     <Panel title="Вбитий першим" note="Ігри за мирного й шерифа" class="span-6">

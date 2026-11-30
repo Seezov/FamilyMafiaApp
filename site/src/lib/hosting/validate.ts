@@ -1,5 +1,4 @@
 import { normalizeName, parseNumber } from './form';
-import { supportFivePoints } from './points';
 import { ADDITIONAL_HINT, isAllowedSeatAdditional } from './additional';
 import type { FormState } from './types';
 
@@ -11,6 +10,10 @@ export const isGuest = (name: string) => normalizeName(name).toLowerCase() === G
  * `aliases`: lower-cased name or nickname → the player's display name, so a player
  * entered once by name and once by nickname is caught as a duplicate.
  */
+/** Club limits on a game's Доп (host points only). */
+export const MAX_ADDITIONAL_SUM = 3.6;
+export const MAX_ADDITIONAL_PLAYERS = 7;
+
 export function validate(f: FormState, aliases: Map<string, string> = new Map()) {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -59,12 +62,16 @@ export function validate(f: FormState, aliases: Map<string, string> = new Map())
   if (f.comments.some((c) => c.text.trim() && c.slot !== 0 && !isSlot(c.slot))) fail('Коментар: номер гравця має бути від 1 до 10', 'comments');
   if (f.supportFive.length > 5 || f.supportFive.some((x) => !isSlot(Math.abs(x)))) fail('Опорна 5: невірні номери', 'supportFive');
 
-  // Sheet checks (warnings only): SUM(ОП + Доп) > 3.6, COUNT(ОП, Доп cells) > 7.
-  const op = f.firstKilled ? supportFivePoints(f.supportFive, f.seats.map((s) => s.role)) : 0;
-  const addSum = f.seats.reduce((a, s) => a + parseNumber(s.additional), 0);
-  if (op + addSum > 3.6 + 1e-9) warnings.push('Сума Доп + ОП більша за 3.6');
-  const cells = f.seats.filter((s) => parseNumber(s.additional) !== 0).length + (f.firstKilled ? 1 : 0);
-  if (cells > 7) warnings.push('Бали мають більше ніж 7 клітинок');
+  // Club limits on the host's Доп (ОП and protocol points are not part of them):
+  // at most 3.6 in total, given to at most 7 players.
+  const withAdd = f.seats.map((s, i) => ({ i, v: parseNumber(s.additional) })).filter((x) => x.v !== 0);
+  const addSum = Math.round(withAdd.reduce((a, x) => a + x.v, 0) * 100) / 100;
+  if (addSum > MAX_ADDITIONAL_SUM + 1e-9) {
+    fail(`Сума Доп не може бути більшою за ${MAX_ADDITIONAL_SUM} (зараз ${addSum})`, ...withAdd.map((x) => `seat-${x.i + 1}-additional`));
+  }
+  if (withAdd.length > MAX_ADDITIONAL_PLAYERS) {
+    fail(`Доп можуть отримати не більше ${MAX_ADDITIONAL_PLAYERS} гравців (зараз ${withAdd.length})`, ...withAdd.map((x) => `seat-${x.i + 1}-additional`));
+  }
 
   return { errors, warnings, fields, emptySeats };
 }

@@ -6,8 +6,15 @@ function cellOf(td: HTMLTableCellElement): SiteCell {
   return { t: td.textContent?.trim() ?? '', s: s === undefined || s === '' ? undefined : Number(s) };
 }
 
-/** Ranks the visible rows 1…n; rows hidden by a page filter are skipped. */
+/** Ranks the visible rows 1…n; rows hidden by a page filter are skipped. Then forces a repaint:
+ * iOS Safari can leave a table blank after many of its rows were hidden. */
 export function renumber(root: HTMLElement) {
+  renumberRows(root);
+  const table = root.querySelector<HTMLElement>('table');
+  if (table) { table.style.display = 'none'; void table.offsetHeight; table.style.display = ''; }
+}
+
+function renumberRows(root: HTMLElement) {
   [...root.querySelectorAll<HTMLTableSectionElement>('tbody')].filter((tb) => !tb.hidden).forEach((tb, i) => {
     const rank = tb.querySelector<HTMLElement>('[data-rank]');
     if (!rank) return;

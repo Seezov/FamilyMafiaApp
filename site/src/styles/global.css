@@ -76,7 +76,8 @@ h1.display { font-size: clamp(30px, 4.5vw, 52px); line-height: 1.05; margin: 0; 
   white-space: nowrap; padding: 5px 12px; border: 1px solid var(--border);
   border-radius: var(--radius); color: var(--muted); font-size: 13px; font-weight: 600; background: var(--panel);
 }
-.pill:hover { color: var(--text); }
+a.pill:hover, button.pill:hover { color: var(--text); }
+span.pill { cursor: default; }
 .pill[aria-current='true'] { color: var(--panel); border-color: var(--text); background: var(--text); }
 .admin-only[hidden] { display: none !important; }
 .pagehead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
