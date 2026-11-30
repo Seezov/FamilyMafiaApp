@@ -20,3 +20,17 @@ export function ukWord(n: number, [one, few, many]: readonly [string, string, st
 
 export const GAMES = ['гра', 'гри', 'ігор'] as const;
 export const PLAYERS = ['гравець', 'гравці', 'гравців'] as const;
+
+const MONTHS = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+const MONTHS_SHORT = ['січ', 'лют', 'бер', 'квіт', 'трав', 'черв', 'лип', 'серп', 'вер', 'жовт', 'лист', 'груд'];
+
+/** Month span of the dated days, e.g. «вересень — листопад 2026» (short: «вер — лист 2026»); '' with no dates. */
+export function monthSpan(dates: (string | null)[], short = false): string {
+  const ds = dates.filter((d): d is string => !!d).sort();
+  if (!ds.length) return '';
+  const m = short ? MONTHS_SHORT : MONTHS;
+  const [y1, m1] = ds[0].split('-').map(Number);
+  const [y2, m2] = ds.at(-1)!.split('-').map(Number);
+  return y1 === y2 && m1 === m2 ? `${m[m1 - 1]} ${y1}`
+    : y1 === y2 ? `${m[m1 - 1]} — ${m[m2 - 1]} ${y2}` : `${m[m1 - 1]} ${y1} — ${m[m2 - 1]} ${y2}`;
+}

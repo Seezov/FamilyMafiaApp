@@ -5,7 +5,7 @@ import Panel from '../components/Panel.astro';
 import Kpi from '../components/Kpi.astro';
 import { attendance } from '../lib/attendance';
 import { loadGames, loadIndex } from '../lib/data';
-import { pct } from '../lib/format';
+import { monthSpan, pct } from '../lib/format';
 import { ACTIVE_DAYS, growth, SPIKE_MIN, STAY_DAYS, STAY_GAP, TRYING_DAYS, type SeasonDays } from '../lib/growth';
 import { nameFor } from '../lib/profiles/site';
 import { gamesHref, playerHref } from '../lib/url';
@@ -20,6 +20,9 @@ const seasons: SeasonDays[] = [...loadIndex().seasons].sort((a, b) => a.id - b.i
   })) };
 });
 const { newcomers, moves, bySeason, cohorts, spikes, lastDay } = growth(seasons);
+// «Сезон 28 (бер — трав 2026)»
+const spans = new Map(seasons.map((s) => [s.id, monthSpan(s.days.map((d) => d.date), true)]));
+const named = (s: { id: number; title: string }) => (spans.get(s.id) ? `${s.title} (${spans.get(s.id)})` : s.title);
 // Cohort table: +0…+AGES seasons; a season is about three months.
 const AGES = 12;
 const ages = Array.from({ length: AGES + 1 }, (_, k) => k);
@@ -97,7 +100,7 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
     <div class="tip" id="tip" hidden></div>
     </div>
     <script type="application/json" id="chart-data" set:html={JSON.stringify(chart.map((s) => ({
-      t: s.title, n: s.newcomers, st: s.stayed, tr: s.trying, l: s.left, j: s.joinedActive, g: s.leftActive, a: s.active, x: (padL + chart.indexOf(s) * step + step / 2) / W,
+      t: s.title, p: spans.get(s.id) ?? '', n: s.newcomers, st: s.stayed, tr: s.trying, l: s.left, j: s.joinedActive, g: s.leftActive, a: s.active, x: (padL + chart.indexOf(s) * step + step / 2) / W,
     })))} />
     <div class="legend label">
       <span><i class="b-stayed" />Прижився</span><span><i class="b-trying" />Пробує</span><span><i class="b-left" />Не прижився</span>
@@ -118,7 +121,7 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
           <tr class="avg"><td>Середнє</td><td class="n" />{avg.map((v) => v === undefined ? <td /> : <td class="n c" style={heat(v)}>{pct(v)}</td>)}</tr>
           {[...cohorts].reverse().map((c) => (
             <tr class:list={[{ base: c.base }]}>
-              <td>{c.title}{c.base && <span class="m"> · стартовий склад</span>}</td>
+              <td>{c.title} <span class="m">{spans.get(c.id) && `(${spans.get(c.id)})`}{c.base && ' · стартовий склад'}</span></td>
               <td class="n">{c.size}</td>
               {ages.map((k) => k < c.after.length
                 ? <td class="n c" style={heat(c.after[k] / c.size)} title={`${c.after[k]} з ${c.size}`}>{pct(c.after[k] / c.size)}</td>
@@ -140,7 +143,7 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
         <tbody>
           {[...chart].reverse().map((s) => (
             <tr>
-              <td><a href={gamesHref(s.id)}>{s.title}</a></td>
+              <td><a href={gamesHref(s.id)}>{s.title}</a> <span class="m">{spans.get(s.id) && `(${spans.get(s.id)})`}</span></td>
               <td class="n">{s.newcomers}</td>
               <td class="n">{s.back30} <span class="m">{pct(s.back30 / s.newcomers)}</span></td>
               <td class="n">{s.back90} <span class="m">{pct(s.back90 / s.newcomers)}</span></td>
@@ -163,7 +166,7 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
       <label class="ctl"><span class="label">Сезон</span>
         <select id="season">
           <option value="">Усі</option>
-          {[...chart].reverse().map((s, i) => <option value={s.id} selected={i === 0}>{s.title}</option>)}
+          {[...chart].reverse().map((s, i) => <option value={s.id} selected={i === 0}>{named(s)}</option>)}
         </select>
       </label>
       <div class="pills" id="status">
@@ -228,14 +231,14 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
 <script>
   {
     const data = JSON.parse(document.getElementById('chart-data')!.textContent!) as
-      { t: string; n: number; st: number; tr: number; l: number; j: number; g: number; a: number; x: number }[];
+      { t: string; p: string; n: number; st: number; tr: number; l: number; j: number; g: number; a: number; x: number }[];
     const tip = document.getElementById('tip')!;
     const hits = [...document.querySelectorAll<SVGRectElement>('.chart .hit')];
     const pctOf = (v: number, n: number) => (n ? ` · ${Math.round((v / n) * 100)}%` : '');
     const show = (el: SVGRectElement) => {
       const d = data[Number(el.dataset.i)];
       hits.forEach((h) => h.classList.toggle('on', h === el));
-      tip.innerHTML = `<b>${d.t}</b>`
+      tip.innerHTML = `<b>${d.t}</b>${d.p ? `<div class="p">${d.p}</div>` : ''}`
         + `<div class="r"><i class="b-stayed"></i>Прижились<span>${d.st}${pctOf(d.st, d.n)}</span></div>`
         + `<div class="r"><i class="b-trying"></i>Пробують<span>${d.tr}${pctOf(d.tr, d.n)}</span></div>`
         + `<div class="r"><i class="b-left"></i>Не прижились<span>${d.l}${pctOf(d.l, d.n)}</span></div>`
@@ -292,6 +295,7 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
     background: var(--panel); border: 1px solid var(--border); box-shadow: 0 6px 20px var(--shadow); padding: 10px 12px; font-size: 13px; }
   .tip.flip { transform: translateX(calc(-100% - 12px)); }
   .tip :global(b) { display: block; font-family: var(--font-display); font-size: 16px; text-transform: uppercase; margin-bottom: 6px; }
+  .tip :global(.p) { color: var(--muted); font-size: 12px; margin: -4px 0 6px; }
   .tip :global(.r) { display: flex; align-items: center; gap: 8px; line-height: 1.7; }
   .tip :global(.r span) { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; padding-left: 16px; }
   .tip :global(.r.sum) { border-top: 1px solid var(--line); margin: 2px 0; font-weight: 600; }

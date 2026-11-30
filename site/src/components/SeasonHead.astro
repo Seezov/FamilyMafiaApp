@@ -1,6 +1,7 @@
 ---
 import { loadGames, loadIndex, loadSeason } from '../lib/data';
 import { attendanceHref, gamesHref, seasonHref } from '../lib/url';
+import { monthSpan } from '../lib/format';
 
 interface Props { id: number; tab: 'main' | 'small' | 'games' | 'attendance' }
 const { id, tab } = Astro.props;
@@ -14,17 +15,8 @@ const quick = seasons.slice(0, 5).some((x) => x.id === id) ? seasons.slice(0, 5)
 const quickIds = new Set(quick.map((x) => x.id));
 const short = (x: { id: number; title: string }) => (/^\D*\d+$/.test(x.title) ? `S${x.id}` : x.title);
 // Month span from the dated games, e.g. «вересень — листопад 2026».
-const MONTHS = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
 let span = '';
-try {
-  const dates = loadGames(id).days.map((d) => d.date).filter((d): d is string => !!d).sort();
-  if (dates.length) {
-    const [y1, m1] = dates[0].split('-').map(Number);
-    const [y2, m2] = dates.at(-1)!.split('-').map(Number);
-    span = y1 === y2 && m1 === m2 ? `${MONTHS[m1 - 1]} ${y1}`
-      : y1 === y2 ? `${MONTHS[m1 - 1]} — ${MONTHS[m2 - 1]} ${y2}` : `${MONTHS[m1 - 1]} ${y1} — ${MONTHS[m2 - 1]} ${y2}`;
-  }
-} catch { /* a season without a games file */ }
+try { span = monthSpan(loadGames(id).days.map((d) => d.date)); } catch { /* a season without a games file */ }
 const tabs = [
   { key: 'main', label: 'Вища ліга', url: seasonHref(id) },
   { key: 'small', label: 'Мала ліга', url: seasonHref(id, true) },

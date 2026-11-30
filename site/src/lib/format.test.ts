@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pct, ukCount, wrTone } from './format';
+import { monthSpan, pct, ukCount, wrTone } from './format';
 
 describe('format', () => {
   it('formats percentages', () => {
@@ -19,5 +19,14 @@ describe('format', () => {
       '1 гра', '2 гри', '4 гри', '5 ігор', '11 ігор', '12 ігор', '14 ігор', '15 ігор',
       '21 гра', '22 гри', '25 ігор', '111 ігор',
     ]);
+  });
+});
+
+describe('monthSpan', () => {
+  it('names one month, a span in a year, and across years', () => {
+    expect(monthSpan(['2026-09-01', null])).toBe('вересень 2026');
+    expect(monthSpan(['2026-11-26', '2026-09-01'], true)).toBe('вер — лист 2026');
+    expect(monthSpan(['2025-12-02', '2026-02-20'])).toBe('грудень 2025 — лютий 2026');
+    expect(monthSpan([null])).toBe('');
   });
 });
