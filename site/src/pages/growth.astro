@@ -1,0 +1,214 @@
+---
+// Admin: newcomers per season and who of them stayed (rules in lib/growth.ts).
+import Base from '../layouts/Base.astro';
+import Panel from '../components/Panel.astro';
+import Kpi from '../components/Kpi.astro';
+import { attendance } from '../lib/attendance';
+import { loadGames, loadIndex } from '../lib/data';
+import { pct } from '../lib/format';
+import { ACTIVE_DAYS, growth, SPIKE_MIN, STAY_DAYS, STAY_GAP, TRYING_DAYS, type SeasonDays } from '../lib/growth';
+import { nameFor } from '../lib/profiles/site';
+import { gamesHref, playerHref } from '../lib/url';
+
+const names = new Map<string, string>();
+const seasons: SeasonDays[] = [...loadIndex().seasons].sort((a, b) => a.id - b.id).map((s) => {
+  let days: ReturnType<typeof attendance>['days'] = [];
+  try { days = attendance(loadGames(s.id)).days; } catch { /* a season without games */ }
+  // attendance() lists days newest first; growth() wants them in time order.
+  return { id: s.id, title: s.title, days: days.reverse().map((d) => ({
+    date: d.date, players: d.players.filter((p) => p.slug).map((p) => (names.set(p.slug!, p.name), { slug: p.slug!, games: p.games })),
+  })) };
+});
+const { newcomers, bySeason, spikes, lastDay } = growth(seasons);
+const chart = bySeason.filter((s) => s.newcomers > 0);
+const latest = chart.at(-1);
+
+const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const STATUS = { stayed: 'Прижився', trying: 'Пробує', left: 'Не прижився' } as const;
+
+// Stacked bars: stayed / trying / left per season.
+const W = 960, H = 260, padL = 34, padR = 8, padT = 10, padB = 26;
+const max = Math.max(1, ...chart.map((s) => s.newcomers));
+const step = (W - padL - padR) / Math.max(1, chart.length);
+const y = (v: number) => padT + (1 - v / max) * (H - padT - padB);
+const ticks = [0, Math.round(max / 2), max];
+const stack = (s: (typeof chart)[number]) => {
+  let acc = 0;
+  return (['stayed', 'trying', 'left'] as const).map((k) => {
+    const v = s[k], top = y(acc + v), h = y(acc) - top;
+    acc += v;
+    return { k, v, top, h };
+  });
+};
+const total = newcomers.length;
+const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
+---
+<Base title="Приріст клубу" description="Новачки клубу по сезонах і хто з них прижився." active="growth">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Адмін</div>
+      <h1 class="display">Приріст клубу</h1>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <Kpi label="Новачків за весь час" value={String(total)} note={`після ${seasons.find((s) => s.days.length)?.title ?? ''}`} />
+    <Kpi label="Прижилися" value={String(stayedAll)} tone="city" note={total ? pct(stayedAll / total) : ''} />
+    {latest && <Kpi label={`Новачків у ${latest.title}`} value={String(latest.newcomers)} note={`прижились ${latest.stayed}, пробують ${latest.trying}`} />}
+    {latest && <Kpi label={`Активних у ${latest.title}`} value={String(latest.active)} note={`+${latest.joinedActive} / −${latest.leftActive} до попереднього`} />}
+  </div>
+
+  <Panel title="Новачки по сезонах" note={`Дані до ${lastDay ? fmtDate(lastDay) : '—'}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Новачки по сезонах">
+      {ticks.map((t) => <g><line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--border)" /><text x={padL - 6} y={y(t) + 4} text-anchor="end">{t}</text></g>)}
+      {chart.map((s, i) => (
+        <g>
+          {stack(s).map((b) => b.v > 0 && (
+            <rect class={`b-${b.k}`} x={padL + i * step + 2} y={b.top} width={Math.max(2, step - 4)} height={b.h}>
+              <title>{`${s.title}: ${STATUS[b.k].toLowerCase()} ${b.v} з ${s.newcomers}`}</title>
+            </rect>
+          ))}
+          {(chart.length <= 16 || (chart.length - 1 - i) % 2 === 0) && <text x={padL + i * step + step / 2} y={H - 8} text-anchor="middle">{s.id}</text>}
+        </g>
+      ))}
+    </svg>
+    <div class="legend label">
+      <span><i class="b-stayed" />Прижився</span><span><i class="b-trying" />Пробує</span><span><i class="b-left" />Не прижився</span>
+    </div>
+  </Panel>
+
+  <Panel title="Утримання і розмір клубу" note={`Активний = ${ACTIVE_DAYS}+ ігрові дні в сезоні`}>
+    <div class="scroll">
+      <table class="t">
+        <thead><tr>
+          <th>Сезон</th><th class="n">Новачки</th><th class="n">Повернулись ≤ 30 дн</th><th class="n">≤ 90 дн</th><th class="n">Прижились</th>
+          <th class="n">Активних</th><th class="n">Прийшли</th><th class="n">Пішли</th><th class="n">Приріст</th>
+        </tr></thead>
+        <tbody>
+          {[...chart].reverse().map((s) => (
+            <tr>
+              <td><a href={gamesHref(s.id)}>{s.title}</a></td>
+              <td class="n">{s.newcomers}</td>
+              <td class="n">{s.back30} <span class="m">{pct(s.back30 / s.newcomers)}</span></td>
+              <td class="n">{s.back90} <span class="m">{pct(s.back90 / s.newcomers)}</span></td>
+              <td class="n">{s.stayed} <span class="m">{pct(s.stayed / s.newcomers)}</span></td>
+              <td class="n">{s.active}</td>
+              <td class="n">{s.joinedActive}</td>
+              <td class="n">{s.leftActive}</td>
+              <td class:list={['n', s.joinedActive - s.leftActive > 0 ? 'pos' : s.joinedActive - s.leftActive < 0 ? 'neg' : '']}>
+                {s.joinedActive - s.leftActive > 0 ? '+' : ''}{s.joinedActive - s.leftActive}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </Panel>
+
+  <Panel title="Новачки" note="Нові зверху">
+    <div class="controls">
+      <label class="ctl"><span class="label">Сезон</span>
+        <select id="season">
+          <option value="">Усі</option>
+          {[...chart].reverse().map((s, i) => <option value={s.id} selected={i === 0}>{s.title}</option>)}
+        </select>
+      </label>
+      <div class="pills" id="status">
+        {[['', 'Усі'], ['stayed', 'Прижились'], ['trying', 'Пробують'], ['left', 'Не прижились']].map(([v, l]) => (
+          <button type="button" class="pill" data-v={v} aria-current={v === '' ? 'true' : 'false'}>{l}</button>
+        ))}
+      </div>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="scroll">
+      <table class="t">
+        <thead><tr><th>Гравець</th><th>Перший візит</th><th>Останній</th><th class="n">Дні</th><th class="n">Ігри</th><th>Статус</th></tr></thead>
+        <tbody id="rows">
+          {newcomers.map((n) => (
+            <tr data-season={n.season} data-status={n.status}>
+              <td><a href={playerHref(n.slug)}>{nameFor(n.slug, names.get(n.slug) ?? n.slug)}</a></td>
+              <td>{fmtDate(n.first)}</td>
+              <td>{fmtDate(n.last)}</td>
+              <td class="n">{n.days}</td>
+              <td class="n">{n.games}</td>
+              <td><span class={`st s-${n.status}`}>{STATUS[n.status]}</span>{n.oneOff && n.status === 'left' && <span class="m"> · один візит</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </Panel>
+
+  {spikes.length > 0 && (
+    <Panel title="Дні-сплески" note={`${SPIKE_MIN}+ новачків, які більше не прийшли: найчастіше серія чи турнір з гостями`}>
+      <ul class="spikes">
+        {spikes.map((s) => (
+          <li><a href={gamesHref(s.season)}>{fmtDate(s.date)}</a> · S{s.season} · новачків {s.newcomers}, з них разових {s.oneOff}</li>
+        ))}
+      </ul>
+    </Panel>
+  )}
+
+  <Panel title="Як рахується">
+    <ul class="rules">
+      <li><b>Новачок</b> — гравець у день своєї першої гри в клубі (будь-якої, рейтингової чи ні). Гості без ніку не враховуються; гравці першого сезону з іграми — стартовий склад, не новачки.</li>
+      <li><b>Прижився</b> — щонайменше {STAY_DAYS} ігрові дні, і хоча б один пізніше ніж через {STAY_GAP} днів після першого. Гість, який зіграв лише серію чи вікенд, сюди не потрапить.</li>
+      <li><b>Пробує</b> — ще не прижився, але перший візит менше ніж {TRYING_DAYS} днів тому.</li>
+      <li><b>Повернувся ≤ 30 / 90 дн</b> — прийшов знову після першого візиту (сусідні дні, як сб+нд, — це один візит).</li>
+      <li><b>Прийшли / пішли</b> — активні в цьому сезоні, але не в попередньому, і навпаки.</li>
+    </ul>
+  </Panel>
+</Base>
+
+<script>
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('#rows tr')];
+  const season = document.getElementById('season') as HTMLSelectElement;
+  const pills = [...document.querySelectorAll<HTMLButtonElement>('#status [data-v]')];
+  const count = document.getElementById('count')!;
+  let status = '';
+  const apply = () => {
+    let shown = 0;
+    for (const r of rows) {
+      const ok = (!season.value || r.dataset.season === season.value) && (!status || r.dataset.status === status);
+      r.hidden = !ok;
+      if (ok) shown++;
+    }
+    count.textContent = `${shown} з ${rows.length}`;
+    pills.forEach((p) => p.setAttribute('aria-current', String(p.dataset.v === status)));
+  };
+  pills.forEach((p) => p.addEventListener('click', () => { status = p.dataset.v!; apply(); }));
+  season.addEventListener('input', apply);
+  apply();
+</script>
+
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  :global(.panel) + :global(.panel) { margin-top: 16px; }
+  svg { width: 100%; height: auto; display: block; }
+  text { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
+  .b-stayed { fill: var(--city); background: var(--city); }
+  .b-trying { fill: var(--mid); background: var(--mid); }
+  .b-left { fill: var(--border); background: var(--border); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+  .scroll { overflow-x: auto; }
+  .t { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .t th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .t td { padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .t .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .t tr[hidden] { display: none; }
+  .m { color: var(--muted); font-size: 12px; }
+  .pos { color: var(--good); font-weight: 600; }
+  .neg { color: var(--city); font-weight: 600; }
+  .st { font-weight: 600; }
+  .s-stayed { color: var(--city); }
+  .s-trying { color: var(--mid); }
+  .s-left { color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 12px; }
+  .ctl { display: flex; align-items: center; gap: 10px; }
+  .ctl select { font: inherit; font-size: 14px; padding: 6px 10px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 0; }
+  .count { color: var(--muted); font-size: 14px; margin-left: auto; }
+  .spikes, .rules { margin: 0; padding-left: 18px; line-height: 1.7; font-size: 14px; }
+  .rules { color: var(--muted); }
+  .rules b { color: var(--text); }
+</style>
