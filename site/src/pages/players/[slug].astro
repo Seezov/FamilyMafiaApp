@@ -78,7 +78,7 @@ const chase = p.timeline.find((t) => t.needed);
         ]} />
       )}
     </Panel>
-    <Panel title="Опорна п'ятірка" note="Коли вбитий першим" class="span-12">
+    <Panel title="Опорна п'ятірка" note="Коли вбитий першим · у списках гравці, яких назвали щонайменше 3 рази" class="span-12">
       {!sf || sf.games === 0 ? <p class="label">Опорних п'ятірок ще немає.</p> : (
         <>
           <div class="sf-top">
@@ -102,7 +102,7 @@ const chase = p.timeline.find((t) => t.needed);
                 <div class="label">{t.title}</div>
                 <ol>
                   {t.list!.map((c) => (
-                    <li><span class="n">{c.slug ? <PlayerName slug={c.slug} name={c.name} pad /> : c.name}</span><span class="v">{t.miss ? c.calls - c.hits : c.hits} з {c.calls}</span></li>
+                    <li><span class="n">{c.slug ? <PlayerName slug={c.slug} name={c.name} pad /> : c.name}</span><span class="v">{t.miss ? c.calls - c.hits : c.hits} з {c.calls}</span><span class="p">{pct((t.miss ? c.calls - c.hits : c.hits) / c.calls)}</span></li>
                   ))}
                 </ol>
               </div>
@@ -136,5 +136,6 @@ const chase = p.timeline.find((t) => t.needed);
   .calls li { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
   .calls .n { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
   .calls .v { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .calls .p { min-width: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
 </style>

@@ -34,7 +34,7 @@ const initial = (t: string) => [...t.trim()][0]?.toUpperCase() ?? '?';
             {rest.slice(0, 3).map((r, i) => (
               <li>
                 <span class="pos">{i + 2}</span>
-                <span class="n">{r[0].link ? <PlayerName slug={r[0].link} name={r[0].t} /> : r[0].t}</span>
+                <span class="n">{r[0].link ? <PlayerName slug={r[0].link} name={r[0].t} pad /> : r[0].t}</span>
                 <span class="d">{tidy(r[2]?.t ?? '')}</span>
                 <span class="v">{r[1]?.t}</span>
               </li>
@@ -65,7 +65,8 @@ const initial = (t: string) => [...t.trim()][0]?.toUpperCase() ?? '?';
   .detail { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .big { font-size: 30px; flex: none; }
   ol { list-style: none; margin: 0; padding: 6px 18px 10px; border-top: 1px solid var(--line); }
-  li { display: flex; gap: 10px; padding: 5px 0; font-size: 13px; align-items: baseline; }
+  li { display: flex; gap: 10px; padding: 9px 0; font-size: 13px; align-items: baseline; }
+  li + li { border-top: 1px solid var(--line); }
   .pos { width: 14px; color: var(--muted); font-weight: 700; }
   .n { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
   .d { color: var(--muted); white-space: nowrap; }

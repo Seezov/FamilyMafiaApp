@@ -168,19 +168,26 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
       'avgPoints': sf.games == 0
           ? 0
           : double.parse((sf.points / sf.games).toStringAsFixed(2)),
-      'topBlack': _topCalls(x, sf.blackBy),
-      'topRed': _topCalls(x, sf.redBy),
-      'missBlack': _topCalls(x, sf.blackBy, misses: true),
-      'missRed': _topCalls(x, sf.redBy, misses: true),
+      ..._callLists(x, sf.blackBy, 'topBlack', 'missBlack'),
+      ..._callLists(x, sf.redBy, 'topRed', 'missRed'),
     },
   };
 }
 
-/// The three players most often called right in a player's ОП (most hits, then
-/// fewer misses), or with [misses] most often called wrong (most misses, then
-/// fewer hits), merged across sheet spellings of the same person.
-List<Map<String, Object?>> _topCalls(ExportContext x, Map<String, CallCount> by,
-    {bool misses = false}) {
+/// Fewest calls on one player for the ОП percentages: one lucky call is not 100%.
+const kSupportFiveMinCalls = 3;
+
+/// For one colour of a player's ОП calls: the three players called right most
+/// often and the three called wrong most often, by share of calls (at least
+/// [kSupportFiveMinCalls]), merged across sheet spellings of the same person.
+/// «Right» needs at least half the calls right, «wrong» more than half wrong, so
+/// nobody is in both. Ties go to more calls.
+Map<String, List<Map<String, Object?>>> _callLists(
+  ExportContext x,
+  Map<String, CallCount> by,
+  String topKey,
+  String missKey,
+) {
   final resolver = x.read(playerResolverProvider);
   final onSite = {for (final p in x.players) p.id};
   final merged = <String, (Player, int, int)>{};
@@ -190,20 +197,35 @@ List<Map<String, Object?>> _topCalls(ExportContext x, Map<String, CallCount> by,
     final m = merged[k];
     merged[k] = (p, (m?.$2 ?? 0) + c.calls, (m?.$3 ?? 0) + c.hits);
   }
-  int score((Player, int, int) m) => misses ? m.$2 - m.$3 : m.$3;
-  int other((Player, int, int) m) => misses ? m.$3 : m.$2 - m.$3;
-  final top = merged.values.where((m) => score(m) > 0).toList()
-    ..sort((a, b) =>
-        score(b) != score(a) ? score(b) - score(a) : other(a) - other(b));
-  return [
-    for (final (p, calls, hits) in top.take(3))
+  final pool = merged.values
+      .where((m) => m.$2 >= kSupportFiveMinCalls)
+      .toList();
+  List<(Player, int, int)> ranked(
+    double Function((Player, int, int)) rate, {
+    bool wrongList = false,
+  }) =>
+      pool
+          .where((m) => rate(m) > 0.5 || (rate(m) == 0.5 && !wrongList))
+          .toList()
+        ..sort((a, b) {
+          final d = rate(b).compareTo(rate(a));
+          return d != 0 ? d : b.$2 - a.$2;
+        });
+  final top = ranked((m) => m.$3 / m.$2).take(3).toList();
+  final miss = ranked(
+    (m) => (m.$2 - m.$3) / m.$2,
+    wrongList: true,
+  ).take(3).toList();
+  List<Map<String, Object?>> json(List<(Player, int, int)> l) => [
+    for (final (p, calls, hits) in l)
       {
         'name': p.displayName,
         if (onSite.contains(p.id)) 'slug': x.slugs[p.id],
         'calls': calls,
         'hits': hits,
-      }
+      },
   ];
+  return {topKey: json(top), missKey: json(miss)};
 }
 
 const _medals = ['gold', 'silver', 'bronze'];

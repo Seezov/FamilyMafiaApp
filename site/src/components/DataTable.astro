@@ -63,7 +63,7 @@ const colCount = columns.length + (showRank ? 1 : 0);
                   data-alt={cell.link && profileFor(cell.link)?.nick ? cell.t : undefined}
                 >
                   {cell.tone === 'wr' && cell.s !== undefined && <span class="bar" style={`--w:${Math.round(cell.s * 100)}%`} />}
-                  {cell.link ? <PlayerName slug={cell.link} name={cell.t} /> : cell.t}
+                  {cell.link ? <PlayerName slug={cell.link} name={cell.t} pad /> : cell.t}
                 </td>
               ))}
             </tr>
