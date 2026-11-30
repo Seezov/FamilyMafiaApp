@@ -74,25 +74,31 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
   </div>
 
   <Panel title="Новачки і рух складу по сезонах" note={`Дані до ${lastDay ? fmtDate(lastDay) : '—'}`}>
+    <div class="chart">
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Новачки по сезонах">
       {ticks.map((t) => <g><line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--border)" /><text x={padL - 6} y={y(t) + 4} text-anchor="end">{t}</text></g>)}
       {chart.map((s, i) => (
         <g>
-          {stack(s).map((b) => b.v > 0 && (
-            <rect class={`b-${b.k}`} x={padL + i * step + 2} y={b.top} width={Math.max(2, step - 4)} height={b.h}>
-              <title>{`${s.title}: ${STATUS[b.k].toLowerCase()} ${b.v} з ${s.newcomers}`}</title>
-            </rect>
-          ))}
+          {stack(s).map((b) => b.v > 0 && <rect class={`b-${b.k}`} x={padL + i * step + 2} y={b.top} width={Math.max(2, step - 4)} height={b.h} />)}
           {(chart.length <= 16 || (chart.length - 1 - i) % 2 === 0) && <text x={padL + i * step + step / 2} y={H - 8} text-anchor="middle">{s.id}</text>}
         </g>
       ))}
       {(['joinedActive', 'leftActive'] as const).map((k) => (
         <g class={`ln ln-${k}`}>
           <path d={line(k)} />
-          {chart.map((s, i) => <circle cx={cx(i)} cy={y(s[k])} r="3.5"><title>{`${s.title}: ${k === 'joinedActive' ? 'прийшли' : 'пішли'} ${s[k]}`}</title></circle>)}
+          {chart.map((s, i) => <circle cx={cx(i)} cy={y(s[k])} r="3.5" />)}
         </g>
       ))}
+      {chart.map((s, i) => (
+        <rect class="hit" x={padL + i * step} y={padT} width={step} height={H - padT - padB} data-i={i} tabindex="0"
+          aria-label={`${s.title}: новачків ${s.newcomers}, прийшли ${s.joinedActive}, пішли ${s.leftActive}`} />
+      ))}
     </svg>
+    <div class="tip" id="tip" hidden></div>
+    </div>
+    <script type="application/json" id="chart-data" set:html={JSON.stringify(chart.map((s) => ({
+      t: s.title, n: s.newcomers, st: s.stayed, tr: s.trying, l: s.left, j: s.joinedActive, g: s.leftActive, a: s.active, x: (padL + chart.indexOf(s) * step + step / 2) / W,
+    })))} />
     <div class="legend label">
       <span><i class="b-stayed" />Прижився</span><span><i class="b-trying" />Пробує</span><span><i class="b-left" />Не прижився</span>
       <span><i class="l-joined" />Прийшли в активні</span><span><i class="l-gone" />Пішли з активних</span>
@@ -220,6 +226,36 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
 </Base>
 
 <script>
+  {
+    const data = JSON.parse(document.getElementById('chart-data')!.textContent!) as
+      { t: string; n: number; st: number; tr: number; l: number; j: number; g: number; a: number; x: number }[];
+    const tip = document.getElementById('tip')!;
+    const hits = [...document.querySelectorAll<SVGRectElement>('.chart .hit')];
+    const pctOf = (v: number, n: number) => (n ? ` · ${Math.round((v / n) * 100)}%` : '');
+    const show = (el: SVGRectElement) => {
+      const d = data[Number(el.dataset.i)];
+      hits.forEach((h) => h.classList.toggle('on', h === el));
+      tip.innerHTML = `<b>${d.t}</b>`
+        + `<div class="r"><i class="b-stayed"></i>Прижились<span>${d.st}${pctOf(d.st, d.n)}</span></div>`
+        + `<div class="r"><i class="b-trying"></i>Пробують<span>${d.tr}${pctOf(d.tr, d.n)}</span></div>`
+        + `<div class="r"><i class="b-left"></i>Не прижились<span>${d.l}${pctOf(d.l, d.n)}</span></div>`
+        + `<div class="r sum">Новачків<span>${d.n}</span></div>`
+        + `<div class="r"><i class="l-joined"></i>Прийшли в активні<span>${d.j}</span></div>`
+        + `<div class="r"><i class="l-gone"></i>Пішли з активних<span>${d.g}</span></div>`
+        + `<div class="r sum">Активних у сезоні<span>${d.a} (${d.j - d.g >= 0 ? '+' : ''}${d.j - d.g})</span></div>`;
+      tip.hidden = false;
+      tip.style.left = `${d.x * 100}%`;
+      tip.classList.toggle('flip', d.x > 0.6);
+    };
+    const hide = () => { tip.hidden = true; hits.forEach((h) => h.classList.remove('on')); };
+    hits.forEach((h) => {
+      h.addEventListener('pointerenter', () => show(h));
+      h.addEventListener('focus', () => show(h));
+      h.addEventListener('click', () => show(h));
+    });
+    document.querySelector('.chart svg')!.addEventListener('pointerleave', hide);
+    hits.forEach((h) => h.addEventListener('blur', hide));
+  }
   const rows = [...document.querySelectorAll<HTMLTableRowElement>('#rows tr')];
   const season = document.getElementById('season') as HTMLSelectElement;
   const pills = [...document.querySelectorAll<HTMLButtonElement>('#status [data-v]')];
@@ -249,6 +285,20 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
   .b-trying { fill: var(--mid); background: var(--mid); }
   .b-left { fill: var(--border); background: var(--border); }
   .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+  .chart { position: relative; }
+  .hit { fill: transparent; cursor: pointer; outline: none; }
+  .hit.on { fill: var(--tint); }
+  .tip { position: absolute; top: 8px; transform: translateX(12px); z-index: 2; min-width: 220px; pointer-events: none;
+    background: var(--panel); border: 1px solid var(--border); box-shadow: 0 6px 20px var(--shadow); padding: 10px 12px; font-size: 13px; }
+  .tip.flip { transform: translateX(calc(-100% - 12px)); }
+  .tip :global(b) { display: block; font-family: var(--font-display); font-size: 16px; text-transform: uppercase; margin-bottom: 6px; }
+  .tip :global(.r) { display: flex; align-items: center; gap: 8px; line-height: 1.7; }
+  .tip :global(.r span) { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; padding-left: 16px; }
+  .tip :global(.r.sum) { border-top: 1px solid var(--line); margin: 2px 0; font-weight: 600; }
+  .tip :global(i) { display: inline-block; width: 10px; height: 10px; }
+  .tip :global(i.l-joined), .tip :global(i.l-gone) { height: 3px; }
+  .tip :global(.b-stayed) { background: var(--city); } .tip :global(.b-trying) { background: var(--mid); } .tip :global(.b-left) { background: var(--border); }
+  .tip :global(.l-joined) { background: var(--good); } .tip :global(.l-gone) { background: var(--text); }
   .ln path { fill: none; stroke-width: 2; }
   .ln circle { stroke: var(--panel); stroke-width: 1.5; }
   .ln-joinedActive path { stroke: var(--good); } .ln-joinedActive circle { fill: var(--good); }
