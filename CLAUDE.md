@@ -176,6 +176,7 @@ default branch.
 - **Club growth:** `/growth/` (admin menu) — newcomers per season and who stayed, from `data/games/*.json`.
   Rules in `site/src/lib/growth.ts`: stayed = 3+ game days with one 7+ days after the first (keeps series/tournament
   guests out regardless of weekday); players of the first season with games are the baseline, not newcomers.
+  Cohorts: share of a season's newcomers active (3+ game days) 0…12 seasons later.
 - **Attendance & debts:** `/season/N/attendance/` (public) lists who played each game day from
   `games/N.json`. `/payments/` (admins only, live Firestore) computes debts for seasons 32+: prices,
   students, organizers and Telegram handles in `payments/config`, per-evening marks in `paymentDays/{date}`,

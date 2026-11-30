@@ -19,7 +19,18 @@ const seasons: SeasonDays[] = [...loadIndex().seasons].sort((a, b) => a.id - b.i
     date: d.date, players: d.players.filter((p) => p.slug).map((p) => (names.set(p.slug!, p.name), { slug: p.slug!, games: p.games })),
   })) };
 });
-const { newcomers, moves, bySeason, spikes, lastDay } = growth(seasons);
+const { newcomers, moves, bySeason, cohorts, spikes, lastDay } = growth(seasons);
+// Cohort table: +0…+AGES seasons; a season is about three months.
+const AGES = 12;
+const ages = Array.from({ length: AGES + 1 }, (_, k) => k);
+const newCohorts = cohorts.filter((c) => !c.base);
+// Weighted over the cohorts old enough to have that column.
+const avg = ages.map((k) => {
+  const cs = newCohorts.filter((c) => c.after.length > k);
+  const size = cs.reduce((a, c) => a + c.size, 0);
+  return size ? cs.reduce((a, c) => a + c.after[k], 0) / size : undefined;
+});
+const heat = (v: number) => `--h:${Math.round(Math.min(1, v / 0.6) * 100)}%`;
 // A newcomer who became active in their first season is already a row; «Усі» shows them once.
 const isNew = new Set(newcomers.map((n) => `${n.season}:${n.slug}`));
 const chart = bySeason.filter((s) => s.newcomers > 0);
@@ -85,6 +96,31 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
     <div class="legend label">
       <span><i class="b-stayed" />Прижився</span><span><i class="b-trying" />Пробує</span><span><i class="b-left" />Не прижився</span>
       <span><i class="l-joined" />Прийшли в активні</span><span><i class="l-gone" />Пішли з активних</span>
+    </div>
+  </Panel>
+
+  <Panel title="Скільки гравців затримується" note="Частка новачків сезону, які були активними (3+ ігрові дні) через N сезонів. Сезон ≈ 3 місяці.">
+    <div class="kpis inner">
+      {[1, 2, 4, 8].map((k) => avg[k] !== undefined && (
+        <Kpi label={k === 4 ? 'Через рік' : k === 8 ? 'Через 2 роки' : `Через ${k} ${k === 1 ? 'сезон' : 'сезони'}`} value={pct(avg[k]!)} note={`середнє по ${newCohorts.filter((c) => c.after.length > k).length} когортах`} />
+      ))}
+    </div>
+    <div class="scroll">
+      <table class="t coh">
+        <thead><tr><th>Прийшли в</th><th class="n">Гравців</th>{ages.map((k) => <th class="n">{k === 0 ? 'Той же' : `+${k}`}</th>)}</tr></thead>
+        <tbody>
+          <tr class="avg"><td>Середнє</td><td class="n" />{avg.map((v) => v === undefined ? <td /> : <td class="n c" style={heat(v)}>{pct(v)}</td>)}</tr>
+          {[...cohorts].reverse().map((c) => (
+            <tr class:list={[{ base: c.base }]}>
+              <td>{c.title}{c.base && <span class="m"> · стартовий склад</span>}</td>
+              <td class="n">{c.size}</td>
+              {ages.map((k) => k < c.after.length
+                ? <td class="n c" style={heat(c.after[k] / c.size)} title={`${c.after[k]} з ${c.size}`}>{pct(c.after[k] / c.size)}</td>
+                : <td />)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   </Panel>
 
@@ -221,6 +257,12 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
   .l-gone { background: var(--text); height: 3px !important; }
   .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
   .scroll { overflow-x: auto; }
+  .kpis.inner { margin-bottom: 16px; }
+  .kpis.inner :global(.kpi) { background: var(--panel-2); }
+  .coh td.c { background: color-mix(in srgb, var(--city) var(--h), transparent); font-size: 13px; }
+  .coh th, .coh td { padding: 6px 8px; }
+  .coh .avg td { font-weight: 700; border-bottom: 2px solid var(--border); }
+  .coh .base td:first-child { color: var(--muted); }
   .t { width: 100%; border-collapse: collapse; font-size: 14px; }
   .t th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   .t td { padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }

@@ -16,6 +16,8 @@ export interface SeasonGrowth { id: number; title: string; newcomers: number; st
   back30: number; back90: number; active: number; joinedActive: number; leftActive: number }
 /** A player who became active this season (joined) or was active last season and is not now (gone). */
 export interface Move { slug: string; season: number; kind: 'joined' | 'gone'; days: number; prevDays: number; games: number; first: string; last: string }
+/** Newcomers of one season (or the starting members) and how many of them were active k seasons later; after[0] = their own season. */
+export interface Cohort { id: number; title: string; base: boolean; size: number; after: number[] }
 export interface Spike { date: string; season: number; newcomers: number; oneOff: number }
 
 const DAY = 86_400_000;
@@ -95,5 +97,14 @@ export function growth(seasons: SeasonDays[]) {
     date, season: seasonOf.get(date)!, newcomers: ns.length, oneOff: ns.filter((n) => n.oneOff && n.status === 'left').length,
   })).filter((s) => s.oneOff >= SPIKE_MIN).sort((a, b) => b.date.localeCompare(a.date));
 
-  return { newcomers, moves, bySeason, spikes, lastDay };
+  // Cohorts: who is still active (ACTIVE_DAYS+ game days) 0, 1, 2… seasons after the season they came in.
+  const activeIn = seasons.map((x) => new Set([...dayCount(x)].filter(([, c]) => c >= ACTIVE_DAYS).map(([k]) => k)));
+  const cohorts: Cohort[] = seasons.flatMap((x, i) => {
+    const members = x === start ? [...base] : newcomers.filter((n) => n.season === x.id).map((n) => n.slug);
+    if (!members.length) return [];
+    return [{ id: x.id, title: x.title, base: x === start, size: members.length,
+      after: activeIn.slice(i).map((set) => members.filter((m) => set.has(m)).length) }];
+  });
+
+  return { newcomers, moves, bySeason, cohorts, spikes, lastDay };
 }
