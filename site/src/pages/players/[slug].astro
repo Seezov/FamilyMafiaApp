@@ -102,7 +102,7 @@ const chase = p.timeline.find((t) => t.needed);
                 <div class="label">{t.title}</div>
                 <ol>
                   {t.list!.map((c) => (
-                    <li><span class="n">{c.slug ? <PlayerName slug={c.slug} name={c.name} /> : c.name}</span><span class="v">{t.miss ? c.calls - c.hits : c.hits} з {c.calls}</span></li>
+                    <li><span class="n">{c.slug ? <PlayerName slug={c.slug} name={c.name} pad /> : c.name}</span><span class="v">{t.miss ? c.calls - c.hits : c.hits} з {c.calls}</span></li>
                   ))}
                 </ol>
               </div>

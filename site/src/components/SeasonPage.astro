@@ -44,6 +44,8 @@ const best = (g: GameEntry) => g.seats.filter((x) => x.player && x.total !== und
   .sort((a, b) => (b.total ?? 0) - (a.total ?? 0))[0];
 const resultLabel = { city: 'Місто', mafia: 'Мафія', unrated: 'Не рейтинг' } as const;
 const statParts = (w: string) => { const i = w.indexOf(' · '); return i < 0 ? [w, ''] : [w.slice(0, i), w.slice(i + 3)]; };
+// «49 (28%)»: the share goes smaller so the winner's name keeps its room.
+const valParts = (v: string) => { const m = v.match(/^(.*?)\s*(\(.*\))$/); return m ? [m[1], m[2]] : [v, '']; };
 ---
 <Base title={`${season.title}${small ? ' · Мала ліга' : ''}`} description={description} active="season">
   <SeasonHead id={id} tab={small ? 'small' : 'main'}>
@@ -100,13 +102,13 @@ const statParts = (w: string) => { const i = w.indexOf(' · '); return i < 0 ? [
               <article class="stat">
                 <div class="label">{st.label}</div>
                 <div class="stat-top">
-                  <span class="stat-name">{winnerLink ? <PlayerName slug={winnerLink} name={name} /> : name}</span>
-                  {value && <span class="display stat-val">{value}</span>}
+                  <span class="stat-name">{winnerLink ? <PlayerName slug={winnerLink} name={name} pad /> : name}</span>
+                  {value && (() => { const [big, small] = valParts(value); return <span class="display stat-val">{big}{small && <span class="stat-share">{small}</span>}</span>; })()}
                 </div>
                 {rows.length > 1 && (
                   <ol>
                     {rows.slice(1, 4).map((r) => (
-                      <li><span class="n">{r[0].link ? <PlayerName slug={r[0].link} name={r[0].t} /> : r[0].t}</span><span class="d">{r[1]?.t}</span><span class="v">{r[2]?.t}</span></li>
+                      <li><span class="n">{r[0].link ? <PlayerName slug={r[0].link} name={r[0].t} pad /> : r[0].t}</span><span class="d">{r[1]?.t}</span><span class="v">{r[2]?.t}</span></li>
                     ))}
                   </ol>
                 )}
@@ -179,9 +181,10 @@ const statParts = (w: string) => { const i = w.indexOf(' · '); return i < 0 ? [
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 16px; }
   .stat { background: var(--panel); padding: 16px 18px; border-top: 4px solid var(--text); min-width: 0; }
   .stat .label { font-weight: 700; font-size: 12px; }
-  .stat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; }
-  .stat-name { font-size: 19px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
-  .stat-val { font-size: 30px; white-space: nowrap; }
+  .stat-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin-top: 6px; }
+  .stat-name { font-size: 19px; font-weight: 800; flex: 0 1 auto; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
+  .stat-val { font-size: 30px; white-space: nowrap; flex: none; margin-left: auto; }
+  .stat-share { font-size: 18px; color: var(--muted); margin-left: 4px; }
   .stat ol { list-style: none; margin: 10px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); }
   .stat li { display: flex; gap: 10px; padding: 4px 0; font-size: 13px; }
   .stat .n { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
