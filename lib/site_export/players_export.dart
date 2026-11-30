@@ -91,6 +91,7 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
 
   final fk = x.read(playerFirstKillProvider(p));
   final bm = x.read(playerBestMovesProvider(p));
+  final sf = x.read(playerSupportFiveProvider(p));
 
   return {
     ..._summary(x, p),
@@ -155,6 +156,16 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
       'one': bm.oneBlack,
       'two': bm.twoBlacks,
       'three': bm.threeBlacks,
+    },
+    'supportFive': {
+      'games': sf.games,
+      'blackCalls': sf.blackCalls,
+      'blackHits': sf.blackHits,
+      'redCalls': sf.redCalls,
+      'redHits': sf.redHits,
+      'avgPoints': sf.games == 0
+          ? 0
+          : double.parse((sf.points / sf.games).toStringAsFixed(2)),
     },
   };
 }

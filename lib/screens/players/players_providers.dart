@@ -275,6 +275,60 @@ final playerBestMovesProvider =
   );
 });
 
+/// Опорна п'ятірка (ОП) of a player who was killed first: how many times they
+/// named it, how many of their black and red calls were right, and the average
+/// ОП points. Signed slots: positive = called red, negative = called black.
+typedef SupportFiveStats = ({
+  int games,
+  int blackCalls,
+  int blackHits,
+  int redCalls,
+  int redHits,
+  double points,
+});
+
+final playerSupportFiveProvider =
+    Provider.family<SupportFiveStats, Player>((ref, player) {
+  final games = ref.watch(gamesRepositoryProvider);
+  final names = player.nicknames ?? [player.displayName];
+  var n = 0, blackCalls = 0, blackHits = 0, redCalls = 0, redHits = 0;
+  var points = 0.0;
+  for (final game in games) {
+    if (!game.isRatingGame() || !game.isNormalGame()) continue;
+    final five = game.supportFive?.where((s) => s != 0).toList() ?? const [];
+    if (five.isEmpty) continue;
+    final name = names.where(game.players.contains).firstOrNull;
+    if (name == null || !game.isFirstKilled(name)) continue;
+    if (Role.findByValue(game.getPlayerRole(name))?.isBlack ?? true) continue;
+    bool isBlack(int slot) {
+      final i = slot.abs() - 1;
+      return i >= 0 &&
+          i < game.roles.length &&
+          Role.findByValue(game.roles[i])?.isBlack == true;
+    }
+
+    n++;
+    points += game.bestMovePoints;
+    for (final s in five) {
+      if (s < 0) {
+        blackCalls++;
+        if (isBlack(s)) blackHits++;
+      } else {
+        redCalls++;
+        if (!isBlack(s)) redHits++;
+      }
+    }
+  }
+  return (
+    games: n,
+    blackCalls: blackCalls,
+    blackHits: blackHits,
+    redCalls: redCalls,
+    redHits: redHits,
+    points: points,
+  );
+});
+
 /// Per-season league classification for a player, one entry per loaded
 /// season config.
 final playerLeaguesProvider =

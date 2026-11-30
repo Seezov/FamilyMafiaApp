@@ -24,6 +24,8 @@ const onlyAdmin = groups.length > 0 && groups.every((g) => g.adminOnly); // noth
 const roleColor = { civilian: 'var(--civilian)', sheriff: 'var(--sheriff)', mafia: 'var(--mafia)', don: 'var(--don)' } as const;
 const bm = p.bestMoves;
 const fk = p.firstKill;
+const sf = p.supportFive;
+const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 const chase = p.timeline.find((t) => t.needed);
 ---
 <Base title={shown} description={`${shown}: ${pct(p.winRate)} WR · ${ukCount(p.games, GAMES)} · сезонів: ${p.seasons}`} active="players">
@@ -58,14 +60,14 @@ const chase = p.timeline.find((t) => t.needed);
         text: `${r.games} · ${pct(r.share, 1)} · ${r.wins}/${r.games} перемог`,
       }))} />
     </Panel>
-    <Panel title="Вбитий першим" note="Ігри за мирного й шерифа" class="span-6">
+    <Panel title="Вбитий першим" note="Ігри за мирного й шерифа" class="span-4">
       <div class="duo">
         <Kpi label="Перший убитий" value={String(fk.total)} />
         <Kpi label="Місто програло після" value={String(fk.cityLost)} />
       </div>
       <p class="label">{fk.civSherGames > 0 ? `${pct(fk.total / fk.civSherGames, 1)} з ${fk.civSherGames} ігор за червоних` : 'Ще немає ігор за червоних'}</p>
     </Panel>
-    <Panel title="Кращий хід" note="Знайдено чорних, коли вбитий першим" class="span-6">
+    <Panel title="Кращий хід" note="Знайдено чорних, коли вбитий першим" class="span-4">
       {bm.firstKilled === 0 ? <p class="label">Кращих ходів немає.</p> : (
         <Bars items={[
           { label: '3 чорних', value: bm.three / bm.firstKilled, text: `${bm.three}`, color: 'var(--good)' },
@@ -73,6 +75,20 @@ const chase = p.timeline.find((t) => t.needed);
           { label: '1 чорний', value: bm.one / bm.firstKilled, text: `${bm.one}` },
           { label: '0 чорних', value: bm.zero / bm.firstKilled, text: `${bm.zero}`, color: 'var(--muted)' },
         ]} />
+      )}
+    </Panel>
+    <Panel title="Опорна п'ятірка" note="Коли вбитий першим" class="span-4">
+      {!sf || sf.games === 0 ? <p class="label">Опорних п'ятірок ще немає.</p> : (
+        <>
+          <div class="duo">
+            <Kpi label="Опорних п'ятірок" value={String(sf.games)} />
+            <Kpi label="Середній бал ОП" value={signed(sf.avgPoints)} />
+          </div>
+          <Bars items={[
+            ...(sf.blackCalls > 0 ? [{ label: 'Чорні влучно', value: sf.blackHits / sf.blackCalls, text: `${sf.blackHits}/${sf.blackCalls} · ${pct(sf.blackHits / sf.blackCalls)}`, color: 'var(--mafia)' }] : []),
+            ...(sf.redCalls > 0 ? [{ label: 'Червоні влучно', value: sf.redHits / sf.redCalls, text: `${sf.redHits}/${sf.redCalls} · ${pct(sf.redHits / sf.redCalls)}`, color: 'var(--civilian)' }] : []),
+          ]} />
+        </>
       )}
     </Panel>
   </div>
