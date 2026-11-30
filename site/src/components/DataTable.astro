@@ -92,7 +92,7 @@ const colCount = columns.length + (showRank ? 1 : 0);
 <style>
   .empty { color: var(--muted); margin: 8px 0; }
   .scroll { overflow-x: auto; }
-  .scroll.more { mask-image: linear-gradient(to left, transparent, #000 48px); }
+  .scroll.fade-edge { mask-image: linear-gradient(to left, transparent, #000 48px); }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { padding: 0 10px; height: 44px; white-space: nowrap; text-align: left; border-bottom: 1px solid var(--line); }
   .compact th, .compact td { height: 32px; padding: 0 8px; }
@@ -144,8 +144,6 @@ const colCount = columns.length + (showRank ? 1 : 0);
   /* «Коротко»: the same columns a phone shows. */
   .dt.short .ph, .dt.short tr.groups { display: none; }
   @media (max-width: 899px) {
-    /* No sticky columns on phones: iOS Safari stops painting a table of sticky cells after rows are hidden. */
-    td:first-child, th:first-child, .rank + td, thead .rank + th { position: static; box-shadow: none; }
     th, td { height: 44px; }
     .ph, tr.groups { display: none; }
     tr.tappable { cursor: pointer; }

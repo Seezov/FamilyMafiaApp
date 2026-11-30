@@ -6,15 +6,8 @@ function cellOf(td: HTMLTableCellElement): SiteCell {
   return { t: td.textContent?.trim() ?? '', s: s === undefined || s === '' ? undefined : Number(s) };
 }
 
-/** Ranks the visible rows 1…n; rows hidden by a page filter are skipped. Then forces a repaint:
- * iOS Safari can leave a table blank after many of its rows were hidden. */
+/** Ranks the visible rows 1…n; rows hidden by a page filter are skipped. */
 export function renumber(root: HTMLElement) {
-  renumberRows(root);
-  const table = root.querySelector<HTMLElement>('table');
-  if (table) { table.style.display = 'none'; void table.offsetHeight; table.style.display = ''; }
-}
-
-function renumberRows(root: HTMLElement) {
   [...root.querySelectorAll<HTMLTableSectionElement>('tbody')].filter((tb) => !tb.hidden).forEach((tb, i) => {
     const rank = tb.querySelector<HTMLElement>('[data-rank]');
     if (!rank) return;
@@ -74,7 +67,7 @@ export function enhanceTables() {
     const scroll = root.querySelector<HTMLElement>('.scroll');
     if (scroll) {
       // Fade the right edge while columns are hidden there, so a cut-off table reads as scrollable.
-      const edge = () => scroll.classList.toggle('more', scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
+      const edge = () => scroll.classList.toggle('fade-edge', scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
       scroll.addEventListener('scroll', edge, { passive: true });
       new ResizeObserver(edge).observe(scroll);
     }
