@@ -1,0 +1,47 @@
+name: Telegram alerts
+
+# Sends new player claims and appeals to the admins' Telegram chat (site/scripts/notify-telegram.ts).
+# Must also be on master: GitHub runs `schedule` from the default branch.
+# Secrets: FIREBASE_SA (read-only service account JSON), TG_TOKEN, TG_CHAT.
+on:
+  schedule:
+    - cron: '*/10 * * * *' # GitHub may run it later than this when busy
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/flutter_migration
+          sparse-checkout: site/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # Keys already sent; a new cache entry per run, the newest is restored by prefix.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .notify-state.json
+          key: notify-state-${{ github.run_id }}
+          restore-keys: notify-state-
+      - name: Send new claims and appeals
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          NOTIFY_STATE: ${{ github.workspace }}/.notify-state.json
+        run: node site/scripts/notify-telegram.ts
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .notify-state.json
+          key: notify-state-${{ github.run_id }}

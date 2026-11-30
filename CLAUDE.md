@@ -107,6 +107,9 @@ default branch.
   REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when
   `meta/state.updatedAt` changed. Hosts are managed in the Firestore console
   (`hosts/{email}` = `{name, admin}`). Rules are published from the console's Rules tab.
+- **Telegram alerts:** `notify.yml` (every ~10 min, also on master) runs `site/scripts/notify-telegram.ts`:
+  pending `claims` and `appeals` go to the admins' chat once each. Secrets `FIREBASE_SA` (read-only
+  service account), `TG_TOKEN`, `TG_CHAT`; sent keys live in the Actions cache.
 - **Tournaments:** `/debug/` (admins, Google sign-in) edits Firestore `config/club` — tournaments,
   rejected candidates, final thresholds (`gameLimits`); rules in `firestore.rules`. The app reads it
   over REST (`FirestoreService.fetchClubConfig`, cached); the build reads the
