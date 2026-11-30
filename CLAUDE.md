@@ -104,7 +104,7 @@ default branch.
 - **Game hosting (season 32+):** hosts record games on `/host/` (Firebase Auth + Firestore,
   project `familymafiaapp`, rules in `firestore.rules`, tests in `firebase/rules-test/` — run
   with `JAVA_HOME="/c/Program Files/Android/AndroidStudio/jbr"` and its `bin` on `PATH`). Seasons with `"source": "firestore"` are read over
-  REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when
+  REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when a `profiles` document or
   `meta/state.updatedAt` changed. Hosts are managed in the Firestore console
   (`hosts/{email}` = `{name, admin}`). Rules are published from the console's Rules tab.
 - **Telegram alerts:** `notify.yml` (every ~10 min, also on master) runs `site/scripts/notify-telegram.ts`:
