@@ -2,7 +2,9 @@ import 'package:family_mafia_app/enums/role.dart';
 import 'package:family_mafia_app/models/player.dart';
 import 'package:family_mafia_app/models/player_accomplishments.dart';
 import 'package:family_mafia_app/models/tournament.dart';
+import 'package:family_mafia_app/screens/home/home_providers.dart';
 import 'package:family_mafia_app/screens/players/players_providers.dart';
+import 'package:family_mafia_app/services/stats/player_resolver.dart';
 import 'package:family_mafia_app/services/stats/player_leagues.dart';
 import 'package:family_mafia_app/site_export/export_context.dart';
 import 'package:family_mafia_app/site_export/formats.dart';
@@ -166,8 +168,35 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
       'avgPoints': sf.games == 0
           ? 0
           : double.parse((sf.points / sf.games).toStringAsFixed(2)),
+      'topBlack': _topCalls(x, sf.blackBy),
+      'topRed': _topCalls(x, sf.redBy),
     },
   };
+}
+
+/// The three players most often called right in a player's ОП (most hits, then
+/// fewer misses), merged across sheet spellings of the same person.
+List<Map<String, Object?>> _topCalls(ExportContext x, Map<String, CallCount> by) {
+  final resolver = x.read(playerResolverProvider);
+  final onSite = {for (final p in x.players) p.id};
+  final merged = <String, (Player, int, int)>{};
+  for (final MapEntry(key: raw, value: c) in by.entries) {
+    final p = resolver.resolve(raw);
+    final k = personKey(p);
+    final m = merged[k];
+    merged[k] = (p, (m?.$2 ?? 0) + c.calls, (m?.$3 ?? 0) + c.hits);
+  }
+  final top = merged.values.where((m) => m.$3 > 0).toList()
+    ..sort((a, b) => b.$3 != a.$3 ? b.$3 - a.$3 : (a.$2 - a.$3) - (b.$2 - b.$3));
+  return [
+    for (final (p, calls, hits) in top.take(3))
+      {
+        'name': p.displayName,
+        if (onSite.contains(p.id)) 'slug': x.slugs[p.id],
+        'calls': calls,
+        'hits': hits,
+      }
+  ];
 }
 
 const _medals = ['gold', 'silver', 'bronze'];

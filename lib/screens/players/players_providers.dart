@@ -277,7 +277,9 @@ final playerBestMovesProvider =
 
 /// Опорна п'ятірка (ОП) of a player who was killed first: how many times they
 /// named it, how many of their black and red calls were right, and the average
-/// ОП points. Signed slots: positive = called red, negative = called black.
+/// ОП points, plus calls and hits per named player (raw sheet names).
+/// Signed slots: positive = called red, negative = called black.
+typedef CallCount = ({int calls, int hits});
 typedef SupportFiveStats = ({
   int games,
   int blackCalls,
@@ -285,6 +287,8 @@ typedef SupportFiveStats = ({
   int redCalls,
   int redHits,
   double points,
+  Map<String, CallCount> blackBy,
+  Map<String, CallCount> redBy,
 });
 
 final playerSupportFiveProvider =
@@ -293,6 +297,12 @@ final playerSupportFiveProvider =
   final names = player.nicknames ?? [player.displayName];
   var n = 0, blackCalls = 0, blackHits = 0, redCalls = 0, redHits = 0;
   var points = 0.0;
+  final blackBy = <String, CallCount>{}, redBy = <String, CallCount>{};
+  void count(Map<String, CallCount> by, String name, bool hit) {
+    final c = by[name] ?? (calls: 0, hits: 0);
+    by[name] = (calls: c.calls + 1, hits: c.hits + (hit ? 1 : 0));
+  }
+
   for (final game in games) {
     if (!game.isRatingGame() || !game.isNormalGame()) continue;
     final five = game.supportFive?.where((s) => s != 0).toList() ?? const [];
@@ -310,12 +320,17 @@ final playerSupportFiveProvider =
     n++;
     points += game.bestMovePoints;
     for (final s in five) {
+      final hit = s < 0 ? isBlack(s) : !isBlack(s);
       if (s < 0) {
         blackCalls++;
-        if (isBlack(s)) blackHits++;
+        if (hit) blackHits++;
       } else {
         redCalls++;
-        if (!isBlack(s)) redHits++;
+        if (hit) redHits++;
+      }
+      final i = s.abs() - 1;
+      if (i < game.players.length && !game.players[i].startsWith('_blank_')) {
+        count(s < 0 ? blackBy : redBy, game.players[i], hit);
       }
     }
   }
@@ -326,6 +341,8 @@ final playerSupportFiveProvider =
     redCalls: redCalls,
     redHits: redHits,
     points: points,
+    blackBy: blackBy,
+    redBy: redBy,
   );
 });
 

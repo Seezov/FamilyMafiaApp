@@ -38,6 +38,11 @@ void main() {
     expect((s.blackCalls, s.blackHits), (4, 3));
     expect((s.redCalls, s.redHits), (2, 1));
     expect(s.points, closeTo(0.6, 1e-9));
+    expect(s.blackBy, {
+      'B': (calls: 1, hits: 1), 'C': (calls: 1, hits: 1),
+      'F': (calls: 1, hits: 0), 'E': (calls: 1, hits: 1),
+    });
+    expect(s.redBy, {'D': (calls: 1, hits: 1), 'E': (calls: 1, hits: 0)});
   });
 
   test('skips games without ОП, games where someone else was killed first, unrated games and black first-killed', () {

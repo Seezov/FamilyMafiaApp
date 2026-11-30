@@ -5,6 +5,7 @@ import Bars from '../../components/Bars.astro';
 import GamesBySeasonChart from '../../components/GamesBySeasonChart.astro';
 import Kpi from '../../components/Kpi.astro';
 import Panel from '../../components/Panel.astro';
+import PlayerName from '../../components/PlayerName.astro';
 import { loadPlayer, loadPlayers } from '../../lib/data';
 import { GAMES, pct, ukCount } from '../../lib/format';
 import { href } from '../../lib/url';
@@ -88,6 +89,17 @@ const chase = p.timeline.find((t) => t.needed);
             ...(sf.blackCalls > 0 ? [{ label: 'Чорні влучно', value: sf.blackHits / sf.blackCalls, text: `${sf.blackHits}/${sf.blackCalls} · ${pct(sf.blackHits / sf.blackCalls)}`, color: 'var(--mafia)' }] : []),
             ...(sf.redCalls > 0 ? [{ label: 'Червоні влучно', value: sf.redHits / sf.redCalls, text: `${sf.redHits}/${sf.redCalls} · ${pct(sf.redHits / sf.redCalls)}`, color: 'var(--civilian)' }] : []),
           ]} />
+          {[{ title: 'Найчастіше влучно чорним', list: sf.topBlack }, { title: 'Найчастіше влучно червоним', list: sf.topRed }]
+            .filter((t) => t.list && t.list.length > 0).map((t) => (
+              <div class="calls">
+                <div class="label">{t.title}</div>
+                <ol>
+                  {t.list!.map((c) => (
+                    <li><span class="n">{c.slug ? <PlayerName slug={c.slug} name={c.name} /> : c.name}</span><span class="v">{c.hits} з {c.calls}</span></li>
+                  ))}
+                </ol>
+              </div>
+            ))}
         </>
       )}
     </Panel>
@@ -106,5 +118,10 @@ const chase = p.timeline.find((t) => t.needed);
   @media (max-width: 599px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis > :last-child { grid-column: span 2; } }
   .awards { margin-bottom: 16px; }
   .duo :global(.kpi) { background: var(--panel-2); }
+  .calls { margin-top: 16px; }
+  .calls ol { list-style: none; margin: 6px 0 0; padding: 0; }
+  .calls li { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .calls .n { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
+  .calls .v { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
 </style>
