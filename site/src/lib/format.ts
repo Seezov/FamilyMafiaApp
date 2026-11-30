@@ -24,10 +24,15 @@ export const PLAYERS = ['гравець', 'гравці', 'гравців'] as c
 const MONTHS = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
 const MONTHS_SHORT = ['січ', 'лют', 'бер', 'квіт', 'трав', 'черв', 'лип', 'серп', 'вер', 'жовт', 'лист', 'груд'];
 
-/** Month span of the dated days, e.g. «вересень — листопад 2026» (short: «вер — лист 2026»); '' with no dates. */
+/** Month span of the dated days, e.g. «вересень — листопад 2026» (short: «вер — лист 2026»); '' with no dates.
+ * Dates over OUTLIER_DAYS from the median are left out: the old sheets have typos like 0202-12-11 or a swapped day and month. */
+const OUTLIER_DAYS = 100;
 export function monthSpan(dates: (string | null)[], short = false): string {
-  const ds = dates.filter((d): d is string => !!d).sort();
-  if (!ds.length) return '';
+  const all = dates.filter((d): d is string => !!d).sort();
+  if (!all.length) return '';
+  const t = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+  const mid = t(all[Math.floor(all.length / 2)]);
+  const ds = all.filter((d) => Math.abs(t(d) - mid) <= OUTLIER_DAYS);
   const m = short ? MONTHS_SHORT : MONTHS;
   const [y1, m1] = ds[0].split('-').map(Number);
   const [y2, m2] = ds.at(-1)!.split('-').map(Number);

@@ -29,4 +29,8 @@ describe('monthSpan', () => {
     expect(monthSpan(['2025-12-02', '2026-02-20'])).toBe('грудень 2025 — лютий 2026');
     expect(monthSpan([null])).toBe('');
   });
+  it('ignores typo dates far from the season', () => {
+    expect(monthSpan(['0202-12-11', '2022-10-04', '2022-10-18', '2022-11-29', '2023-05-11'], true)).toBe('жовт — лист 2022');
+    expect(monthSpan(['2025-01-08', '2025-12-02', '2026-01-13', '2026-02-24'], true)).toBe('груд 2025 — лют 2026');
+  });
 });
