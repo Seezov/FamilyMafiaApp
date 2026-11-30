@@ -190,7 +190,7 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
 const kSupportFiveMinCalls = 3;
 
 /// The same for protocols, which name fewer players.
-const kProtocolMinCalls = 2;
+const kProtocolMinCalls = 1;
 
 /// For one colour of a player's ОП or protocol calls: the three players called right most
 /// often and the three called wrong most often, by share of calls (at least

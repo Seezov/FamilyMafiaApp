@@ -84,7 +84,7 @@ const chase = p.timeline.find((t) => t.needed);
         <ColorCalls stats={sf} kpis={[{ label: "Опорних п'ятірок", value: String(sf.games) }, { label: 'Середній бал ОП', value: signed(sf.avgPoints) }]} />
       )}
     </Panel>
-    <Panel title="Протоколи" note="Кольори в протоколі, коли вбитий · у списках гравці, яких назвали щонайменше 2 рази" class="span-12">
+    <Panel title="Протоколи" note="Кольори в протоколі, коли вбитий" class="span-12">
       {!pr || pr.games === 0 ? <p class="label">Протоколів ще немає.</p> : (
         <ColorCalls stats={pr} kpis={[
           { label: 'Протоколів', value: String(pr.games) },
