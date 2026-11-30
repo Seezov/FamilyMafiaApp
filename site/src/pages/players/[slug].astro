@@ -4,8 +4,8 @@ import AwardCards from '../../components/AwardCards.astro';
 import Bars from '../../components/Bars.astro';
 import GamesBySeasonChart from '../../components/GamesBySeasonChart.astro';
 import Kpi from '../../components/Kpi.astro';
+import ColorCalls from '../../components/ColorCalls.astro';
 import Panel from '../../components/Panel.astro';
-import PlayerName from '../../components/PlayerName.astro';
 import { loadPlayer, loadPlayers } from '../../lib/data';
 import { GAMES, pct, ukCount } from '../../lib/format';
 import { href } from '../../lib/url';
@@ -26,6 +26,7 @@ const roleColor = { civilian: 'var(--civilian)', sheriff: 'var(--sheriff)', mafi
 const bm = p.bestMoves;
 const fk = p.firstKill;
 const sf = p.supportFive;
+const pr = p.protocol;
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 const chase = p.timeline.find((t) => t.needed);
 ---
@@ -80,35 +81,15 @@ const chase = p.timeline.find((t) => t.needed);
     </Panel>
     <Panel title="Опорна п'ятірка" note="Коли вбитий першим · у списках гравці, яких назвали щонайменше 3 рази" class="span-12">
       {!sf || sf.games === 0 ? <p class="label">Опорних п'ятірок ще немає.</p> : (
-        <>
-          <div class="sf-top">
-          <div class="duo">
-            <Kpi label="Опорних п'ятірок" value={String(sf.games)} />
-            <Kpi label="Середній бал ОП" value={signed(sf.avgPoints)} />
-          </div>
-          <Bars items={[
-            ...(sf.blackCalls > 0 ? [{ label: 'Чорні влучно', value: sf.blackHits / sf.blackCalls, text: `${sf.blackHits}/${sf.blackCalls} · ${pct(sf.blackHits / sf.blackCalls)}`, color: 'var(--mafia)' }] : []),
-            ...(sf.redCalls > 0 ? [{ label: 'Червоні влучно', value: sf.redHits / sf.redCalls, text: `${sf.redHits}/${sf.redCalls} · ${pct(sf.redHits / sf.redCalls)}`, color: 'var(--civilian)' }] : []),
-          ]} />
-          </div>
-          <div class="sf-lists">
-          {[
-            { title: 'Найчастіше влучно чорним', list: sf.topBlack, miss: false },
-            { title: 'Найчастіше влучно червоним', list: sf.topRed, miss: false },
-            { title: 'Найчастіше помилково чорним', list: sf.missBlack, miss: true },
-            { title: 'Найчастіше помилково червоним', list: sf.missRed, miss: true },
-          ].filter((t) => t.list && t.list.length > 0).map((t) => (
-              <div class="calls">
-                <div class="label">{t.title}</div>
-                <ol>
-                  {t.list!.map((c) => (
-                    <li><span class="n">{c.slug ? <PlayerName slug={c.slug} name={c.name} pad /> : c.name}</span><span class="v">{t.miss ? c.calls - c.hits : c.hits} з {c.calls}</span><span class="p">{pct((t.miss ? c.calls - c.hits : c.hits) / c.calls)}</span></li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-          </div>
-        </>
+        <ColorCalls stats={sf} kpis={[{ label: "Опорних п'ятірок", value: String(sf.games) }, { label: 'Середній бал ОП', value: signed(sf.avgPoints) }]} />
+      )}
+    </Panel>
+    <Panel title="Протоколи" note="Кольори в протоколі, коли вбитий · у списках гравці, яких назвали щонайменше 2 рази" class="span-12">
+      {!pr || pr.games === 0 ? <p class="label">Протоколів ще немає.</p> : (
+        <ColorCalls stats={pr} kpis={[
+          { label: 'Протоколів', value: String(pr.games) },
+          { label: 'Кольори влучно', value: pct((pr.blackHits + pr.redHits) / Math.max(1, pr.blackCalls + pr.redCalls)) },
+        ]} />
       )}
     </Panel>
   </div>
@@ -126,16 +107,5 @@ const chase = p.timeline.find((t) => t.needed);
   @media (max-width: 599px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis > :last-child { grid-column: span 2; } }
   .awards { margin-bottom: 16px; }
   .duo :global(.kpi) { background: var(--panel-2); }
-  .sf-top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
-  .sf-top .duo { margin-bottom: 0; }
-  .sf-lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; margin-top: 8px; }
-  @media (max-width: 899px) { .sf-top { grid-template-columns: 1fr; gap: 12px; } .sf-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 599px) { .sf-lists { grid-template-columns: 1fr; } }
-  .calls { margin-top: 16px; min-width: 0; }
-  .calls ol { list-style: none; margin: 6px 0 0; padding: 0; }
-  .calls li { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
-  .calls .n { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
-  .calls .v { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .calls .p { min-width: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
 </style>

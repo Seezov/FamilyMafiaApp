@@ -94,6 +94,7 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
   final fk = x.read(playerFirstKillProvider(p));
   final bm = x.read(playerBestMovesProvider(p));
   final sf = x.read(playerSupportFiveProvider(p));
+  final pr = x.read(playerProtocolProvider(p));
 
   return {
     ..._summary(x, p),
@@ -171,23 +172,38 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
       ..._callLists(x, sf.blackBy, 'topBlack', 'missBlack'),
       ..._callLists(x, sf.redBy, 'topRed', 'missRed'),
     },
+    'protocol': {
+      'games': pr.protocols,
+      'blackCalls': pr.blackCalls,
+      'blackHits': pr.blackHits,
+      'redCalls': pr.redCalls,
+      'redHits': pr.redHits,
+      ..._callLists(x, pr.blackBy, 'topBlack', 'missBlack',
+          minCalls: kProtocolMinCalls),
+      ..._callLists(x, pr.redBy, 'topRed', 'missRed',
+          minCalls: kProtocolMinCalls),
+    },
   };
 }
 
 /// Fewest calls on one player for the ОП percentages: one lucky call is not 100%.
 const kSupportFiveMinCalls = 3;
 
-/// For one colour of a player's ОП calls: the three players called right most
+/// The same for protocols, which name fewer players.
+const kProtocolMinCalls = 2;
+
+/// For one colour of a player's ОП or protocol calls: the three players called right most
 /// often and the three called wrong most often, by share of calls (at least
-/// [kSupportFiveMinCalls]), merged across sheet spellings of the same person.
+/// [minCalls]), merged across sheet spellings of the same person.
 /// «Right» needs at least half the calls right, «wrong» more than half wrong, so
 /// nobody is in both. Ties go to more calls.
 Map<String, List<Map<String, Object?>>> _callLists(
   ExportContext x,
   Map<String, CallCount> by,
   String topKey,
-  String missKey,
-) {
+  String missKey, {
+  int minCalls = kSupportFiveMinCalls,
+}) {
   final resolver = x.read(playerResolverProvider);
   final onSite = {for (final p in x.players) p.id};
   final merged = <String, (Player, int, int)>{};
@@ -198,7 +214,7 @@ Map<String, List<Map<String, Object?>>> _callLists(
     merged[k] = (p, (m?.$2 ?? 0) + c.calls, (m?.$3 ?? 0) + c.hits);
   }
   final pool = merged.values
-      .where((m) => m.$2 >= kSupportFiveMinCalls)
+      .where((m) => m.$2 >= minCalls)
       .toList();
   List<(Player, int, int)> ranked(
     double Function((Player, int, int)) rate, {
