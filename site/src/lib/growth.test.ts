@@ -29,4 +29,8 @@ describe('growth', () => {
     expect(g.bySeason.map((s) => [s.newcomers, s.stayed, s.active, s.joinedActive, s.leftActive]))
       .toEqual([[0, 0, 0, 0, 0], [5, 1, 2, 2, 0], [1, 0, 0, 0, 2]]);
   });
+  it('lists who became active and who dropped out', () => {
+    expect(g.moves.map((m) => [m.season, m.kind, m.slug, m.days, m.prevDays]))
+      .toEqual([[2, 'joined', 'reg', 3, 0], [2, 'joined', 'series', 3, 0], [3, 'gone', 'reg', 0, 3], [3, 'gone', 'series', 0, 3]]);
+  });
 });

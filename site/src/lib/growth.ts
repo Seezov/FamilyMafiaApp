@@ -14,6 +14,8 @@ export interface Newcomer { slug: string; season: number; first: string; last: s
   oneOff: boolean; back30: boolean; back90: boolean }
 export interface SeasonGrowth { id: number; title: string; newcomers: number; stayed: number; trying: number; left: number;
   back30: number; back90: number; active: number; joinedActive: number; leftActive: number }
+/** A player who became active this season (joined) or was active last season and is not now (gone). */
+export interface Move { slug: string; season: number; kind: 'joined' | 'gone'; days: number; prevDays: number; games: number; first: string; last: string }
 export interface Spike { date: string; season: number; newcomers: number; oneOff: number }
 
 const DAY = 86_400_000;
@@ -56,23 +58,34 @@ export function growth(seasons: SeasonDays[]) {
   }
   newcomers.sort((a, b) => b.first.localeCompare(a.first) || b.games - a.games);
 
-  const active = (s: SeasonDays) => {
+  const dayCount = (s: SeasonDays) => {
     const n = new Map<string, number>();
     for (const d of s.days) for (const p of d.players) n.set(p.slug, (n.get(p.slug) ?? 0) + 1);
-    return new Set([...n].filter(([, c]) => c >= ACTIVE_DAYS).map(([k]) => k));
+    return n;
   };
+  const span = (slug: string) => { const ds = [...(dates.get(slug) ?? [])].sort(); return { first: ds[0] ?? '', last: ds.at(-1) ?? '', games: games.get(slug) ?? 0 }; };
+  const moves: Move[] = [];
+  let prevDays = new Map<string, number>();
   let prev = new Set<string>();
   const bySeason: SeasonGrowth[] = seasons.map((s) => {
-    const now = active(s);
+    const days = dayCount(s);
+    const now = new Set([...days].filter(([, c]) => c >= ACTIVE_DAYS).map(([k]) => k));
+    const joined = [...now].filter((k) => !prev.has(k)), gone = [...prev].filter((k) => !now.has(k));
+    // The first season with games has no previous one: everyone in it would read as "joined".
+    if (s !== start) {
+      for (const k of joined) moves.push({ slug: k, season: s.id, kind: 'joined', days: days.get(k)!, prevDays: prevDays.get(k) ?? 0, ...span(k) });
+      for (const k of gone) moves.push({ slug: k, season: s.id, kind: 'gone', days: days.get(k) ?? 0, prevDays: prevDays.get(k)!, ...span(k) });
+    }
     const mine = newcomers.filter((n) => n.season === s.id);
     const count = (f: (n: Newcomer) => boolean) => mine.filter(f).length;
     const row = {
       id: s.id, title: s.title, newcomers: mine.length,
       stayed: count((n) => n.status === 'stayed'), trying: count((n) => n.status === 'trying'), left: count((n) => n.status === 'left'),
       back30: count((n) => n.back30), back90: count((n) => n.back90),
-      active: now.size, joinedActive: [...now].filter((k) => !prev.has(k)).length, leftActive: [...prev].filter((k) => !now.has(k)).length,
+      active: now.size, joinedActive: joined.length, leftActive: gone.length,
     };
     prev = now;
+    prevDays = days;
     return row;
   });
 
@@ -82,5 +95,5 @@ export function growth(seasons: SeasonDays[]) {
     date, season: seasonOf.get(date)!, newcomers: ns.length, oneOff: ns.filter((n) => n.oneOff && n.status === 'left').length,
   })).filter((s) => s.oneOff >= SPIKE_MIN).sort((a, b) => b.date.localeCompare(a.date));
 
-  return { newcomers, bySeason, spikes, lastDay };
+  return { newcomers, moves, bySeason, spikes, lastDay };
 }
