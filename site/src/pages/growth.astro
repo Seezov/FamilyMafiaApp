@@ -107,7 +107,7 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
     </div>
     <div class="scroll">
       <table class="t coh">
-        <thead><tr><th>Прийшли в</th><th class="n">Гравців</th>{ages.map((k) => <th class="n">{k === 0 ? 'Той же' : `+${k}`}</th>)}</tr></thead>
+        <thead><tr><th>Прийшли в</th><th class="n">Гравців</th>{ages.map((k) => <th class="n">{k === 0 ? 'Перший' : `+${k}`}</th>)}</tr></thead>
         <tbody>
           <tr class="avg"><td>Середнє</td><td class="n" />{avg.map((v) => v === undefined ? <td /> : <td class="n c" style={heat(v)}>{pct(v)}</td>)}</tr>
           {[...cohorts].reverse().map((c) => (
