@@ -61,14 +61,14 @@ const chase = p.timeline.find((t) => t.needed);
         text: `${r.games} · ${pct(r.share, 1)} · ${r.wins}/${r.games} перемог`,
       }))} />
     </Panel>
-    <Panel title="Вбитий першим" note="Ігри за мирного й шерифа" class="span-4">
+    <Panel title="Вбитий першим" note="Ігри за мирного й шерифа" class="span-6">
       <div class="duo">
         <Kpi label="Перший убитий" value={String(fk.total)} />
         <Kpi label="Місто програло після" value={String(fk.cityLost)} />
       </div>
       <p class="label">{fk.civSherGames > 0 ? `${pct(fk.total / fk.civSherGames, 1)} з ${fk.civSherGames} ігор за червоних` : 'Ще немає ігор за червоних'}</p>
     </Panel>
-    <Panel title="Кращий хід" note="Знайдено чорних, коли вбитий першим" class="span-4">
+    <Panel title="Кращий хід" note="Знайдено чорних, коли вбитий першим" class="span-6">
       {bm.firstKilled === 0 ? <p class="label">Кращих ходів немає.</p> : (
         <Bars items={[
           { label: '3 чорних', value: bm.three / bm.firstKilled, text: `${bm.three}`, color: 'var(--good)' },
@@ -78,9 +78,10 @@ const chase = p.timeline.find((t) => t.needed);
         ]} />
       )}
     </Panel>
-    <Panel title="Опорна п'ятірка" note="Коли вбитий першим" class="span-4">
+    <Panel title="Опорна п'ятірка" note="Коли вбитий першим" class="span-12">
       {!sf || sf.games === 0 ? <p class="label">Опорних п'ятірок ще немає.</p> : (
         <>
+          <div class="sf-top">
           <div class="duo">
             <Kpi label="Опорних п'ятірок" value={String(sf.games)} />
             <Kpi label="Середній бал ОП" value={signed(sf.avgPoints)} />
@@ -89,6 +90,8 @@ const chase = p.timeline.find((t) => t.needed);
             ...(sf.blackCalls > 0 ? [{ label: 'Чорні влучно', value: sf.blackHits / sf.blackCalls, text: `${sf.blackHits}/${sf.blackCalls} · ${pct(sf.blackHits / sf.blackCalls)}`, color: 'var(--mafia)' }] : []),
             ...(sf.redCalls > 0 ? [{ label: 'Червоні влучно', value: sf.redHits / sf.redCalls, text: `${sf.redHits}/${sf.redCalls} · ${pct(sf.redHits / sf.redCalls)}`, color: 'var(--civilian)' }] : []),
           ]} />
+          </div>
+          <div class="sf-lists">
           {[
             { title: 'Найчастіше влучно чорним', list: sf.topBlack, miss: false },
             { title: 'Найчастіше влучно червоним', list: sf.topRed, miss: false },
@@ -104,6 +107,7 @@ const chase = p.timeline.find((t) => t.needed);
                 </ol>
               </div>
             ))}
+          </div>
         </>
       )}
     </Panel>
@@ -122,7 +126,12 @@ const chase = p.timeline.find((t) => t.needed);
   @media (max-width: 599px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis > :last-child { grid-column: span 2; } }
   .awards { margin-bottom: 16px; }
   .duo :global(.kpi) { background: var(--panel-2); }
-  .calls { margin-top: 16px; }
+  .sf-top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  .sf-top .duo { margin-bottom: 0; }
+  .sf-lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; margin-top: 8px; }
+  @media (max-width: 899px) { .sf-top { grid-template-columns: 1fr; gap: 12px; } .sf-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 599px) { .sf-lists { grid-template-columns: 1fr; } }
+  .calls { margin-top: 16px; min-width: 0; }
   .calls ol { list-style: none; margin: 6px 0 0; padding: 0; }
   .calls li { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
   .calls .n { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
