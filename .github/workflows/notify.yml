@@ -5,7 +5,7 @@ name: Telegram alerts
 # Secrets: FIREBASE_SA (read-only service account JSON), TG_TOKEN, TG_CHAT.
 on:
   schedule:
-    - cron: '*/10 * * * *' # GitHub may run it later than this when busy
+    - cron: '7,37 * * * *' # off the hour, like multiplex-bot; GitHub still skips many runs on this repo
   workflow_dispatch:
 
 permissions:
