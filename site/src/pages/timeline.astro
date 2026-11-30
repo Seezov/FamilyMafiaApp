@@ -1,0 +1,184 @@
+---
+// Admin: every player × every season, shaded by rated games played that season.
+import Base from '../layouts/Base.astro';
+import Panel from '../components/Panel.astro';
+import { loadGames, loadIndex, loadPlayer, loadPlayers } from '../lib/data';
+import { nameFor } from '../lib/profiles/site';
+import { playerHref } from '../lib/url';
+
+const seasons = [...loadIndex().seasons].sort((a, b) => a.id - b.id);
+// The year a season started, from its first dated game; shown above the first season of each year.
+const startYear = (id: number): number | undefined => {
+  try {
+    const d = loadGames(id).days.map((x) => x.date).filter((x): x is string => !!x).sort()[0];
+    return d ? Number(d.slice(0, 4)) : undefined;
+  } catch { return undefined; }
+};
+const years = seasons.map((s) => startYear(s.id));
+const yearLabel = years.map((y, i) => (y !== undefined && years.slice(0, i).every((p) => p === undefined || p < y) ? y : undefined));
+
+const BUCKETS = [1, 5, 15, 40, 80];
+const LEGEND = ['1–4', '5–14', '15–39', '40–79', '80+'];
+const level = (g: number) => (g <= 0 ? 0 : BUCKETS.filter((b) => g >= b).length);
+
+const rows = loadPlayers().players.map((p) => {
+  const t = loadPlayer(p.slug).timeline;
+  const by = new Map(t.map((x) => [x.seasonId, x.games]));
+  const games = seasons.map((s) => by.get(s.id) ?? 0);
+  const played = games.map((g, i) => (g > 0 ? i : -1)).filter((i) => i >= 0);
+  return {
+    slug: p.slug,
+    name: nameFor(p.slug, p.name),
+    games,
+    seasonCount: played.length,
+    total: games.reduce((a, b) => a + b, 0),
+    first: played[0] ?? -1,
+    last: played.at(-1) ?? -1,
+  };
+}).filter((r) => r.seasonCount > 0)
+  .sort((a, b) => b.seasonCount - a.seasonCount || a.first - b.first || b.total - a.total);
+const cols = `grid-template-columns: var(--name-w) repeat(${seasons.length}, var(--cell)) 64px 64px;`;
+---
+<Base title="Таймлайн клубу" description="Хто й скільки грав у кожному сезоні клубу." active="timeline">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Адмін</div>
+      <h1 class="display">Таймлайн клубу</h1>
+    </div>
+  </div>
+
+  <Panel>
+    <div class="controls">
+      <div class="ctl">
+        <span class="label">Показати</span>
+        <div class="pills" id="min">
+          {[[0, 'Усі'], [3, '3+ сезони'], [5, '5+'], [10, '10+']].map(([n, l]) => (
+            <button type="button" class="pill" data-min={n} aria-current={n === 5 ? 'true' : 'false'}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <label class="ctl"><span class="label">Сортувати</span>
+        <select id="sort1">
+          <option value="seasons">Найбільше сезонів</option>
+          <option value="games">Найбільше ігор</option>
+          <option value="first">Перший сезон</option>
+          <option value="last">Останній сезон</option>
+          <option value="name">За ніком</option>
+        </select>
+      </label>
+      <label class="ctl"><span class="label">Потім</span>
+        <select id="sort2">
+          <option value="first">Перший сезон</option>
+          <option value="seasons">Найбільше сезонів</option>
+          <option value="games">Найбільше ігор</option>
+          <option value="last">Останній сезон</option>
+          <option value="name">За ніком</option>
+        </select>
+      </label>
+      <label class="ctl"><span class="label">Знайти</span>
+        <input id="find" type="search" placeholder="Нік гравця" autocomplete="off" />
+      </label>
+      <span class="count" id="count"></span>
+    </div>
+
+    <div class="legend">
+      <span class="label">Рейтингових ігор у сезоні:</span>
+      {LEGEND.map((l, i) => <span class="lg"><i class={`c l${i + 1}`} />{l}</span>)}
+    </div>
+
+    <div class="scroll">
+      <div class="tl" style={cols}>
+        <div class="row head years">
+          <span class="name" />
+          {yearLabel.map((y) => <span class="yr">{y ?? ''}</span>)}
+          <span /><span />
+        </div>
+        <div class="row head">
+          <span class="name" />
+          {seasons.map((s) => <span class="sn">{s.id}</span>)}
+          <span class="num">Сезони</span><span class="num">Ігри</span>
+        </div>
+        <div id="rows">
+          {rows.map((r) => (
+            <div class="row" data-name={r.name.toLowerCase()} data-seasons={r.seasonCount} data-games={r.total} data-first={r.first} data-last={r.last}>
+              <a class="name" href={playerHref(r.slug)}>{r.name}</a>
+              {r.games.map((g, i) => <span class={`c l${level(g)}`} title={g > 0 ? `${seasons[i].title}: ${g}` : undefined} />)}
+              <span class="num">{r.seasonCount}</span>
+              <span class="num">{r.total.toLocaleString('uk-UA')}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </Panel>
+</Base>
+
+<script>
+  const list = document.getElementById('rows')!;
+  const rows = [...list.querySelectorAll<HTMLElement>('.row')];
+  const total = rows.length;
+  const find = document.getElementById('find') as HTMLInputElement;
+  const sort1 = document.getElementById('sort1') as HTMLSelectElement;
+  const sort2 = document.getElementById('sort2') as HTMLSelectElement;
+  const count = document.getElementById('count')!;
+  const pills = [...document.querySelectorAll<HTMLButtonElement>('#min [data-min]')];
+  let min = 5;
+  const num = (r: HTMLElement, k: string) => Number(r.dataset[k]);
+  const cmp: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+    seasons: (a, b) => num(b, 'seasons') - num(a, 'seasons'),
+    games: (a, b) => num(b, 'games') - num(a, 'games'),
+    first: (a, b) => num(a, 'first') - num(b, 'first'),
+    last: (a, b) => num(b, 'last') - num(a, 'last'),
+    name: (a, b) => a.dataset.name!.localeCompare(b.dataset.name!, 'uk'),
+  };
+  const apply = () => {
+    const q = find.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) {
+      const ok = num(r, 'seasons') >= min && (!q || r.dataset.name!.includes(q));
+      r.hidden = !ok;
+      if (ok) shown++;
+    }
+    const a = cmp[sort1.value], b = cmp[sort2.value];
+    [...rows].sort((x, y) => a(x, y) || b(x, y) || cmp.games(x, y)).forEach((r) => list.appendChild(r));
+    count.textContent = `${shown} з ${total} гравців`;
+    pills.forEach((p) => p.setAttribute('aria-current', String(Number(p.dataset.min) === min)));
+  };
+  pills.forEach((p) => p.addEventListener('click', () => { min = Number(p.dataset.min); apply(); }));
+  [find, sort1, sort2].forEach((el) => el.addEventListener('input', apply));
+  apply();
+</script>
+
+<style>
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  .ctl { display: flex; align-items: center; gap: 10px; }
+  .ctl select, .ctl input { font: inherit; font-size: 14px; padding: 6px 10px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 0; }
+  .ctl input { width: 180px; }
+  .count { color: var(--muted); font-size: 14px; margin-left: auto; }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 16px 0 12px; font-size: 13px; color: var(--muted); }
+  .lg { display: inline-flex; align-items: center; gap: 6px; }
+  .lg .c { width: 14px; height: 14px; }
+
+  .scroll { overflow-x: auto; margin: 0 -20px -16px; padding: 0 20px 16px; }
+  .tl { --name-w: 150px; --cell: 26px; display: grid; width: max-content; font-size: 13px; }
+  .tl > .row, #rows > .row, #rows { display: contents; }
+  #rows > .row[hidden] { display: none; }
+  .row > * { height: 24px; display: flex; align-items: center; }
+  .name { position: sticky; left: 0; z-index: 1; background: var(--panel); justify-content: flex-end; padding-right: 12px;
+    font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 24px; text-align: right; }
+  .head > * { height: 18px; font-size: 11px; color: var(--muted); }
+  .years .yr { font-weight: 700; color: var(--text); overflow: visible; white-space: nowrap; }
+  .sn { justify-content: center; }
+  .num { justify-content: flex-end; font-variant-numeric: tabular-nums; color: var(--muted); padding-left: 8px; }
+  .head .num { font-size: 11px; }
+  .c { margin: 2px 1px; height: 20px; }
+  .c.l0 { background: transparent; }
+  .c.l1 { background: color-mix(in srgb, var(--city) 16%, var(--panel)); }
+  .c.l2 { background: color-mix(in srgb, var(--city) 34%, var(--panel)); }
+  .c.l3 { background: color-mix(in srgb, var(--city) 55%, var(--panel)); }
+  .c.l4 { background: color-mix(in srgb, var(--city) 78%, var(--panel)); }
+  .c.l5 { background: var(--city); }
+  #rows > .row:hover > :not(.c) { background-color: var(--panel-2); }
+  #rows > .row:hover > .c.l0 { background-color: var(--panel-2); }
+  @media (max-width: 599px) { .tl { --name-w: 104px; --cell: 22px; } .ctl input { width: 140px; } .count { margin-left: 0; } }
+</style>
