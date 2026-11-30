@@ -50,7 +50,8 @@ export interface PlayerData extends PlayerSummary {
   firstKill: { total: number; cityLost: number; civSherGames: number };
   bestMoves: { firstKilled: number; zero: number; one: number; two: number; three: number };
   supportFive?: { games: number; blackCalls: number; blackHits: number; redCalls: number; redHits: number; avgPoints: number;
-    topBlack?: { name: string; slug?: string; calls: number; hits: number }[]; topRed?: { name: string; slug?: string; calls: number; hits: number }[] };
+    topBlack?: { name: string; slug?: string; calls: number; hits: number }[]; topRed?: { name: string; slug?: string; calls: number; hits: number }[];
+    missBlack?: { name: string; slug?: string; calls: number; hits: number }[]; missRed?: { name: string; slug?: string; calls: number; hits: number }[] };
 }
 
 export type FilterName = 'role' | 'scope' | 'period' | 'league';
