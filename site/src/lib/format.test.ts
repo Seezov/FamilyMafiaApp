@@ -23,14 +23,17 @@ describe('format', () => {
 });
 
 describe('monthSpan', () => {
-  it('names one month, a span in a year, and across years', () => {
-    expect(monthSpan(['2026-09-01', null])).toBe('вересень 2026');
-    expect(monthSpan(['2026-11-26', '2026-09-01'], true)).toBe('вер — лист 2026');
-    expect(monthSpan(['2025-12-02', '2026-02-20'])).toBe('грудень 2025 — лютий 2026');
+  it('names the season of the year the games are in', () => {
+    expect(monthSpan(['2026-09-01', '2026-11-26', null])).toBe('вересень — листопад 2026');
+    expect(monthSpan(['2025-12-02', '2026-02-20'], true)).toBe('груд 2025 — лют 2026');
+    expect(monthSpan(['2026-10-05'], true)).toBe('вер — лист 2026');
     expect(monthSpan([null])).toBe('');
   });
-  it('ignores typo dates far from the season', () => {
-    expect(monthSpan(['0202-12-11', '2022-10-04', '2022-10-18', '2022-11-29', '2023-05-11'], true)).toBe('жовт — лист 2022');
-    expect(monthSpan(['2025-01-08', '2025-12-02', '2026-01-13', '2026-02-24'], true)).toBe('груд 2025 — лют 2026');
+  it('ignores a few games outside the season and typo dates', () => {
+    const autumn = Array.from({ length: 10 }, (_, i) => `2022-${String(9 + (i % 3)).padStart(2, '0')}-10`);
+    expect(monthSpan(['0202-12-11', '2022-08-30', '2023-05-11', ...autumn], true)).toBe('вер — лист 2022');
+  });
+  it('keeps a long season that spans two seasons of the year', () => {
+    expect(monthSpan(['2020-03-01', '2020-04-01', '2020-06-01', '2020-07-01', '2020-08-01'], true)).toBe('бер — серп 2020');
   });
 });

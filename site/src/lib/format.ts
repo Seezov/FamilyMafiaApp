@@ -24,18 +24,25 @@ export const PLAYERS = ['гравець', 'гравці', 'гравців'] as c
 const MONTHS = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
 const MONTHS_SHORT = ['січ', 'лют', 'бер', 'квіт', 'трав', 'черв', 'лип', 'серп', 'вер', 'жовт', 'лист', 'груд'];
 
-/** Month span of the dated days, e.g. «вересень — листопад 2026» (short: «вер — лист 2026»); '' with no dates.
- * Dates over OUTLIER_DAYS from the median are left out: the old sheets have typos like 0202-12-11 or a swapped day and month. */
-const OUTLIER_DAYS = 100;
+/** Months of a club season, e.g. «вересень — листопад 2026» (short: «вер — лист 2026»); '' with no dates.
+ * Club seasons follow the seasons of the year (winter = December–February), so the span is the season(s) of the year holding
+ * at least MIN_SHARE of the game days: a few games logged a month early or late, or a typo date (0202-12-11, a swapped day
+ * and month), do not stretch it. */
+const MIN_SHARE = 0.2;
 export function monthSpan(dates: (string | null)[], short = false): string {
-  const all = dates.filter((d): d is string => !!d).sort();
-  if (!all.length) return '';
-  const t = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
-  const mid = t(all[Math.floor(all.length / 2)]);
-  const ds = all.filter((d) => Math.abs(t(d) - mid) <= OUTLIER_DAYS);
+  // Quarter key: year * 4 + (0 winter, 1 spring, 2 summer, 3 autumn); December belongs to the next year's winter.
+  const keys = dates.filter((d): d is string => !!d).map((d) => {
+    const [y, m] = d.split('-').map(Number);
+    return m === 12 ? (y + 1) * 4 : y * 4 + Math.floor(m / 3);
+  });
+  if (!keys.length) return '';
+  const count = new Map<number, number>();
+  for (const k of keys) count.set(k, (count.get(k) ?? 0) + 1);
+  const kept = [...count].filter(([, c]) => c / keys.length >= MIN_SHARE).map(([k]) => k);
+  const from = Math.min(...kept), to = Math.max(...kept);
   const m = short ? MONTHS_SHORT : MONTHS;
-  const [y1, m1] = ds[0].split('-').map(Number);
-  const [y2, m2] = ds.at(-1)!.split('-').map(Number);
-  return y1 === y2 && m1 === m2 ? `${m[m1 - 1]} ${y1}`
-    : y1 === y2 ? `${m[m1 - 1]} — ${m[m2 - 1]} ${y2}` : `${m[m1 - 1]} ${y1} — ${m[m2 - 1]} ${y2}`;
+  // Winter starts in December of the previous year.
+  const [y1, m1] = from % 4 === 0 ? [from / 4 - 1, 12] : [Math.floor(from / 4), (from % 4) * 3];
+  const [y2, m2] = [Math.floor(to / 4), (to % 4) * 3 + 2];
+  return y1 === y2 ? `${m[m1 - 1]} — ${m[m2 - 1]} ${y2}` : `${m[m1 - 1]} ${y1} — ${m[m2 - 1]} ${y2}`;
 }
