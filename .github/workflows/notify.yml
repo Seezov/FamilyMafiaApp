@@ -39,7 +39,9 @@ jobs:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
           NOTIFY_STATE: ${{ github.workspace }}/.notify-state.json
-        run: node site/scripts/notify-telegram.ts
+        run: |
+          if [ -z "$TG_TOKEN" ]; then echo "Telegram secrets are not set yet: skipping"; exit 0; fi
+          node site/scripts/notify-telegram.ts
       - if: always()
         uses: actions/cache/save@v4
         with:
