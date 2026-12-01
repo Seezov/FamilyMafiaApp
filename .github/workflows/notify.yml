@@ -1,7 +1,6 @@
 name: Telegram alerts
 
 # Sends new player claims and appeals to the admins' Telegram chat (site/scripts/notify-telegram.ts).
-# Must also be on master: GitHub runs `schedule` from the default branch.
 # Secrets: FIREBASE_SA (read-only service account JSON), TG_TOKEN, TG_CHAT.
 on:
   schedule:
@@ -22,7 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/flutter_migration
           sparse-checkout: site/scripts
       - uses: actions/setup-node@v4
         with:

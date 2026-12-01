@@ -5,7 +5,7 @@ import { eventPoints, type EventKind } from '../lib/annual/points';
 import { validateEvent, type EventDraft } from '../lib/annual/validate';
 import { esc, eventRow, LABEL } from '../lib/annual/render';
 
-const IMPORT_URL = 'https://raw.githubusercontent.com/Seezov/FamilyMafiaApp/feature/flutter_migration/tool/import/annual_events.json';
+const IMPORT_URL = 'https://raw.githubusercontent.com/Seezov/FamilyMafiaApp/master/tool/import/annual_events.json';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const names = new Set((JSON.parse($('player-names').textContent!) as string[]).map((n) => n.toLowerCase()));
 

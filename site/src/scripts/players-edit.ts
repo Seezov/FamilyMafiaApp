@@ -5,7 +5,7 @@ import { dedupeRoster, fromAppJson, ownerOf, type RosterEntry, type RosterOp } f
 import { filterRoster, playerRow, unresolvedRow, type RowMode } from '../lib/roster/render';
 import { esc } from '../lib/annual/render';
 
-const IMPORT_URL = 'https://raw.githubusercontent.com/Seezov/FamilyMafiaApp/feature/flutter_migration/assets/raw/players.json';
+const IMPORT_URL = 'https://raw.githubusercontent.com/Seezov/FamilyMafiaApp/master/assets/raw/players.json';
 const SHOWN = 100;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const unresolved = JSON.parse($('unresolved-data').textContent!) as { name: string; games: number; lastSeason: number }[];

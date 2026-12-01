@@ -2,7 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Flutter migration complete.** The original Android/Kotlin code is preserved on `master`. This branch (`feature/flutter_migration`) is Flutter-only.
+> **Work on `master`.** It is the live branch (site deploys, app config). `feature/flutter_migration` is frozen but must not be
+> deleted: released app builds read `remote_config.json` from it.
 
 ---
 
@@ -77,9 +78,7 @@ Bundled seasons from `assets/raw/*.json`. Remote seasons from Google Sheets API 
 ## Web site
 
 Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbun) by `.github/workflows/web.yml`
-(push to `feature/flutter_migration`, nightly, or "Run workflow"). The workflow file
-must also be on `master` — GitHub only runs `schedule` / shows the button from the
-default branch.
+(push to `master`, nightly, or "Run workflow").
 
 - The site is a static Astro project in `site/`, **not** the Flutter web build. Its data is
   JSON computed by the app's own providers: `tool/export_site_data_test.dart` loads every
@@ -107,7 +106,7 @@ default branch.
   REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when a `profiles` document or
   `meta/state.updatedAt` changed. Hosts are managed in the Firestore console
   (`hosts/{email}` = `{name, admin}`). Rules are published from the console's Rules tab.
-- **Telegram alerts:** `notify.yml` (cron twice an hour, also on master; GitHub skips many scheduled runs on this repo) runs `site/scripts/notify-telegram.ts`:
+- **Telegram alerts:** `notify.yml` (cron twice an hour; GitHub skips many scheduled runs on this repo) runs `site/scripts/notify-telegram.ts`:
   pending `claims` and `appeals` go to the admins' chat once each. Secrets `FIREBASE_SA` (read-only
   service account), `TG_TOKEN`, `TG_CHAT`; sent keys live in the Actions cache.
 - **Tournaments:** `/debug/` (admins, Google sign-in) edits Firestore `config/club` — tournaments,
@@ -244,5 +243,5 @@ flutter test test/services/rating_formulas_test.dart # Rating formula unit tests
 
 ## Legacy Android Code
 
-The original Kotlin/Jetpack Compose app is preserved on the `master` branch.
+The original Kotlin/Jetpack Compose app is only in git history, before the Flutter migration.
 Architecture: MVVM + Hilt DI, Retrofit for Google Sheets API, JSON from `res/raw/`.

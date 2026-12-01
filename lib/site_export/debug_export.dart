@@ -44,7 +44,7 @@ Map<String, Object?> debugJson(ExportContext x) {
     'repo': {
       'owner': 'Seezov',
       'name': 'FamilyMafiaApp',
-      'branch': 'feature/flutter_migration',
+      'branch': 'master',
     },
     'thresholds': [
       for (final c in x.seasons.reversed)
