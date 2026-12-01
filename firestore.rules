@@ -31,17 +31,8 @@ service cloud.firestore {
         && (!('additional' in s) || s.additional == 0 || validAdditional(s.additional));
     }
 
-    // Slots are 0–10 ints (0 = none / the whole game): they are rendered into the admins' /host/ page.
-    function slotInt(v) { return v is int && v >= 0 && v <= 10; }
-    function validProto(p) {
-      return p.keys().hasOnly(['slot', 'version', 'color']) && slotInt(p.slot)
-        && (p.get('version', null) == null || slotInt(p.version))
-        && (p.get('color', null) == null
-          || (p.color.keys().hasOnly(['slot', 'black']) && slotInt(p.color.slot) && p.color.black is bool));
-    }
-    // Rules cannot loop: check every index up to the list's cap. Comments are only capped (checking 20
-    // entries hits the rules' evaluation limit); /host/ coerces their slots to numbers before rendering.
-    function protoAt(l, i) { return l.size() <= i || validProto(l[i]); }
+    // Protocol entries and comments are only capped: checking each entry hits the rules' evaluation limit
+    // (a full game with 2+ protocol entries was refused). /host/ coerces their slots to numbers before rendering.
 
     function validGame(d) {
       return d.keys().hasOnly(['season', 'date', 'table', 'gameNumber', 'host', 'seats', 'firstKilled',
@@ -60,9 +51,6 @@ service cloud.firestore {
         && d.firstKilled is int && d.firstKilled >= 0 && d.firstKilled <= 10
         && d.supportFive is list && d.supportFive.size() <= 5
         && d.protocol is list && d.protocol.size() <= 9
-        && protoAt(d.protocol, 0) && protoAt(d.protocol, 1) && protoAt(d.protocol, 2) && protoAt(d.protocol, 3)
-        && protoAt(d.protocol, 4) && protoAt(d.protocol, 5) && protoAt(d.protocol, 6) && protoAt(d.protocol, 7)
-        && protoAt(d.protocol, 8)
         && d.result in ['city', 'mafia', 'unrated']
         && d.comments is list && d.comments.size() <= 20
         && d.updatedBy == request.auth.uid

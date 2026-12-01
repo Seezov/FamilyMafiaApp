@@ -59,13 +59,18 @@ describe('games', () => {
       comments: [{ slot: 0, text: 'гра' }, { slot: 4, text: 'фол' }],
     })));
   });
-  it('rejects HTML or out-of-range protocol slots and too many comments (rendered on /host/)', async () => {
-    const x = '"></option></select><img src=x onerror=alert(1)>';
+  // Regression: a full game (Доп, Опорна 5, comments) with 2+ protocol entries hit the rules' evaluation limit.
+  it('a full game with 9 protocol entries, 20 comments and Доп saves', async () => {
+    const seats = ROLES.map((r, i) => ({ ...seat(`P${i + 1}`, r), additional: i < 7 ? 0.5 : 0 }));
+    await assertSucceeds(setDoc(doc(as(HOST), 'games', G1), game(HOST, {
+      seats, supportFive: [1, 8, 10, -5, -7],
+      protocol: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((slot) => ({ slot, version: 2, color: { slot: 3, black: true } })),
+      comments: Array.from({ length: 20 }, (_, i) => ({ slot: (i % 10) + 1, text: 'коментар' })),
+    })));
+  });
+  it('rejects too many protocol entries or comments', async () => {
     for (const extra of [
-      { protocol: [{ slot: x, version: null, color: null }] },
-      { protocol: [{ slot: 6, version: x, color: null }] },
-      { protocol: [{ slot: 6, version: null, color: { slot: x, black: false } }] },
-      { protocol: [{ slot: 11, version: null, color: null }] },
+      { protocol: Array.from({ length: 10 }, (_, i) => ({ slot: i + 1, version: null, color: null })) },
       { comments: Array.from({ length: 21 }, () => ({ slot: 0, text: 'a' })) },
       { createdByEmail: HOST.email },
     ]) await assertFails(setDoc(doc(as(HOST), 'games', G1), game(HOST, extra)));
