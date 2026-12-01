@@ -7,7 +7,7 @@ import { loadIndex } from '../lib/data';
 interface Props {
   title: string;
   description?: string;
-  active?: 'season' | 'players' | 'overview' | 'records' | 'tournaments' | 'allstars' | 'annual' | 'debug' | 'host';
+  active?: 'season' | 'players' | 'overview' | 'records' | 'tournaments' | 'allstars' | 'annual' | 'debug' | 'host' | 'timeline' | 'growth';
 }
 const { title, description = 'Статистика Family Mafia Club: сезони, гравці, рекорди, турніри.', active } = Astro.props;
 const { latestSeasonId } = loadIndex();
@@ -22,6 +22,8 @@ const adminNav = [
   { key: 'records', label: 'Рекорди', url: href('records/mvp/') },
   { key: 'tournaments', label: 'Турніри', url: href('tournaments/') },
   { key: 'allstars', label: 'Річні турніри', url: href('allstars/') },
+  { key: 'timeline', label: 'Таймлайн клубу', url: href('timeline/') },
+  { key: 'growth', label: 'Приріст клубу', url: href('growth/') },
   { key: 'debug', label: 'Debug', url: href('debug/') },
 ];
 const site = 'Family Mafia Club';
@@ -44,7 +46,7 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={absolute('og.png')} />
-    <meta property="og:url" content={new URL(Astro.url.pathname, 'https://seezov.github.io').toString()} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).toString()} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#111318" />
     <script is:inline>
@@ -98,11 +100,16 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
         const m = document.querySelector('.admin-menu');
         if (m && m.open && !m.contains(e.target)) m.open = false;
       });
-      // Admin-only links: the flag is set by pages that check the signed-in user (lib/admin-flag.ts).
-      try { if (localStorage.getItem('fm-admin') === '1') document.querySelectorAll('.admin-only').forEach((a) => { a.hidden = false; }); } catch {}
+      // Admin links and the account badge come from flags the signed-in pages set (lib/admin-flag.ts), which call this again.
+      window.fmHeader = () => {
+      try {
+        const admin = localStorage.getItem('fm-admin') === '1';
+        document.querySelectorAll('.admin-only').forEach((a) => { a.hidden = !admin; });
+      } catch {}
       try {
         const acc = JSON.parse(localStorage.getItem('fm-account') || 'null');
         const a = document.querySelector('.account');
+        if (a && !acc) { a.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Увійти' })); a.title = 'Мій профіль'; }
         if (acc && a) {
           a.textContent = '';
           if (acc.avatar) {
@@ -118,6 +125,8 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
           a.title = acc.label || 'Мій профіль';
         }
       } catch {}
+      };
+      window.fmHeader();
     </script>
   </body>
 </html>
@@ -170,6 +179,8 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
   .foot { background: var(--header-bg); color: var(--header-muted); font-size: 13px; }
   .foot .wrap { padding-top: 22px; padding-bottom: 22px; }
   @media (max-width: 1099px) { .search input { width: 140px; } }
+  /* Sit the admin menu in line with the tabs: cancel the bar gap so its spacing matches theirs. */
+  @media (min-width: 900px) { .admin-menu { margin-left: -22px; } }
   @media (max-width: 899px) {
     .bar { flex-wrap: wrap; height: auto; gap: 0 10px; padding-top: 10px; }
     .logo { font-size: 16px; }

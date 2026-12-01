@@ -4,6 +4,7 @@ import AwardCards from '../../components/AwardCards.astro';
 import Bars from '../../components/Bars.astro';
 import GamesBySeasonChart from '../../components/GamesBySeasonChart.astro';
 import Kpi from '../../components/Kpi.astro';
+import ColorCalls from '../../components/ColorCalls.astro';
 import Panel from '../../components/Panel.astro';
 import { loadPlayer, loadPlayers } from '../../lib/data';
 import { GAMES, pct, ukCount } from '../../lib/format';
@@ -24,6 +25,9 @@ const onlyAdmin = groups.length > 0 && groups.every((g) => g.adminOnly); // noth
 const roleColor = { civilian: 'var(--civilian)', sheriff: 'var(--sheriff)', mafia: 'var(--mafia)', don: 'var(--don)' } as const;
 const bm = p.bestMoves;
 const fk = p.firstKill;
+const sf = p.supportFive;
+const pr = p.protocol;
+const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 const chase = p.timeline.find((t) => t.needed);
 ---
 <Base title={shown} description={`${shown}: ${pct(p.winRate)} WR · ${ukCount(p.games, GAMES)} · сезонів: ${p.seasons}`} active="players">
@@ -55,7 +59,7 @@ const chase = p.timeline.find((t) => t.needed);
     <Panel title="Ролі" class="span-4">
       <Bars items={p.roles.map((r) => ({
         label: r.label, value: r.share, color: roleColor[r.role], badge: r.top,
-        text: `${r.games} · ${pct(r.share)} · ${r.wins}/${r.games} перемог`,
+        text: `${r.games} · ${pct(r.share, 1)} · ${r.wins}/${r.games} перемог`,
       }))} />
     </Panel>
     <Panel title="Вбитий першим" note="Ігри за мирного й шерифа" class="span-6">
@@ -72,6 +76,19 @@ const chase = p.timeline.find((t) => t.needed);
           { label: '2 чорних', value: bm.two / bm.firstKilled, text: `${bm.two}` },
           { label: '1 чорний', value: bm.one / bm.firstKilled, text: `${bm.one}` },
           { label: '0 чорних', value: bm.zero / bm.firstKilled, text: `${bm.zero}`, color: 'var(--muted)' },
+        ]} />
+      )}
+    </Panel>
+    <Panel title="Опорна п'ятірка" note="Коли вбитий першим · у списках гравці, яких назвали щонайменше 3 рази" class="span-12">
+      {!sf || sf.games === 0 ? <p class="label">Опорних п'ятірок ще немає.</p> : (
+        <ColorCalls stats={sf} kpis={[{ label: "Опорних п'ятірок", value: String(sf.games) }, { label: 'Середній бал ОП', value: signed(sf.avgPoints) }]} />
+      )}
+    </Panel>
+    <Panel title="Протоколи" note="Кольори в протоколі, коли вбитий" class="span-12">
+      {!pr || pr.games === 0 ? <p class="label">Протоколів ще немає.</p> : (
+        <ColorCalls stats={pr} kpis={[
+          { label: 'Протоколів', value: String(pr.games) },
+          { label: 'Кольори влучно', value: pct((pr.blackHits + pr.redHits) / Math.max(1, pr.blackCalls + pr.redCalls)) },
         ]} />
       )}
     </Panel>

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 enum TournamentType {
   minicap('Minicap', Color(0xFF1F7A6D), Color(0xFFE3F2EF)),
-  maxicap('Maxicap', Color(0xFFB36B00), Color(0xFFFBEEDB)),
   bigcap('Bigcap', Color(0xFF8E3B46), Color(0xFFF6E4E6)),
   marathon('Marathon', Color(0xFF4C55A8), Color(0xFFE7E8F6)),
   tournament('Tournament', Color(0xFF6F6A70), Color(0xFFEEECEE));
@@ -17,7 +16,7 @@ enum TournamentType {
       values.firstWhere((t) => t.name == v, orElse: () => tournament);
 }
 
-/// One tournament (minicap, maxicap, marathon or other) held during a season.
+/// One tournament (minicap, bigcap, marathon or other) held during a season.
 class Tournament {
   final int seasonId;
   final TournamentType type;

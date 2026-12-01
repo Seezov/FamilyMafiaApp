@@ -5,7 +5,7 @@ Status: approved in chat, awaiting written-spec review
 
 ## Goal
 
-Admins edit the club's tournament list (minicaps, maxicaps, marathons, …) and a finished season's
+Admins edit the club's tournament list (minicaps, bigcaps, marathons, …) and a finished season's
 main-league threshold on `/debug/` with their Google sign-in, like `/host/`, instead of a GitHub
 token. Any host with `admin: true` in `hosts/{email}` can save; everyone else sees the page
 read-only.

@@ -9,7 +9,7 @@ const seat = (player: string, additional = 0) => ({ player, role: 'Мирний'
 const game = (id: string, extra: Partial<GameDoc> = {}) => ({
   id, season: 32, date: '2026-12-03', table: 1 as const, gameNumber: 1, host: 'Серпень',
   seats: Array.from({ length: 10 }, (_, i) => seat(`P${i + 1}`)), firstKilled: 0, supportFive: [], protocol: [],
-  result: 'city' as const, comments: [], createdBy: '', createdByEmail: '', createdAt: null, updatedBy: '', updatedAt: null, ...extra,
+  result: 'city' as const, comments: [], createdBy: '', createdAt: null, updatedBy: '', updatedAt: null, ...extra,
 });
 const A = (extra: Partial<Appeal> = {}): Appeal => ({
   id: 'g_u', gameId: 'g', season: 32, date: '2026-12-03', table: 1, gameNumber: 1, host: 'Серпень', seat: 1,

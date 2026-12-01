@@ -9,7 +9,7 @@
   --good: #1E7A34; --mid: #A66A00; --low: var(--muted);
   --gold: #E3B341; --silver: #C3C8D0; --bronze: #C2793F; --bronze-text: #A85E2A;
   --award-mvp: #B8870B; --award-civilian: #DD6A12;
-  --t-minicap: #17917E; --t-maxicap: #B5740F; --t-bigcap: #C14B61;
+  --t-minicap: #17917E; --t-bigcap: #C14B61;
   --t-marathon: #5560C8; --t-tournament: #7E777D;
   --tint: rgba(0, 0, 0, .05); --tint-weak: rgba(0, 0, 0, .025);
   --shadow: rgba(0, 0, 0, .15);
@@ -29,7 +29,7 @@
   --good: #3FB950; --mid: #D29922;
   --gold: #E3B341; --silver: #B4BCC8; --bronze: #C2793F; --bronze-text: #D08A57;
   --award-mvp: #E3B341; --award-civilian: #FB923C;
-  --t-minicap: #5CC7B6; --t-maxicap: #E9A948; --t-bigcap: #E08795;
+  --t-minicap: #5CC7B6; --t-bigcap: #E08795;
   --t-marathon: #9AA2EC; --t-tournament: #B3ADB2;
   --tint: rgba(255, 255, 255, .05); --tint-weak: rgba(255, 255, 255, .025);
   --shadow: rgba(0, 0, 0, .5);
@@ -71,12 +71,13 @@ h1.display { font-size: clamp(30px, 4.5vw, 52px); line-height: 1.05; margin: 0; 
 .role-civilian { color: var(--civilian); } .role-sheriff { color: var(--sheriff); }
 .role-mafia { color: var(--mafia); } .role-don { color: var(--don); }
 
-.pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
 .pill {
   white-space: nowrap; padding: 5px 12px; border: 1px solid var(--border);
   border-radius: var(--radius); color: var(--muted); font-size: 13px; font-weight: 600; background: var(--panel);
 }
-.pill:hover { color: var(--text); }
+a.pill:hover, button.pill:hover { color: var(--text); }
+span.pill { cursor: default; }
 .pill[aria-current='true'] { color: var(--panel); border-color: var(--text); background: var(--text); }
 .admin-only[hidden] { display: none !important; }
 .pagehead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }

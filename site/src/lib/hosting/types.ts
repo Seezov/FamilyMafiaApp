@@ -11,7 +11,7 @@ export interface GameDoc {
   season: number; date: string; table: 1 | 2; gameNumber: number; host: string;
   seats: Seat[]; firstKilled: number; supportFive: number[]; protocol: ProtocolEntry[];
   result: Result; comments: { slot: number; text: string }[];
-  createdBy: string; createdByEmail: string; createdAt: unknown; updatedBy: string; updatedAt: unknown;
+  createdBy: string; createdAt: unknown; updatedBy: string; updatedAt: unknown;
 }
 
 /** What the inputs hold: numbers may be blank, penalties are typed positive. */

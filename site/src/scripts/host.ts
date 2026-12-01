@@ -83,7 +83,8 @@ const sel = (k: string, label: string, v: string, values: readonly number[], min
 
 /** <option>s for 1..max (plus the current value if it is outside), with an optional blank first. */
 const range = (max: number) => Array.from({ length: max }, (_, i) => i + 1);
-const options = (values: number[], cur: number | null | undefined, blank?: string) => {
+const options = (values: number[], raw: number | null | undefined, blank?: string) => {
+  const cur = Number.isInteger(raw) ? raw : null; // stored docs are untrusted: never put a non-number into the HTML
   const vs = cur && !values.includes(cur) ? [...values, cur] : values;
   return (blank !== undefined ? `<option value="">${blank}</option>` : '')
     + vs.map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('');

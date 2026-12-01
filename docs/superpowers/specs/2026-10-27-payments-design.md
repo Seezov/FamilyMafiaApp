@@ -8,7 +8,7 @@
 - A player is charged once per game day they played at least one game. A host who did not play pays nothing.
 - Prices: Tue/Thu 150, Sat/Sun 200 (all seven weekdays editable), student 100, a single game 50 —
   an ordinary evening costs the **cheapest** that applies. Playing in Russian (per-evening mark) doubles it.
-- Special evenings (marathon, series, minicap, bigcap, maxicap, tournament) have their own price and **no discounts**;
+- Special evenings (marathon, series, minicap, bigcap, bigcap, tournament) have their own price and **no discounts**;
   Russian still doubles. The type comes from `config/club.tournaments` by date (a multi-day `tournament` = series)
   and can be overridden per day. An unset type price falls back to the weekday price with a warning.
 - Free: organizers (list in settings), «привів новачка» and «безкоштовно: <reason>» per player per evening; or a manual amount.

@@ -127,7 +127,7 @@ document.addEventListener('submit', (ev) => {
     const weekday: Record<string, number> = {};
     for (let i = 1; i <= 7; i++) weekday[String(i)] = num(`wd${i}`) ?? 0;
     const events: PaymentsConfig['prices']['events'] = {};
-    for (const k of ['marathon', 'series', 'minicap', 'bigcap', 'maxicap', 'tournament'] as EventType[]) {
+    for (const k of ['marathon', 'series', 'minicap', 'bigcap', 'tournament'] as EventType[]) {
       const x = num(`ev-${k}`);
       if (x !== undefined) events[k] = x;
     }

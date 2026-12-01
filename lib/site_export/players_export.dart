@@ -2,7 +2,9 @@ import 'package:family_mafia_app/enums/role.dart';
 import 'package:family_mafia_app/models/player.dart';
 import 'package:family_mafia_app/models/player_accomplishments.dart';
 import 'package:family_mafia_app/models/tournament.dart';
+import 'package:family_mafia_app/screens/home/home_providers.dart';
 import 'package:family_mafia_app/screens/players/players_providers.dart';
+import 'package:family_mafia_app/services/stats/player_resolver.dart';
 import 'package:family_mafia_app/services/stats/player_leagues.dart';
 import 'package:family_mafia_app/site_export/export_context.dart';
 import 'package:family_mafia_app/site_export/formats.dart';
@@ -91,6 +93,8 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
 
   final fk = x.read(playerFirstKillProvider(p));
   final bm = x.read(playerBestMovesProvider(p));
+  final sf = x.read(playerSupportFiveProvider(p));
+  final pr = x.read(playerProtocolProvider(p));
 
   return {
     ..._summary(x, p),
@@ -156,7 +160,88 @@ Map<String, Object?> playerJson(ExportContext x, Player p) {
       'two': bm.twoBlacks,
       'three': bm.threeBlacks,
     },
+    'supportFive': {
+      'games': sf.games,
+      'blackCalls': sf.blackCalls,
+      'blackHits': sf.blackHits,
+      'redCalls': sf.redCalls,
+      'redHits': sf.redHits,
+      'avgPoints': sf.games == 0
+          ? 0
+          : double.parse((sf.points / sf.games).toStringAsFixed(2)),
+      ..._callLists(x, sf.blackBy, 'topBlack', 'missBlack'),
+      ..._callLists(x, sf.redBy, 'topRed', 'missRed'),
+    },
+    'protocol': {
+      'games': pr.protocols,
+      'blackCalls': pr.blackCalls,
+      'blackHits': pr.blackHits,
+      'redCalls': pr.redCalls,
+      'redHits': pr.redHits,
+      ..._callLists(x, pr.blackBy, 'topBlack', 'missBlack',
+          minCalls: kProtocolMinCalls),
+      ..._callLists(x, pr.redBy, 'topRed', 'missRed',
+          minCalls: kProtocolMinCalls),
+    },
   };
+}
+
+/// Fewest calls on one player for the ОП percentages: one lucky call is not 100%.
+const kSupportFiveMinCalls = 3;
+
+/// The same for protocols, which name fewer players.
+const kProtocolMinCalls = 1;
+
+/// For one colour of a player's ОП or protocol calls: the three players called right most
+/// often and the three called wrong most often, by share of calls (at least
+/// [minCalls]), merged across sheet spellings of the same person.
+/// «Right» needs at least half the calls right, «wrong» more than half wrong, so
+/// nobody is in both. Ties go to more calls.
+Map<String, List<Map<String, Object?>>> _callLists(
+  ExportContext x,
+  Map<String, CallCount> by,
+  String topKey,
+  String missKey, {
+  int minCalls = kSupportFiveMinCalls,
+}) {
+  final resolver = x.read(playerResolverProvider);
+  final onSite = {for (final p in x.players) p.id};
+  final merged = <String, (Player, int, int)>{};
+  for (final MapEntry(key: raw, value: c) in by.entries) {
+    final p = resolver.resolve(raw);
+    final k = personKey(p);
+    final m = merged[k];
+    merged[k] = (p, (m?.$2 ?? 0) + c.calls, (m?.$3 ?? 0) + c.hits);
+  }
+  final pool = merged.values
+      .where((m) => m.$2 >= minCalls)
+      .toList();
+  List<(Player, int, int)> ranked(
+    double Function((Player, int, int)) rate, {
+    bool wrongList = false,
+  }) =>
+      pool
+          .where((m) => rate(m) > 0.5 || (rate(m) == 0.5 && !wrongList))
+          .toList()
+        ..sort((a, b) {
+          final d = rate(b).compareTo(rate(a));
+          return d != 0 ? d : b.$2 - a.$2;
+        });
+  final top = ranked((m) => m.$3 / m.$2).take(3).toList();
+  final miss = ranked(
+    (m) => (m.$2 - m.$3) / m.$2,
+    wrongList: true,
+  ).take(3).toList();
+  List<Map<String, Object?>> json(List<(Player, int, int)> l) => [
+    for (final (p, calls, hits) in l)
+      {
+        'name': p.displayName,
+        if (onSite.contains(p.id)) 'slug': x.slugs[p.id],
+        'calls': calls,
+        'hits': hits,
+      },
+  ];
+  return {topKey: json(top), missKey: json(miss)};
 }
 
 const _medals = ['gold', 'silver', 'bronze'];

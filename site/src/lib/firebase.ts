@@ -19,3 +19,9 @@ export async function signIn() {
 }
 
 export const signOutUser = () => signOut(auth);
+
+// Google refuses OAuth inside app webviews (Telegram, Instagram, Facebook…); the popup then dies as popup-closed-by-user.
+export const inAppBrowser = () =>
+  'TelegramWebviewProxy' in window || /Telegram|FBAN|FBAV|Instagram|Line\/|Viber/i.test(navigator.userAgent);
+export const IN_APP_HINT = 'Вхід через Google не працює у вбудованому браузері Telegram чи Instagram. Натисни ••• → «Відкрити в браузері» й увійди там.';
+export const popupClosed = () => (inAppBrowser() ? 'Вхід не вдався: відкрий сайт у Safari чи Chrome.' : 'Вхід скасовано.');

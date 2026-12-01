@@ -18,7 +18,7 @@ const game = (who: User, extra: Record<string, unknown> = {}) => ({
   season: 32, date: '2026-12-03', table: 1, gameNumber: 1, host: 'Серпень',
   seats: ROLES.map((r, i) => seat(`P${i + 1}`, r)),
   firstKilled: 6, supportFive: [1, -5], protocol: [], result: 'city', comments: [],
-  createdBy: who.uid, createdByEmail: who.email, createdAt: serverTimestamp(),
+  createdBy: who.uid, createdAt: serverTimestamp(),
   updatedBy: who.uid, updatedAt: serverTimestamp(), ...extra,
 });
 const as = (u: User) => env.authenticatedContext(u.uid, { email: u.email, email_verified: true }).firestore();
@@ -52,6 +52,23 @@ describe('games', () => {
   });
   it('a guest cannot create', async () => {
     await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'games', G1), game(HOST)));
+  });
+  it('accepts int protocol and comment slots', async () => {
+    await assertSucceeds(setDoc(doc(as(HOST), 'games', G1), game(HOST, {
+      protocol: [{ slot: 6, version: 5, color: { slot: 9, black: true } }, { slot: 3, version: null, color: null }],
+      comments: [{ slot: 0, text: 'гра' }, { slot: 4, text: 'фол' }],
+    })));
+  });
+  it('rejects HTML or out-of-range protocol slots and too many comments (rendered on /host/)', async () => {
+    const x = '"></option></select><img src=x onerror=alert(1)>';
+    for (const extra of [
+      { protocol: [{ slot: x, version: null, color: null }] },
+      { protocol: [{ slot: 6, version: x, color: null }] },
+      { protocol: [{ slot: 6, version: null, color: { slot: x, black: false } }] },
+      { protocol: [{ slot: 11, version: null, color: null }] },
+      { comments: Array.from({ length: 21 }, () => ({ slot: 0, text: 'a' })) },
+      { createdByEmail: HOST.email },
+    ]) await assertFails(setDoc(doc(as(HOST), 'games', G1), game(HOST, extra)));
   });
   it('rejects a game without a host', async () => {
     await assertFails(setDoc(doc(as(HOST), 'games', G1), game(HOST, { host: '' })));
@@ -340,7 +357,7 @@ describe('config/club', () => {
   const body = (who: User, extra: Record<string, unknown> = {}) => ({
     tournaments: [{ season: 31, type: 'minicap', name: 'Cup', games: 4, podium: ['A'] }],
     rejectedCandidates: [], gameLimits: {},
-    updatedAt: serverTimestamp(), updatedBy: who.uid, updatedByEmail: who.email, ...extra,
+    updatedAt: serverTimestamp(), updatedBy: who.uid, ...extra,
   });
   const club = (db: ReturnType<typeof as>) => doc(db, 'config', 'club');
 
@@ -374,7 +391,7 @@ describe('events', () => {
   const body = (who: User, extra: Record<string, unknown> = {}) => ({
     year: 2026, kind: 'tournament', name: 'Cup', date: '2026-02-28', stars: 2, participants: 30,
     results: [{ player: 'A', place: 1 }],
-    updatedAt: serverTimestamp(), updatedBy: who.uid, updatedByEmail: who.email, ...extra,
+    updatedAt: serverTimestamp(), updatedBy: who.uid, ...extra,
   });
   const ev = (db: ReturnType<typeof as>, id = 'E1') => doc(db, 'events', id);
 
@@ -414,7 +431,7 @@ describe('events', () => {
 describe('config/players', () => {
   const ref = (db: ReturnType<typeof as>) => doc(db, 'config', 'players');
   const body = (u: User, extra: Record<string, unknown> = {}) => ({
-    players: [{ name: 'Braun', nicknames: ['Браун'] }], updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email, ...extra,
+    players: [{ name: 'Braun', nicknames: ['Браун'] }], updatedAt: serverTimestamp(), updatedBy: u.uid, ...extra,
   });
   it('anyone can read', async () => {
     await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'config', 'players')));
@@ -450,7 +467,7 @@ describe('config/federations', () => {
   const ref = (db: ReturnType<typeof as>) => doc(db, 'config', 'federations');
   const body = (u: User, extra: Record<string, unknown> = {}) => ({
     links: { "P.1 / O'Neil": { eg: ['87'] } }, rejected: { Braun: ['imafia:5'] },
-    updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email, ...extra,
+    updatedAt: serverTimestamp(), updatedBy: u.uid, ...extra,
   });
   it('anyone can read', async () => {
     await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'config', 'federations')));
@@ -485,7 +502,7 @@ describe('config/seasons', () => {
   const ref = (db: ReturnType<typeof as>) => doc(db, 'config', 'seasons');
   const body = (u: User, extra: Record<string, unknown> = {}) => ({
     seasons: [{ id: 32, title: 'Season 32', smallLeagueMinGames: 15, startDate: '2026-12-01' }],
-    updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email, ...extra,
+    updatedAt: serverTimestamp(), updatedBy: u.uid, ...extra,
   });
   it('anyone can read', async () => {
     await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'config', 'seasons')));

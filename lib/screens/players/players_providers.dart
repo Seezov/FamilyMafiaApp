@@ -275,6 +275,145 @@ final playerBestMovesProvider =
   );
 });
 
+/// Опорна п'ятірка (ОП) of a player who was killed first: how many times they
+/// named it, how many of their black and red calls were right, and the average
+/// ОП points, plus calls and hits per named player (raw sheet names).
+/// Signed slots: positive = called red, negative = called black.
+typedef CallCount = ({int calls, int hits});
+typedef SupportFiveStats = ({
+  int games,
+  int blackCalls,
+  int blackHits,
+  int redCalls,
+  int redHits,
+  double points,
+  Map<String, CallCount> blackBy,
+  Map<String, CallCount> redBy,
+});
+
+final playerSupportFiveProvider =
+    Provider.family<SupportFiveStats, Player>((ref, player) {
+  final games = ref.watch(gamesRepositoryProvider);
+  final names = player.nicknames ?? [player.displayName];
+  var n = 0, blackCalls = 0, blackHits = 0, redCalls = 0, redHits = 0;
+  var points = 0.0;
+  final blackBy = <String, CallCount>{}, redBy = <String, CallCount>{};
+  void count(Map<String, CallCount> by, String name, bool hit) {
+    final c = by[name] ?? (calls: 0, hits: 0);
+    by[name] = (calls: c.calls + 1, hits: c.hits + (hit ? 1 : 0));
+  }
+
+  for (final game in games) {
+    if (!game.isRatingGame() || !game.isNormalGame()) continue;
+    final five = game.supportFive?.where((s) => s != 0).toList() ?? const [];
+    if (five.isEmpty) continue;
+    final name = names.where(game.players.contains).firstOrNull;
+    if (name == null || !game.isFirstKilled(name)) continue;
+    if (Role.findByValue(game.getPlayerRole(name))?.isBlack ?? true) continue;
+    bool isBlack(int slot) {
+      final i = slot.abs() - 1;
+      return i >= 0 &&
+          i < game.roles.length &&
+          Role.findByValue(game.roles[i])?.isBlack == true;
+    }
+
+    n++;
+    points += game.bestMovePoints;
+    for (final s in five) {
+      final hit = s < 0 ? isBlack(s) : !isBlack(s);
+      if (s < 0) {
+        blackCalls++;
+        if (hit) blackHits++;
+      } else {
+        redCalls++;
+        if (hit) redHits++;
+      }
+      final i = s.abs() - 1;
+      if (i < game.players.length && !game.players[i].startsWith('_blank_')) {
+        count(s < 0 ? blackBy : redBy, game.players[i], hit);
+      }
+    }
+  }
+  return (
+    games: n,
+    blackCalls: blackCalls,
+    blackHits: blackHits,
+    redCalls: redCalls,
+    redHits: redHits,
+    points: points,
+    blackBy: blackBy,
+    redBy: redBy,
+  );
+});
+
+/// Protocols a killed red player left: how many, how many of their black and
+/// red colour calls were right, and calls and hits per named player (raw sheet
+/// names). Only the colours count, not protocol points or sheriff versions.
+typedef ProtocolStats = ({
+  int protocols,
+  int blackCalls,
+  int blackHits,
+  int redCalls,
+  int redHits,
+  Map<String, CallCount> blackBy,
+  Map<String, CallCount> redBy,
+});
+
+final playerProtocolProvider =
+    Provider.family<ProtocolStats, Player>((ref, player) {
+  final games = ref.watch(gamesRepositoryProvider);
+  final names = player.nicknames ?? [player.displayName];
+  var n = 0, blackCalls = 0, blackHits = 0, redCalls = 0, redHits = 0;
+  final blackBy = <String, CallCount>{}, redBy = <String, CallCount>{};
+  void count(Map<String, CallCount> by, String name, bool hit) {
+    final c = by[name] ?? (calls: 0, hits: 0);
+    by[name] = (calls: c.calls + 1, hits: c.hits + (hit ? 1 : 0));
+  }
+
+  for (final game in games) {
+    if (!game.isRatingGame() || !game.isNormalGame()) continue;
+    if (game.protocol == null) continue;
+    final name = names.where(game.players.contains).firstOrNull;
+    if (name == null) continue;
+    final slot = game.players.indexOf(name) + 1;
+    final entry = game.getProtocolEntryForSlot(slot);
+    if (entry == null) continue;
+    if (Role.findByValue(game.getPlayerRole(name))?.isBlack ?? true) continue;
+    Role? roleAt(int slot) {
+      final i = slot.abs() - 1;
+      return i >= 0 && i < game.roles.length ? Role.findByValue(game.roles[i]) : null;
+    }
+
+    final guesses = entry.colorGuesses.where((g) => g != 0).toList();
+    if (guesses.isEmpty) continue;
+    n++;
+    for (final g in guesses) {
+      final black = roleAt(g)?.isBlack == true;
+      final hit = g < 0 ? black : !black;
+      if (g < 0) {
+        blackCalls++;
+        if (hit) blackHits++;
+      } else {
+        redCalls++;
+        if (hit) redHits++;
+      }
+      final i = g.abs() - 1;
+      if (i < game.players.length && !game.players[i].startsWith('_blank_')) {
+        count(g < 0 ? blackBy : redBy, game.players[i], hit);
+      }
+    }
+  }
+  return (
+    protocols: n,
+    blackCalls: blackCalls,
+    blackHits: blackHits,
+    redCalls: redCalls,
+    redHits: redHits,
+    blackBy: blackBy,
+    redBy: redBy,
+  );
+});
+
 /// Per-season league classification for a player, one entry per loaded
 /// season config.
 final playerLeaguesProvider =

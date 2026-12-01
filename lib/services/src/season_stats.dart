@@ -16,12 +16,23 @@ SeasonStats _generateSeasonStats(List<RatingPlayerStats> sorted, int gameLimit) 
   return SeasonStats(
     playerStats: sorted,
     mvpRanking: _rankBy(withLimit, (p) => p.mvp),
-    mostKilledRanking: _rankBy(withLimit, (p) => p.firstKilled.toDouble()),
+    mostKilledRanking: _rankMostKilled(withLimit),
     bestSheriffRanking: byRole(Role.sheriff),
     bestDonRanking: byRole(Role.don),
     bestCivilianRanking: byRole(Role.civilian),
     bestMafiaRanking: byRole(Role.mafia),
   );
+}
+
+/// «Найчастіше вбитий»: share of red games (civilian + sheriff) killed first, not the count, so playing more
+/// does not win it. A tied share goes to fewer red games, as in the season's «% ПУ» stat (product decision).
+List<int> _rankMostKilled(List<RatingPlayerStats> players) {
+  final ordered = players.where((p) => redGames(p) > 0).toList()
+    ..sort((a, b) {
+      final c = b.percentOfDeath.compareTo(a.percentOfDeath);
+      return c != 0 ? c : redGames(a).compareTo(redGames(b));
+    });
+  return ordered.take(kAwardRankingSize).map((p) => p.player.id).toList();
 }
 
 /// Ranks [players] by [score], highest first, and returns their ids.

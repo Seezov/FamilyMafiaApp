@@ -49,6 +49,8 @@ export interface PlayerData extends PlayerSummary {
   roles: { role: RoleKey; label: string; games: number; wins: number; share: number; top: string | null }[];
   firstKill: { total: number; cityLost: number; civSherGames: number };
   bestMoves: { firstKilled: number; zero: number; one: number; two: number; three: number };
+  supportFive?: ColorCalls & { avgPoints: number };
+  protocol?: ColorCalls;
 }
 
 export type FilterName = 'role' | 'scope' | 'period' | 'league';
@@ -129,3 +131,10 @@ export interface AllstarsEventData {
   players: number; games: number; podium: SiteCell[]; table: SiteTable; nominations: AllstarsNomination[];
 }
 export interface AllstarsData { events: AllstarsEventData[]; champions: SiteTable }
+
+export interface CallPlayer { name: string; slug?: string; calls: number; hits: number }
+/** Colour calls a killed player made (ОП or protocol): totals and the players called right/wrong most often. */
+export interface ColorCalls {
+  games: number; blackCalls: number; blackHits: number; redCalls: number; redHits: number;
+  topBlack?: CallPlayer[]; topRed?: CallPlayer[]; missBlack?: CallPlayer[]; missRed?: CallPlayer[];
+}

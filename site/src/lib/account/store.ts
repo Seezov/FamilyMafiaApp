@@ -1,10 +1,10 @@
 // Firestore calls for /account/ and /account/admin/. Shapes must match firestore.rules.
 import { onAuthStateChanged } from 'firebase/auth';
-import { rememberAdmin } from '../admin-flag';
+import { rememberAccount, rememberAdmin } from '../admin-flag';
 import {
   collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch, type Timestamp,
 } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth, db, popupClosed } from '../firebase';
 import { playerKey } from '../profiles/core';
 import type { Claim, Profile } from './state';
 import { inviteKey, type Invite } from './invites';
@@ -13,7 +13,7 @@ export type AccountUser = { uid: string; email: string; name: string; admin: boo
 
 export function onAccount(cb: (u: AccountUser | null) => void) {
   onAuthStateChanged(auth, async (u) => {
-    if (!u?.email) { rememberAdmin(false); return cb(null); }
+    if (!u?.email) { rememberAdmin(false); rememberAccount(null); return cb(null); }
     const host = await getDoc(doc(db, 'hosts', u.email)).catch(() => null);
     rememberAdmin(host?.exists() === true && host.data().admin === true);
     cb({ uid: u.uid, email: u.email, name: u.displayName ?? u.email, admin: host?.exists() === true && host.data().admin === true });
@@ -31,6 +31,14 @@ const toProfile = (id: string, d: Record<string, unknown>): Profile => ({
   ...(typeof d.avatar === 'string' ? { avatar: d.avatar } : {}),
 });
 const bump = (b: ReturnType<typeof writeBatch>) => b.set(doc(db, 'meta', 'state'), { updatedAt: serverTimestamp() });
+
+/** Header badge for a signed-in user on pages other than /account/: their linked player's nick and avatar, else the Google name. */
+export async function rememberBadge(uid: string, fallback: string) {
+  const claim = await getClaim(uid).catch(() => null);
+  const p = claim?.status === 'approved' ? await getDoc(doc(db, 'profiles', claim.playerKey)).catch(() => null) : null;
+  const d = p?.exists() && p.data().uid === uid ? p.data() : null;
+  rememberAccount({ label: String(d?.nick ?? d?.player ?? fallback), avatar: typeof d?.avatar === 'string' ? d.avatar : undefined });
+}
 
 export async function getClaim(uid: string) {
   const s = await getDoc(doc(db, 'claims', uid));
@@ -136,6 +144,6 @@ export function explainAccountError(e: unknown): string {
   const code = (e as { code?: string }).code ?? '';
   if (code === 'permission-denied') return 'Немає прав на цю дію (або гравця вже привʼязано).';
   if (code === 'unavailable' || code === 'deadline-exceeded' || !navigator.onLine) return 'Немає зʼєднання — спробуй ще.';
-  if (code === 'auth/popup-closed-by-user') return 'Вхід скасовано.';
+  if (code === 'auth/popup-closed-by-user') return popupClosed();
   return `Помилка: ${code || (e as Error).message}`;
 }

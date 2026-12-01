@@ -76,7 +76,7 @@ Bundled seasons from `assets/raw/*.json`. Remote seasons from Google Sheets API 
 
 ## Web site
 
-Deployed to https://seezov.github.io/FamilyMafiaApp/ by `.github/workflows/web.yml`
+Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbun) by `.github/workflows/web.yml`
 (push to `feature/flutter_migration`, nightly, or "Run workflow"). The workflow file
 must also be on `master` — GitHub only runs `schedule` / shows the button from the
 default branch.
@@ -104,9 +104,12 @@ default branch.
 - **Game hosting (season 32+):** hosts record games on `/host/` (Firebase Auth + Firestore,
   project `familymafiaapp`, rules in `firestore.rules`, tests in `firebase/rules-test/` — run
   with `JAVA_HOME="/c/Program Files/Android/AndroidStudio/jbr"` and its `bin` on `PATH`). Seasons with `"source": "firestore"` are read over
-  REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when
+  REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when a `profiles` document or
   `meta/state.updatedAt` changed. Hosts are managed in the Firestore console
   (`hosts/{email}` = `{name, admin}`). Rules are published from the console's Rules tab.
+- **Telegram alerts:** `notify.yml` (cron twice an hour, also on master; GitHub skips many scheduled runs on this repo) runs `site/scripts/notify-telegram.ts`:
+  pending `claims` and `appeals` go to the admins' chat once each. Secrets `FIREBASE_SA` (read-only
+  service account), `TG_TOKEN`, `TG_CHAT`; sent keys live in the Actions cache.
 - **Tournaments:** `/debug/` (admins, Google sign-in) edits Firestore `config/club` — tournaments,
   rejected candidates, final thresholds (`gameLimits`); rules in `firestore.rules`. The app reads it
   over REST (`FirestoreService.fetchClubConfig`, cached); the build reads the
@@ -170,6 +173,10 @@ default branch.
   partial add the points to the seat's `additional` and a «Апеляція: +X» comment in the same
   transaction, then bump `meta/state`. «Історія» filters by player, host, status, season (URL query)
   with per-host totals. Logic in `site/src/lib/appeals/`; rules in `firestore.rules`.
+- **Club growth:** `/growth/` (admin menu) — newcomers per season and who stayed, from `data/games/*.json`.
+  Rules in `site/src/lib/growth.ts`: stayed = 3+ game days with one 7+ days after the first (keeps series/tournament
+  guests out regardless of weekday); players of the first season with games are the baseline, not newcomers.
+  Cohorts: share of a season's newcomers active (3+ game days) 0…12 seasons later.
 - **Attendance & debts:** `/season/N/attendance/` (public) lists who played each game day from
   `games/N.json`. `/payments/` (admins only, live Firestore) computes debts for seasons 32+: prices,
   students, organizers and Telegram handles in `payments/config`, per-evening marks in `paymentDays/{date}`,

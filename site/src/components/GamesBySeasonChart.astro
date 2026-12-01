@@ -36,7 +36,7 @@ const ticks = [0, Math.round(max / 2), max];
       </circle>
     </a>
   ))}
-  {timeline.map((t, i) => (t.seasonId % 5 === 0 || i === n - 1) && (
+  {timeline.map((t, i) => ((t.seasonId % 5 === 0 && n - 1 - i > 2) || i === n - 1) && (
     <text x={x(i)} y={H - 8} text-anchor="middle">S{t.seasonId}</text>
   ))}
 </svg>

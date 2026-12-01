@@ -26,7 +26,7 @@
 - Records use the main league only (`gamesPlayed >= config.gameLimit`). Exceptions: "All time" games, "All time" hosts and win streaks.
 - Win streaks run across seasons, in order of season and then game order within the season. A loss breaks the streak.
 - UI copy is English, matching the rest of the app.
-- Tournament types: `minicap`, `maxicap`, `marathon`, `tournament`.
+- Tournament types: `minicap`, `bigcap`, `marathon`, `tournament`.
 
 ## Review Focus
 
@@ -412,7 +412,7 @@ git commit -m "feat: host plus/minus per game and points periods"
 
 **Interfaces:**
 - Produces:
-  - `enum TournamentType { minicap, maxicap, marathon, tournament }`, with `String get label` (`Minicap` / `Maxicap` / `Marathon` / `Tournament`), `Color get color` and `Color get lightColor`.
+  - `enum TournamentType { minicap, bigcap, marathon, tournament }`, with `String get label` (`Minicap` / `Bigcap` / `Marathon` / `Tournament`), `Color get color` and `Color get lightColor`.
   - `class Tournament { int seasonId; TournamentType type; String name; int games; String? date; factory Tournament.fromJson(Map) }`.
   - `List<Tournament> parseTournaments(Map<String, dynamic> configJson)`, which returns an empty list when the key is missing.
   - `tournamentsProvider: Provider<List<Tournament>>`.
@@ -447,7 +447,7 @@ void main() {
         File('assets/raw/season_config.json').readAsStringSync());
     final all = parseTournaments(json as Map<String, dynamic>);
     expect(all.where((t) => t.seasonId == 25 && t.type == TournamentType.minicap).length, 5);
-    expect(all.where((t) => t.seasonId == 25 && t.type == TournamentType.maxicap).length, 3);
+    expect(all.where((t) => t.seasonId == 25 && t.type == TournamentType.bigcap).length, 3);
     expect(all.where((t) => t.seasonId == 30).single.name, 'Ліга №1');
   });
 }
@@ -466,7 +466,7 @@ import 'package:flutter/material.dart';
 
 enum TournamentType {
   minicap('Minicap', Color(0xFF1F7A6D), Color(0xFFE3F2EF)),
-  maxicap('Maxicap', Color(0xFFB36B00), Color(0xFFFBEEDB)),
+  bigcap('Bigcap', Color(0xFFB36B00), Color(0xFFFBEEDB)),
   marathon('Marathon', Color(0xFF4C55A8), Color(0xFFE7E8F6)),
   tournament('Tournament', Color(0xFF6F6A70), Color(0xFFEEECEE));
 
@@ -480,7 +480,7 @@ enum TournamentType {
       values.firstWhere((t) => t.name == v, orElse: () => tournament);
 }
 
-/// One tournament (minicap, maxicap, marathon or other) held during a season.
+/// One tournament (minicap, bigcap, marathon or other) held during a season.
 class Tournament {
   final int seasonId;
   final TournamentType type;
@@ -582,24 +582,24 @@ In **both** `assets/raw/season_config.json` and `remote_config.json`, add a top-
     {"season": 24, "type": "minicap", "name": "Мінікап 14.01.2025", "games": 4, "date": "14.01.2025"},
     {"season": 24, "type": "minicap", "name": "Мінікап 25.02.2025", "games": 5, "date": "25.02.2025"},
     {"season": 25, "type": "minicap", "name": "Мінікап 11.03", "games": 5, "date": "11.03.2025"},
-    {"season": 25, "type": "maxicap", "name": "Максікап 18.03", "games": 8, "date": "18.03.2025"},
+    {"season": 25, "type": "bigcap", "name": "Бігкап 18.03", "games": 8, "date": "18.03.2025"},
     {"season": 25, "type": "minicap", "name": "Мінікап 01.04", "games": 5, "date": "01.04.2025"},
     {"season": 25, "type": "minicap", "name": "Мінікап 08.04", "games": 4, "date": "08.04.2025"},
     {"season": 25, "type": "minicap", "name": "Мінікап 24.04", "games": 5, "date": "24.04.2025"},
     {"season": 25, "type": "minicap", "name": "Мінікап 03.05", "games": 5, "date": "03.05.2025"},
-    {"season": 25, "type": "maxicap", "name": "Максікап 06.05", "games": 8, "date": "06.05.2025"},
-    {"season": 25, "type": "maxicap", "name": "Максікап 20.05", "games": 8, "date": "20.05.2025"},
-    {"season": 26, "type": "maxicap", "name": "Максікап 03.06", "games": 8, "date": "03.06.2025"},
-    {"season": 26, "type": "maxicap", "name": "Максікап 24.06", "games": 8, "date": "24.06.2025"},
+    {"season": 25, "type": "bigcap", "name": "Бігкап 06.05", "games": 8, "date": "06.05.2025"},
+    {"season": 25, "type": "bigcap", "name": "Бігкап 20.05", "games": 8, "date": "20.05.2025"},
+    {"season": 26, "type": "bigcap", "name": "Бігкап 03.06", "games": 8, "date": "03.06.2025"},
+    {"season": 26, "type": "bigcap", "name": "Бігкап 24.06", "games": 8, "date": "24.06.2025"},
     {"season": 26, "type": "minicap", "name": "Мінікап 08.07", "games": 5, "date": "08.07.2025"},
     {"season": 26, "type": "minicap", "name": "Мінікап 05.08", "games": 4, "date": "05.08.2025"},
-    {"season": 26, "type": "maxicap", "name": "Максікап 12.08", "games": 8, "date": "12.08.2025"},
+    {"season": 26, "type": "bigcap", "name": "Бігкап 12.08", "games": 8, "date": "12.08.2025"},
     {"season": 27, "type": "marathon", "name": "Класичний марафон 1", "games": 8, "date": "07.09.2025"},
     {"season": 27, "type": "minicap", "name": "Мінікап 30.09", "games": 4, "date": "30.09.2025"},
     {"season": 27, "type": "minicap", "name": "Мінікап 02.10", "games": 4, "date": "02.10.2025"},
     {"season": 27, "type": "minicap", "name": "Фінал мінікапів", "games": 8, "date": "05.10.2025"},
     {"season": 27, "type": "minicap", "name": "Мінікап 04.11", "games": 4, "date": "04.11.2025"},
-    {"season": 27, "type": "maxicap", "name": "Максікап 25.11", "games": 8, "date": "25.11.2025"},
+    {"season": 27, "type": "bigcap", "name": "Бігкап 25.11", "games": 8, "date": "25.11.2025"},
     {"season": 28, "type": "minicap", "name": "Мінікап 02.12.2025", "games": 4, "date": "02.12.2025"},
     {"season": 28, "type": "marathon", "name": "Марафон 15.02", "games": 8, "date": "15.02.2026"},
     {"season": 29, "type": "marathon", "name": "Марафон 15.03", "games": 8, "date": "15.03.2026"},
@@ -952,10 +952,10 @@ void main() {
       seasonTournaments: const [
         Tournament(seasonId: 26, type: TournamentType.minicap, name: 'a', games: 4),
         Tournament(seasonId: 26, type: TournamentType.minicap, name: 'b', games: 5),
-        Tournament(seasonId: 26, type: TournamentType.maxicap, name: 'c', games: 8),
+        Tournament(seasonId: 26, type: TournamentType.bigcap, name: 'c', games: 8),
       ],
     );
-    expect(s.tournaments, {TournamentType.minicap: 2, TournamentType.maxicap: 1});
+    expect(s.tournaments, {TournamentType.minicap: 2, TournamentType.bigcap: 1});
   });
 
   test('league counts use gameLimit and smallLeagueMinGames', () {

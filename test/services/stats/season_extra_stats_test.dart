@@ -56,10 +56,10 @@ void main() {
       seasonTournaments: const [
         Tournament(seasonId: 26, type: TournamentType.minicap, name: 'a', games: 4),
         Tournament(seasonId: 26, type: TournamentType.minicap, name: 'b', games: 5),
-        Tournament(seasonId: 26, type: TournamentType.maxicap, name: 'c', games: 8),
+        Tournament(seasonId: 26, type: TournamentType.bigcap, name: 'c', games: 8),
       ],
     );
-    expect(s.tournaments, {TournamentType.minicap: 2, TournamentType.maxicap: 1});
+    expect(s.tournaments, {TournamentType.minicap: 2, TournamentType.bigcap: 1});
   });
 
   test('league counts use gameLimit and smallLeagueMinGames', () {

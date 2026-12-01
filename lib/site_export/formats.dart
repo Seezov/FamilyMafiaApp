@@ -42,7 +42,6 @@ String seasonTitle(String title) => title.replaceFirstMapped(RegExp(r'^Season (\
 /// Site-only Ukrainian names (the app keeps [TournamentType.label]).
 String tournamentLabel(TournamentType t) => switch (t) {
       TournamentType.minicap => 'Мінікап',
-      TournamentType.maxicap => 'Максікап',
       TournamentType.bigcap => 'Бігкап',
       TournamentType.marathon => 'Марафон',
       TournamentType.tournament => 'Турнір',
@@ -50,7 +49,6 @@ String tournamentLabel(TournamentType t) => switch (t) {
 
 String tournamentPlural(TournamentType t) => switch (t) {
       TournamentType.minicap => 'Мінікапи',
-      TournamentType.maxicap => 'Максікапи',
       TournamentType.bigcap => 'Бігкапи',
       TournamentType.marathon => 'Марафони',
       TournamentType.tournament => 'Турніри',

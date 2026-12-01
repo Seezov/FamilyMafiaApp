@@ -64,5 +64,12 @@ export function enhanceTables() {
         if ((e.target as HTMLElement).closest('a')) return;
         tr.parentElement?.classList.toggle('expanded');
       }));
+    const scroll = root.querySelector<HTMLElement>('.scroll');
+    if (scroll) {
+      // Fade the right edge while columns are hidden there, so a cut-off table reads as scrollable.
+      const edge = () => scroll.classList.toggle('fade-edge', scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
+      scroll.addEventListener('scroll', edge, { passive: true });
+      new ResizeObserver(edge).observe(scroll);
+    }
   });
 }

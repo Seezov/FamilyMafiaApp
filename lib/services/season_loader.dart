@@ -23,6 +23,7 @@ import 'package:family_mafia_app/services/rating_formulas.dart';
 import 'package:family_mafia_app/services/sheet_game_extras.dart';
 import 'package:family_mafia_app/services/stats/game_points.dart';
 import 'package:family_mafia_app/services/stats/player_resolver.dart';
+import 'package:family_mafia_app/services/stats/season_extra_stats.dart' show redGames;
 import 'package:family_mafia_app/services/stats/threshold.dart';
 import 'package:flutter/foundation.dart';
 

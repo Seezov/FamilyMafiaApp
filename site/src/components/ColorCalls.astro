@@ -1,0 +1,57 @@
+---
+// Colour calls of a killed player (ОП or protocol): headline numbers, black/red accuracy and who was called right or wrong most.
+import Bars from './Bars.astro';
+import Kpi from './Kpi.astro';
+import PlayerName from './PlayerName.astro';
+import { pct } from '../lib/format';
+import type { ColorCalls } from '../lib/types';
+
+interface Props { stats: ColorCalls; kpis: { label: string; value: string }[] }
+const { stats: c, kpis } = Astro.props;
+const share = (hits: number, calls: number) => `${hits}/${calls} · ${pct(hits / calls)}`;
+const lists = [
+  { title: 'Найчастіше влучно чорним', list: c.topBlack, miss: false },
+  { title: 'Найчастіше влучно червоним', list: c.topRed, miss: false },
+  { title: 'Найчастіше помилково чорним', list: c.missBlack, miss: true },
+  { title: 'Найчастіше помилково червоним', list: c.missRed, miss: true },
+];
+const any = lists.some((t) => t.list && t.list.length > 0);
+---
+<div class="top">
+  <div class="duo">{kpis.map((k) => <Kpi label={k.label} value={k.value} />)}</div>
+  <Bars items={[
+    ...(c.blackCalls > 0 ? [{ label: 'Чорні влучно', value: c.blackHits / c.blackCalls, text: share(c.blackHits, c.blackCalls), color: 'var(--mafia)' }] : []),
+    ...(c.redCalls > 0 ? [{ label: 'Червоні влучно', value: c.redHits / c.redCalls, text: share(c.redHits, c.redCalls), color: 'var(--civilian)' }] : []),
+  ]} />
+</div>
+{any && (
+  <div class="lists">
+    {lists.map((t) => (
+      <div class="calls">
+        <div class="label">{t.title}</div>
+        {!t.list?.length ? <p class="none">—</p> : <ol>
+          {t.list.map((p) => {
+            const n = t.miss ? p.calls - p.hits : p.hits;
+            return <li><span class="n">{p.slug ? <PlayerName slug={p.slug} name={p.name} pad /> : p.name}</span><span class="v">{n} з {p.calls}</span><span class="p">{pct(n / p.calls)}</span></li>;
+          })}
+        </ol>}
+      </div>
+    ))}
+  </div>
+)}
+
+<style>
+  .top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .duo :global(.kpi) { background: var(--panel-2); }
+  .lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; margin-top: 8px; }
+  @media (max-width: 899px) { .top { grid-template-columns: 1fr; gap: 12px; } .lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 599px) { .lists { grid-template-columns: 1fr; } }
+  .calls { margin-top: 16px; min-width: 0; }
+  .none { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--line); color: var(--muted); }
+  .calls ol { list-style: none; margin: 6px 0 0; padding: 0; }
+  .calls li { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .calls .n { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 8px; margin-block: -8px; }
+  .calls .v { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .calls .p { min-width: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+</style>

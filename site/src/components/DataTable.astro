@@ -63,7 +63,7 @@ const colCount = columns.length + (showRank ? 1 : 0);
                   data-alt={cell.link && profileFor(cell.link)?.nick ? cell.t : undefined}
                 >
                   {cell.tone === 'wr' && cell.s !== undefined && <span class="bar" style={`--w:${Math.round(cell.s * 100)}%`} />}
-                  {cell.link ? <PlayerName slug={cell.link} name={cell.t} /> : cell.t}
+                  {cell.link ? <PlayerName slug={cell.link} name={cell.t} pad /> : cell.t}
                 </td>
               ))}
             </tr>
@@ -92,6 +92,7 @@ const colCount = columns.length + (showRank ? 1 : 0);
 <style>
   .empty { color: var(--muted); margin: 8px 0; }
   .scroll { overflow-x: auto; }
+  .scroll.fade-edge { mask-image: linear-gradient(to left, transparent, #000 48px); }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { padding: 0 10px; height: 44px; white-space: nowrap; text-align: left; border-bottom: 1px solid var(--line); }
   .compact th, .compact td { height: 32px; padding: 0 8px; }

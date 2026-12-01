@@ -5,7 +5,7 @@ import type { ClubAdmin } from '../club/store';
 import { nextSeasonId, seasonErrors, toSeasons, type ClubSeason } from './seasons';
 
 const ref = () => doc(db, 'config', 'seasons');
-const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
+const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid });
 
 export async function loadClubSeasons(): Promise<ClubSeason[]> {
   const snap = await getDoc(ref());

@@ -24,7 +24,7 @@ void main() {
         File('test/fixtures/club_config.json').readAsStringSync());
     final all = parseTournaments(json as Map<String, dynamic>);
     expect(all.where((t) => t.seasonId == 25 && t.type == TournamentType.minicap).length, 5);
-    expect(all.where((t) => t.seasonId == 25 && t.type == TournamentType.maxicap).length, 3);
+    expect(all.where((t) => t.seasonId == 25 && t.type == TournamentType.bigcap).length, 3);
     expect(all.where((t) => t.seasonId == 30).map((t) => t.name),
         ['Марафон 04.07.2026', 'Ліга №1', 'Марафон 30.08.2026']);
   });
@@ -35,6 +35,6 @@ void main() {
     final all = parseTournaments(json as Map<String, dynamic>);
     expect(all.where((t) => t.podium.length != 3), isEmpty);
     expect(all.firstWhere((t) => t.name == 'Мінікап 11.03').podium, ['Braun', 'Скай', 'Фрау']);
-    expect(all.where((t) => t.type == TournamentType.bigcap).length, 8);
+    expect(all.where((t) => t.type == TournamentType.bigcap).length, 15); // 8 bigcaps + 7 former maxicaps
   });
 }

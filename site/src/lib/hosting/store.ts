@@ -1,11 +1,12 @@
 // Firebase client for the /host/ page. Thin on purpose: all game logic lives in
 // form.ts / validate.ts (unit-tested); access control lives in firestore.rules.
 import { onAuthStateChanged } from 'firebase/auth';
-import { rememberAdmin } from '../admin-flag';
+import { rememberAccount, rememberAdmin } from '../admin-flag';
+import { rememberBadge } from '../account/store';
 import {
   collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where, type Timestamp,
 } from 'firebase/firestore';
-import { auth, db, signIn, signOutUser } from '../firebase';
+import { auth, db, popupClosed, signIn, signOutUser } from '../firebase';
 import type { DocBody } from './form';
 import type { GameDoc } from './types';
 
@@ -16,7 +17,8 @@ export class StaleGameError extends Error {}
 
 export function onUser(cb: (u: HostUser | null | 'not-host') => void) {
   onAuthStateChanged(auth, async (u) => {
-    if (!u?.email) { rememberAdmin(false); return cb(null); }
+    if (!u?.email) { rememberAdmin(false); rememberAccount(null); return cb(null); }
+    void rememberBadge(u.uid, u.displayName ?? u.email);
     const host = await getDoc(doc(db, 'hosts', u.email)).catch(() => null);
     if (!host?.exists()) { rememberAdmin(false); return cb('not-host'); }
     rememberAdmin(host.data().admin === true);
@@ -42,10 +44,10 @@ export async function saveGame(
     if (existing) {
       const cur = await tx.get(ref);
       if (!cur.exists() || millis(cur.data().updatedAt) !== existing.updatedAtMillis) throw new StaleGameError();
-      const { createdBy, createdByEmail, createdAt } = cur.data();
-      tx.set(ref, { ...body, createdBy, createdByEmail, createdAt, ...stamp });
+      const { createdBy, createdAt } = cur.data();
+      tx.set(ref, { ...body, createdBy, createdAt, ...stamp });
     } else {
-      tx.set(ref, { ...body, createdBy: user.uid, createdByEmail: user.email, createdAt: serverTimestamp(), ...stamp });
+      tx.set(ref, { ...body, createdBy: user.uid, createdAt: serverTimestamp(), ...stamp });
     }
     tx.set(doc(db, 'meta', 'state'), { updatedAt: serverTimestamp() });
   });
@@ -57,6 +59,6 @@ export function explainError(e: unknown): string {
   const code = (e as { code?: string }).code ?? '';
   if (code === 'permission-denied') return 'Немає прав зберегти цю гру (не ведучий або чужа гра).';
   if (code === 'unavailable' || code === 'deadline-exceeded' || !navigator.onLine) return 'Немає зʼєднання. Чернетка збережена — спробуй ще.';
-  if (code === 'auth/popup-closed-by-user') return 'Вхід скасовано.';
+  if (code === 'auth/popup-closed-by-user') return popupClosed();
   return `Помилка: ${code || (e as Error).message}`;
 }
