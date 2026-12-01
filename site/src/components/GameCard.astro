@@ -135,9 +135,10 @@ const best = g.result === 'unrated' ? undefined
   .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .chips.inline { display: inline-flex; margin-left: 8px; vertical-align: middle; }
   .seatno { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; font-weight: 700; font-size: 12px;
-    background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+    background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
   .seatno.red { background: var(--role-civilian-bg); color: #fff; }
-  .seatno.black { background: var(--role-mafia-bg); color: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+  /* --mafia is light in the dark theme: the outline keeps a black chip apart from a plain seat number there. */
+  .seatno.black { background: var(--role-mafia-bg); color: #fff; box-shadow: inset 0 0 0 1.5px var(--mafia); }
   .proto { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .comments { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .comments li { padding: 8px 12px; background: var(--panel-2); }
