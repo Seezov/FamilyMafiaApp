@@ -1,8 +1,8 @@
 // The /host/ page: sign-in, a host's games, and the protocol form.
-import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, pickDraft, wrapDraft } from '../lib/hosting/form';
+import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, wrapDraft } from '../lib/hosting/form';
 import { supportFivePoints } from '../lib/hosting/points';
 import { explainError, explainSaveError, listSeasonGames, millis, onUser, saveGame, signIn, signOutUser, type HostUser } from '../lib/hosting/store';
-import { ROLES, type FormState, type GameDoc, type Role } from '../lib/hosting/types';
+import { type FormState, type GameDoc, type Role } from '../lib/hosting/types';
 import { GUEST, isGuest, validate } from '../lib/hosting/validate';
 import { loadRoster } from '../lib/roster/store';
 import { aliasPairs, autocompleteNames } from '../lib/roster/roster';
@@ -20,7 +20,6 @@ const store = {
 const today = () => eveningDate(); // the club evening: after midnight still counts as the day before
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const ROLE_LETTER: Record<Role, string> = { 'Мирний': 'М', 'Мафія': 'Ч', 'Дон': 'Д', 'Шериф': 'Ш' };
-const nextRole = (r: Role) => ROLES[(ROLES.indexOf(r) + 1) % ROLES.length];
 const isNew = (name: string) => !!name.trim() && !isGuest(name) && !page.names.includes(name.trim());
 
 // The baked list is as of the last build; a player an admin just added shows up here at once.
@@ -252,7 +251,7 @@ $('game-form').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   if (t.classList.contains('role')) {
     const s = form.seats[+t.closest<HTMLElement>('.seat')!.dataset.i!];
-    s.role = nextRole(s.role);
+    s.role = nextRole(form.seats.map((x) => x.role), +t.closest<HTMLElement>('.seat')!.dataset.i!);
     t.dataset.role = s.role; t.textContent = ROLE_LETTER[s.role]; t.title = s.role;
     t.setAttribute('aria-label', `Роль: ${s.role}`);
     changed();

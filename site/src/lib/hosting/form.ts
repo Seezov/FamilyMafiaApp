@@ -1,4 +1,4 @@
-import type { FormSeat, FormState, GameDoc } from './types';
+import { ROLES, type FormSeat, type FormState, type GameDoc, type Role } from './types';
 
 export type DocBody = Omit<GameDoc, 'createdBy' | 'createdAt' | 'updatedBy' | 'updatedAt'>;
 
@@ -90,4 +90,17 @@ export function pickDraft(raw: string | null, serverMillis: number | null, eveni
   } catch {
     return null;
   }
+}
+
+const ROLE_LIMIT: Record<Role, number> = { 'Мирний': 6, 'Мафія': 2, 'Дон': 1, 'Шериф': 1 };
+/** The role a tap on seat [i] switches to: the next one in ROLES order that still has room among the other seats
+ * (2 mafia already seated → a civilian goes on to Дон); it stays when every other role is full. */
+export function nextRole(roles: Role[], i: number): Role {
+  const used = (r: Role) => roles.filter((x, j) => j !== i && x === r).length;
+  const k = ROLES.indexOf(roles[i]);
+  for (let step = 1; step <= ROLES.length; step++) { // the last step is the seat's own role
+    const r = ROLES[(k + step) % ROLES.length];
+    if (used(r) < ROLE_LIMIT[r]) return r;
+  }
+  return ROLES[(k + 1) % ROLES.length];
 }

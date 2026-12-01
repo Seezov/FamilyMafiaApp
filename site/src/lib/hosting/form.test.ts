@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, pickDraft, wrapDraft } from './form';
+import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, wrapDraft } from './form';
 
 describe('formToDoc', () => {
   it('stores penalties negative whatever sign was typed', () => {
@@ -95,5 +95,27 @@ describe('drafts', () => {
     expect(pickDraft('not json', null, '2026-10-05')).toBeNull();
     expect(pickDraft(JSON.stringify(f), null, '2026-10-05')).toBeNull();
     expect(pickDraft(null, null, '2026-10-05')).toBeNull();
+  });
+});
+
+describe('nextRole', () => {
+  const M = 'Мирний', F = 'Мафія', D = 'Дон', S = 'Шериф';
+  it('goes on in order while the role has room', () => {
+    expect(nextRole([M, M, M, M, M, M, M, M, M, M], 0)).toBe(F);
+  });
+  it('skips roles already full on the other seats', () => {
+    // two mafia seated: a civilian goes on to Дон; Дон too → Шериф; all three → back to Мирний
+    expect(nextRole([M, F, F, M, M, M, M, M, M, M], 0)).toBe(D);
+    expect(nextRole([M, F, F, D, M, M, M, M, M, M], 0)).toBe(S);
+    expect(nextRole([M, F, F, D, S, M, M, M, M, M], 0)).toBe(M);
+  });
+  it('a seat\'s own role does not count against it', () => {
+    expect(nextRole([F, F, M, M, M, M, M, M, M, M], 0)).toBe(D);
+  });
+  it('6 civilians on the other seats: a sheriff skips Мирний', () => {
+    expect(nextRole([S, M, M, M, M, M, M, F, D, S], 0)).toBe(F);
+  });
+  it('stays when every other role is full', () => {
+    expect(nextRole([S, M, M, M, M, M, M, F, F, D], 0)).toBe(S);
   });
 });
