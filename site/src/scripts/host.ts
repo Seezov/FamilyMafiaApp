@@ -1,7 +1,7 @@
 // The /host/ page: sign-in, a host's games, and the protocol form.
 import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, pickDraft, wrapDraft } from '../lib/hosting/form';
 import { supportFivePoints } from '../lib/hosting/points';
-import { explainError, listSeasonGames, millis, onUser, saveGame, signIn, signOutUser, type HostUser } from '../lib/hosting/store';
+import { explainError, explainSaveError, listSeasonGames, millis, onUser, saveGame, signIn, signOutUser, type HostUser } from '../lib/hosting/store';
 import { ROLES, type FormState, type GameDoc, type Role } from '../lib/hosting/types';
 import { GUEST, isGuest, validate } from '../lib/hosting/validate';
 import { loadRoster } from '../lib/roster/store';
@@ -46,7 +46,7 @@ const seasonReady = loadClubSeasons().then((list) => {
   page.defaultSeason = d;
   form.season = followDefault(form.season, old, d, formOpened);
 }).catch(() => { /* keep the build's default */ });
-let editing: { id: string; updatedAtMillis: number } | null = null;
+let editing: { id: string; updatedAtMillis: number; createdBy?: string } | null = null;
 
 function show(view: 'signed-out' | 'not-host' | 'list-view' | 'game-form') {
   for (const id of ['signed-out', 'not-host', 'list-view', 'game-form']) $(id).hidden = id !== view;
@@ -299,7 +299,7 @@ $('game-form').addEventListener('submit', async (e) => {
     setTimeout(async () => { saving = false; show('list-view'); await refreshList(); }, 1200);
   } catch (err) {
     saving = false;
-    $('messages').innerHTML = `<p class="msg-error">${esc(explainError(err))}</p>`;
+    $('messages').innerHTML = `<p class="msg-error">${esc(explainSaveError(err, user, editing))}</p>`;
     btn.disabled = false;
   }
 });
@@ -328,7 +328,7 @@ function openNew() {
 
 function openExisting(g: GameDoc & { id: string }) {
   formOpened = true;
-  editing = { id: g.id, updatedAtMillis: millis(g.updatedAt) };
+  editing = { id: g.id, updatedAtMillis: millis(g.updatedAt), createdBy: g.createdBy };
   const draft = loadDraft(g.id, editing.updatedAtMillis);
   const stale = !draft && store.get(draftKey(g.id)) !== null;
   if (stale) store.set(draftKey(g.id), null);

@@ -54,10 +54,21 @@ export async function saveGame(
   return ref.id;
 }
 
+/** Why saving a game was refused: the rules only say «permission-denied», so name the likely cause. */
+export function explainSaveError(e: unknown, user: HostUser, editing: { createdBy?: string } | null): string {
+  if ((e as { code?: string }).code !== 'permission-denied') return explainError(e);
+  console.error('Game save refused by Firestore', e, { as: user.email, admin: user.admin, editing });
+  const now = auth.currentUser?.email;
+  if (!now) return 'Сесія входу закінчилась — увійди ще раз і збережи.';
+  if (now !== user.email) return `Зараз увійдено як ${now}, а форма відкрита для ${user.email}. Перезавантаж сторінку.`;
+  if (editing && editing.createdBy !== user.uid && !user.admin) return 'Цю гру вніс інший ведучий: змінити її може лише він або адмін.';
+  return `База не прийняла гру (акаунт ${now}). Чернетка збережена; надішли скрін адміну.`;
+}
+
 export function explainError(e: unknown): string {
   if (e instanceof StaleGameError) return 'Гру змінили з іншого пристрою — перезавантаж сторінку.';
   const code = (e as { code?: string }).code ?? '';
-  if (code === 'permission-denied') return 'Немає прав зберегти цю гру (не ведучий або чужа гра).';
+  if (code === 'permission-denied') return 'Немає прав на цю дію.';
   if (code === 'unavailable' || code === 'deadline-exceeded' || !navigator.onLine) return 'Немає зʼєднання. Чернетка збережена — спробуй ще.';
   if (code === 'auth/popup-closed-by-user') return popupClosed();
   return `Помилка: ${code || (e as Error).message}`;
