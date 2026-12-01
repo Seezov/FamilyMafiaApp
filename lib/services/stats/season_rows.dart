@@ -73,7 +73,8 @@ List<SeasonRow> buildSeasonRows({
       // Seasons 0-1 (kOldFormatMaxSeason) scored MVP on a different scale
       // (win points), so it isn't comparable and is shown/sorted as missing.
       mvp: c.id <= kOldFormatMaxSeason ? null : named(winner(stats.mvpRanking), (p) => p.mvp),
-      mostKilled: named(winner(stats.mostKilledRanking), (p) => p.firstKilled),
+      // The count, not the award: the award ranks by share (mostKilledRanking).
+      mostKilled: named(main.isEmpty ? null : main.reduce((a, b) => b.firstKilled > a.firstKilled ? b : a), (p) => p.firstKilled),
       topKilledPct: extra.topFirstKilledPct.isEmpty ? null : named(extra.topFirstKilledPct.first, (p) => p.percentOfDeath),
       mostHosted: extra.mostHosted.isEmpty ? null : (name: extra.mostHosted.first.host.displayName, value: extra.mostHosted.first.hosted),
       hostAvgPlus: extra.hostAvgPlus.isEmpty ? null : (name: extra.hostAvgPlus.first.host.displayName, value: extra.hostAvgPlus.first.avgPlus),

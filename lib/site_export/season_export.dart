@@ -216,8 +216,8 @@ List<Map<String, Object?>> _awards(ExportContext x, SeasonStats stats) {
         (p) => rolePts(p, Role.mafia), (p) => record(p, Role.mafia)),
     award('don', 'Дон', stats.bestDonRanking, 'Вінрейт',
         (p) => rolePts(p, Role.don), (p) => record(p, Role.don)),
-    award('mostKilled', 'Найчастіше вбитий', stats.mostKilledRanking, 'ПУ',
-        seasonPts, (p) => SiteCell('${p.firstKilled}', s: p.firstKilled)),
+    award('mostKilled', 'Найчастіше вбитий', stats.mostKilledRanking, '% ПУ',
+        seasonPts, (p) => SiteCell('${pct0(p.percentOfDeath)} · ${p.firstKilled} з ${redGames(p)} мирних', s: p.percentOfDeath)),
   ];
 }
 
