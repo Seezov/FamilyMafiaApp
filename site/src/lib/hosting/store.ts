@@ -4,11 +4,12 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { rememberAccount, rememberAdmin } from '../admin-flag';
 import { rememberBadge } from '../account/store';
 import {
-  collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where, type Timestamp,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where, type Timestamp,
 } from 'firebase/firestore';
 import { auth, db, popupClosed, signIn, signOutUser } from '../firebase';
 import type { DocBody } from './form';
 import type { GameDoc } from './types';
+import type { SeriesType } from './seating';
 
 export { signIn, signOutUser };
 
@@ -64,6 +65,23 @@ export function explainSaveError(e: unknown, user: HostUser, editing: { createdB
   if (editing && editing.createdBy !== user.uid && !user.admin) return 'Цю гру вніс інший ведучий: змінити її може лише він або адмін.';
   return `База не прийняла гру (акаунт ${now}). Чернетка збережена; надішли скрін адміну.`;
 }
+
+// ── Marathons / series (Firestore `series`): 10 players and their seats per game ──
+export interface Series { id: string; type: SeriesType; date: string; players: string[]; rounds: { seats: string[] }[]; createdBy: string }
+
+/** Newest first. Hosts read them; firestore.rules checks the shape. */
+export async function listSeries(): Promise<Series[]> {
+  const snap = await getDocs(collection(db, 'series'));
+  return snap.docs.map((d) => ({ ...(d.data() as Omit<Series, 'id'>), id: d.id }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function saveSeries(s: Omit<Series, 'id' | 'createdBy'>, user: HostUser): Promise<string> {
+  const ref = await addDoc(collection(db, 'series'), { ...s, createdBy: user.uid, createdAt: serverTimestamp() });
+  return ref.id;
+}
+
+export const deleteSeries = (id: string) => deleteDoc(doc(db, 'series', id));
 
 export function explainError(e: unknown): string {
   if (e instanceof StaleGameError) return 'Гру змінили з іншого пристрою — перезавантаж сторінку.';

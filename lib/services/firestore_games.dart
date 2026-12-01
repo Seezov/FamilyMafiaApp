@@ -76,6 +76,7 @@ Game gameFromFirestore(int seasonId, Map<String, dynamic> doc) {
     comments: comments.isEmpty ? null : comments,
     table: (doc['table'] as num?)?.toInt(),
     host: host == null || host.isEmpty ? null : host,
+    label: switch ((doc['label'] as String?)?.trim()) { final l? when l.isNotEmpty => l, _ => null },
     date: date == null ? null : DateTime.utc(date.year, date.month, date.day),
   );
 }

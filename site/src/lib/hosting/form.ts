@@ -45,6 +45,7 @@ export function formToDoc(f: FormState): DocBody {
     protocol: f.protocol,
     result: f.result ?? 'unrated',
     comments: f.comments.map((c) => ({ slot: c.slot, text: c.text.trim() })).filter((c) => c.text),
+    ...(f.label?.trim() ? { label: f.label.trim() } : {}),
   };
 }
 
@@ -57,7 +58,7 @@ export function docToForm(d: GameDoc): FormState {
       protocolAdditional: s.protocolAdditional ? String(s.protocolAdditional) : '', protocolPenalty: show(s.protocolPenalty),
     })),
     firstKilled: d.firstKilled, supportFive: [...d.supportFive], protocol: d.protocol.map((p) => ({ ...p })),
-    result: d.result, comments: d.comments.map((c) => ({ ...c })),
+    result: d.result, comments: d.comments.map((c) => ({ ...c })), label: d.label ?? '',
   };
 }
 

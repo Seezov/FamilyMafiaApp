@@ -106,6 +106,10 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when a `profiles` document or
   `meta/state.updatedAt` changed. Hosts are managed in the Firestore console
   (`hosts/{email}` = `{name, admin}`). Rules are published from the console's Rules tab.
+- **Marathons / series:** on `/host/` («Марафон / серія») a host picks type, date, games and 10 players; a random Latin
+  square gives each player a new seat every game (`site/src/lib/hosting/seating.ts`), saved in Firestore `series`. In the
+  game form the host picks «Марафон · гра N»: seats are filled and the game gets that `label` (shown on the games page;
+  `firestore_games.dart` reads it). The games are ordinary season games.
 - **Telegram alerts:** `notify.yml` (cron twice an hour; GitHub skips many scheduled runs on this repo) runs `site/scripts/notify-telegram.ts`:
   pending `claims` and `appeals` go to the admins' chat once each. Secrets `FIREBASE_SA` (read-only
   service account), `TG_TOKEN`, `TG_CHAT`; sent keys live in the Actions cache.

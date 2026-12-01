@@ -45,8 +45,9 @@ service cloud.firestore {
 
     function validGame(d) {
       return d.keys().hasOnly(['season', 'date', 'table', 'gameNumber', 'host', 'seats', 'firstKilled',
-          'supportFive', 'protocol', 'result', 'comments',
+          'supportFive', 'protocol', 'result', 'comments', 'label',
           'createdBy', 'createdAt', 'updatedBy', 'updatedAt'])
+        && (!('label' in d) || (d.label is string && d.label.size() <= 60))
         && d.season is int
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.table in [1, 2]
@@ -80,6 +81,22 @@ service cloud.firestore {
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
+    }
+
+    // Marathons / series on /host/: 10 players and their seats per game (site/src/lib/hosting/seating.ts).
+    // Lists cannot be looped over: the sizes are checked, the names are rendered escaped.
+    match /series/{id} {
+      allow read: if isHost();
+      allow create: if isHost() && id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['type', 'date', 'players', 'rounds', 'createdBy', 'createdAt'])
+        && request.resource.data.type in ['marathon', 'series']
+        && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.players is list && request.resource.data.players.size() == 10
+        && request.resource.data.rounds is list && request.resource.data.rounds.size() >= 1 && request.resource.data.rounds.size() <= 20
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isHost() && (resource.data.createdBy == request.auth.uid || isAdmin());
     }
 
     match /hosts/{hostEmail} {

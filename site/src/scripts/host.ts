@@ -1,7 +1,8 @@
 // The /host/ page: sign-in, a host's games, and the protocol form.
 import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, wrapDraft } from '../lib/hosting/form';
 import { supportFivePoints } from '../lib/hosting/points';
-import { explainError, explainSaveError, listSeasonGames, millis, onUser, saveGame, signIn, signOutUser, type HostUser } from '../lib/hosting/store';
+import { deleteSeries, explainError, explainSaveError, listSeasonGames, listSeries, millis, onUser, saveGame, saveSeries, signIn, signOutUser, type HostUser, type Series } from '../lib/hosting/store';
+import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, seating, seriesGameLabel, type SeriesType } from '../lib/hosting/seating';
 import { type FormState, type GameDoc, type Role } from '../lib/hosting/types';
 import { GUEST, isGuest, validate } from '../lib/hosting/validate';
 import { loadRoster } from '../lib/roster/store';
@@ -47,8 +48,8 @@ const seasonReady = loadClubSeasons().then((list) => {
 }).catch(() => { /* keep the build's default */ });
 let editing: { id: string; updatedAtMillis: number; createdBy?: string } | null = null;
 
-function show(view: 'signed-out' | 'not-host' | 'list-view' | 'game-form') {
-  for (const id of ['signed-out', 'not-host', 'list-view', 'game-form']) $(id).hidden = id !== view;
+function show(view: 'signed-out' | 'not-host' | 'list-view' | 'game-form' | 'series-view') {
+  for (const id of ['signed-out', 'not-host', 'list-view', 'game-form', 'series-view']) $(id).hidden = id !== view;
 }
 
 // ── Draft (per game id) ───────────────────────────────────────────────────
@@ -153,6 +154,8 @@ function renderAll() {
   $<HTMLSelectElement>('f-table').value = String(form.table);
   fillGameNumber(form.gameNumber);
   $<HTMLInputElement>('f-host').value = form.host;
+  $<HTMLInputElement>('f-label').value = form.label ?? '';
+  fillSeriesPicker();
   $<HTMLInputElement>('f-first').value = form.firstKilled ? String(form.firstKilled) : '';
   document.querySelectorAll<HTMLInputElement>('input[name=result]').forEach((r) => { r.checked = r.value === form.result; });
   renderSeats(); renderSupport(); renderProtocol(); renderComments();
@@ -217,7 +220,10 @@ function onEdit(t: HTMLInputElement | HTMLSelectElement) {
   else if (t.id === 'f-date') {
     form.date = t.value;
     if (!editing) { form.gameNumber = nextGameNumber(games, form.date, form.table); fillGameNumber(form.gameNumber); }
+    fillSeriesPicker();
   }
+  else if (t.id === 'f-label') form.label = t.value;
+  else if (t.id === 'f-series') { applySeriesGame(t.value); return; }
   else if (t.id === 'f-number') form.gameNumber = t.value ? Number(t.value) : null;
   else if (t.id === 'f-host') form.host = t.value;
   else if (t.id === 'f-table') {
@@ -360,5 +366,107 @@ onUser(async (u) => {
   await seasonReady; // before the list: a game must not start on the old default
   show('list-view');
   fillSeason('l-season', form.season ?? page.defaultSeason);
+  void refreshSeries();
   try { await refreshList(); } catch (e) { $('games').innerHTML = `<p class="msg-error">${esc(explainError(e))}</p>`; }
 });
+
+// ── Marathons / series: 10 players, a new seat for each of them every game ──
+let series: Series[] = [];
+let draftSeating: string[][] | null = null;
+const seriesPlayers = () => [...$('s-players').querySelectorAll<HTMLInputElement>('input')].map((i) => i.value);
+
+async function refreshSeries() {
+  try { series = await listSeries(); } catch { series = []; } // rules not published yet / offline: the form still works
+  $('series-list').innerHTML = series.length ? series.map((s) => `
+    <div class="box s-item" data-sid="${esc(s.id)}">
+      <div class="line"><b>${esc(SERIES_LABEL[s.type] ?? s.type)}</b> · ${esc(s.date)} · ${esc(s.rounds.length)} ігор
+        <button class="btn sm" type="button" data-show>Розсадка</button>
+        ${s.createdBy === user?.uid || user?.admin ? '<button class="btn sm" type="button" data-del>Видалити</button>' : ''}</div>
+      <div class="s-wrap" hidden>${seatingTable(s.rounds.map((r) => r.seats))}</div>
+    </div>`).join('') : '<p class="label">Ще немає.</p>';
+  fillSeriesPicker();
+}
+
+const seatingTable = (rounds: string[][]) => `<table class="s-table"><thead><tr><th>Гра</th>${
+  Array.from({ length: SEATS }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${
+  rounds.map((r, g) => `<tr><th>${g + 1}</th>${r.map((p) => `<td>${esc(p)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+function openSeries() {
+  $<HTMLInputElement>('s-date').value = $<HTMLInputElement>('s-date').value || today();
+  $('s-games').innerHTML = options(range(MAX_SERIES_GAMES), Number($<HTMLSelectElement>('s-games').value) || SEATS);
+  if (!$('s-players').children.length) {
+    $('s-players').innerHTML = Array.from({ length: SEATS }, (_, i) =>
+      `<li><input list="names" autocomplete="off" aria-label="Гравець ${i + 1}" /></li>`).join('');
+  }
+  show('series-view');
+  void refreshSeries();
+}
+
+/** The 10 names as the roster spells them, or why they cannot be seated. */
+function checkPlayers(): { players: string[] } | { error: string } {
+  const players = seriesPlayers().map((n) => canonicalName(n, aliases));
+  if (players.some((n) => !n)) return { error: 'Впишіть усіх 10 гравців.' };
+  if (players.some(isGuest)) return { error: 'У марафоні грають гравці з ніками, без «Гість».' };
+  const dup = players.find((n, i) => players.findIndex((m) => m.toLowerCase() === n.toLowerCase()) !== i);
+  return dup ? { error: `«${dup}» записаний двічі.` } : { players };
+}
+
+$('series-open').addEventListener('click', openSeries);
+$('series-back').addEventListener('click', () => show('list-view'));
+$('s-players').addEventListener('input', () => { draftSeating = null; $<HTMLButtonElement>('s-save').disabled = true; $('s-preview').innerHTML = ''; });
+$('s-shuffle').addEventListener('click', () => {
+  const r = checkPlayers();
+  if ('error' in r) { $('s-msg').innerHTML = `<p class="msg-error">${esc(r.error)}</p>`; return; }
+  draftSeating = seating(r.players, Number($<HTMLSelectElement>('s-games').value) || SEATS);
+  $('s-msg').innerHTML = '<p class="label">Не подобається — натисни «Розсадити» ще раз.</p>';
+  $('s-preview').innerHTML = `<div class="s-wrap">${seatingTable(draftSeating)}</div>`;
+  $<HTMLButtonElement>('s-save').disabled = false;
+});
+$('s-games').addEventListener('change', () => { if (draftSeating) $('s-shuffle').click(); });
+$('s-save').addEventListener('click', async () => {
+  const r = checkPlayers();
+  if ('error' in r || !draftSeating || !user) return;
+  const btn = $<HTMLButtonElement>('s-save');
+  btn.disabled = true;
+  try {
+    await saveSeries({ type: $<HTMLSelectElement>('s-type').value as SeriesType, date: $<HTMLInputElement>('s-date').value || today(),
+      players: r.players, rounds: draftSeating.map((seats) => ({ seats })) }, user);
+    draftSeating = null;
+    $('s-preview').innerHTML = '';
+    $('s-msg').innerHTML = '<p>Збережено. У «Новій грі» за цю дату обери гру марафону — гравці стануть на свої номери.</p>';
+    await refreshSeries();
+  } catch (e) {
+    btn.disabled = false;
+    $('s-msg').innerHTML = `<p class="msg-error">${esc(explainError(e))}</p>`;
+  }
+});
+$('series-list').addEventListener('click', async (e) => {
+  const t = e.target as HTMLElement;
+  const item = t.closest<HTMLElement>('[data-sid]');
+  if (!item) return;
+  if (t.hasAttribute('data-show')) { const w = item.querySelector<HTMLElement>('.s-wrap')!; w.hidden = !w.hidden; }
+  if (t.hasAttribute('data-del') && confirm('Видалити цю розсадку? Збережені ігри залишаться.')) {
+    try { await deleteSeries(item.dataset.sid!); await refreshSeries(); } catch (err) { $('s-msg').innerHTML = `<p class="msg-error">${esc(explainError(err))}</p>`; }
+  }
+});
+
+/** In the game form: the marathon / series games of the form's date. */
+function fillSeriesPicker() {
+  const here = series.filter((s) => s.date === form.date);
+  $('f-series-wrap').hidden = !here.length;
+  $('f-series').innerHTML = '<option value="">—</option>' + here.flatMap((s) => s.rounds.map((_, g) =>
+    `<option value="${esc(s.id)}:${g + 1}"${form.label === seriesGameLabel(s.type, g + 1) ? ' selected' : ''}>${esc(seriesGameLabel(s.type, g + 1))}</option>`)).join('');
+}
+
+/** Puts the chosen game's players on their seats and labels the game; roles and points stay as they are. */
+function applySeriesGame(v: string) {
+  const [id, n] = v.split(':');
+  const s = series.find((x) => x.id === id);
+  const seats = s?.rounds[Number(n) - 1]?.seats;
+  if (!s || !seats) return;
+  seats.forEach((p, i) => { if (form.seats[i]) form.seats[i].player = p; });
+  form.label = seriesGameLabel(s.type, Number(n));
+  $<HTMLInputElement>('f-label').value = form.label;
+  renderSeats();
+  changed();
+}

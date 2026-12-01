@@ -35,10 +35,33 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
   <section id="list-view" hidden>
     <div class="toolbar">
       <button class="btn primary" id="new-game" type="button">Нова гра</button>
+      <button class="btn" id="series-open" type="button">Марафон / серія</button>
       <label class="inline">Сезон <select id="l-season"></select></label>
       <button class="btn" id="sign-out" type="button">Вийти</button>
     </div>
     <div id="games" class="list" aria-live="polite"></div>
+  </section>
+
+  <section id="series-view" hidden>
+    <div class="toolbar"><button class="btn" id="series-back" type="button">← До ігор</button></div>
+    <div class="host-form">
+      <h2 class="display s-h">Нова розсадка</h2>
+      <div class="line head">
+        <label>Тип <select id="s-type"><option value="marathon">Марафон</option><option value="series">Серія</option></select></label>
+        <label>Дата <input id="s-date" type="date" /></label>
+        <label>Ігор <select id="s-games"></select></label>
+      </div>
+      <p class="label">Склад — рівно 10 гравців. Розсадка дає кожному новий номер у кожній грі (за 10 ігор — кожен номер по разу).</p>
+      <ol id="s-players" class="s-players"></ol>
+      <div class="line">
+        <button class="btn" id="s-shuffle" type="button">Розсадити</button>
+        <button class="btn primary" id="s-save" type="button" disabled>Зберегти</button>
+      </div>
+      <div id="s-msg" aria-live="polite"></div>
+      <div id="s-preview"></div>
+    </div>
+    <h2 class="display s-h">Збережені</h2>
+    <div id="series-list" class="list" aria-live="polite"></div>
   </section>
 
   <form id="game-form" class="host-form" hidden novalidate>
@@ -48,6 +71,8 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
       <label>Стіл <select id="f-table"><option value="1">1</option><option value="2">2</option></select></label>
       <label>Гра <select id="f-number"></select></label>
       <label class="grow">Ведучий <input id="f-host" list="names" autocomplete="off" placeholder="Оберіть ведучого" /></label>
+      <label id="f-series-wrap" hidden>Марафон / серія <select id="f-series"></select></label>
+      <label>Позначка <input id="f-label" maxlength="60" placeholder="напр. Мінікап" /></label>
       <span id="f-result" class="seg" role="radiogroup" aria-label="Перемога">
         <label><input type="radio" name="result" value="city" /><span>Місто</span></label>
         <label><input type="radio" name="result" value="mafia" /><span>Мафія</span></label>
@@ -111,6 +136,15 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
   .toolbar label.inline { display: inline-flex; align-items: center; gap: 6px; }
   .toolbar input { width: 6em; }
   .list { display: grid; gap: 8px; }
+  .s-h { font-size: 20px; margin: 8px 0 10px; }
+  .s-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 12px; margin: 0; padding-left: 1.6em; }
+  .s-players input { width: 100%; }
+  .s-table { border-collapse: collapse; font-size: 13px; }
+  .s-table th, .s-table td { border: 1px solid var(--border); padding: 4px 6px; white-space: nowrap; }
+  .s-table th { color: var(--muted); font-weight: 600; }
+  .s-wrap { overflow-x: auto; }
+  .s-item { display: grid; gap: 8px; }
+  .s-item .line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
   .game-row { text-align: left; color: var(--text); font: inherit; cursor: pointer; width: 100%; }
 
   .host-form { display: grid; gap: 14px; font-size: 14px; background: var(--panel); padding: 20px; --field-border: color-mix(in srgb, var(--text) 22%, transparent); }

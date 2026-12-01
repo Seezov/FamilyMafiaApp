@@ -11,6 +11,8 @@ export interface GameDoc {
   season: number; date: string; table: 1 | 2; gameNumber: number; host: string;
   seats: Seat[]; firstKilled: number; supportFive: number[]; protocol: ProtocolEntry[];
   result: Result; comments: { slot: number; text: string }[];
+  /** Event label shown on the games page, e.g. «Марафон · гра 3». */
+  label?: string;
   createdBy: string; createdAt: unknown; updatedBy: string; updatedAt: unknown;
 }
 
@@ -23,4 +25,5 @@ export interface FormState {
   season: number | null; date: string; table: 1 | 2; gameNumber: number | null; host: string;
   seats: FormSeat[]; firstKilled: number; supportFive: number[]; protocol: ProtocolEntry[];
   result: Result | null; comments: { slot: number; text: string }[];
+  label?: string;
 }

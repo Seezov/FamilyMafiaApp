@@ -121,6 +121,44 @@ describe('games', () => {
   });
 });
 
+describe('series (marathons)', () => {
+  const S1 = 'SeRiEs0123456789abcd';
+  const series = (who: User, extra: Record<string, unknown> = {}) => ({
+    type: 'marathon', date: '2026-12-05', players: ROLES.map((_, i) => `P${i + 1}`),
+    rounds: [{ seats: ROLES.map((_, i) => `P${i + 1}`) }], createdBy: who.uid, createdAt: serverTimestamp(), ...extra,
+  });
+  it('a host creates and reads one', async () => {
+    await assertSucceeds(setDoc(doc(as(HOST), 'series', S1), series(HOST)));
+    await assertSucceeds(getDoc(doc(as(OTHER), 'series', S1)));
+  });
+  it('a non-host can neither create nor read', async () => {
+    await assertFails(setDoc(doc(as(STRANGER), 'series', S1), series(STRANGER)));
+    await assertFails(getDoc(doc(as(STRANGER), 'series', S1)));
+  });
+  it('rejects 9 players, a wrong type, 21 games or someone else as author', async () => {
+    await assertFails(setDoc(doc(as(HOST), 'series', S1), series(HOST, { players: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] })));
+    await assertFails(setDoc(doc(as(HOST), 'series', S1), series(HOST, { type: 'cup' })));
+    await assertFails(setDoc(doc(as(HOST), 'series', S1), series(HOST, { rounds: Array.from({ length: 21 }, () => ({ seats: [] })) })));
+    await assertFails(setDoc(doc(as(HOST), 'series', S1), series(OTHER)));
+  });
+  it('the author or an admin deletes it; another host cannot; nobody edits', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'series', S1), { ...series(HOST), createdAt: new Date() }); });
+    await assertFails(updateDoc(doc(as(HOST), 'series', S1), { date: '2026-12-06' }));
+    await assertFails(deleteDoc(doc(as(OTHER), 'series', S1)));
+    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'series', S1)));
+  });
+});
+
+describe('game label', () => {
+  it('a short label is fine; a long or non-string one is not', async () => {
+    await assertSucceeds(setDoc(doc(as(HOST), 'games', G1), game(HOST, { label: 'Марафон · гра 3' })));
+    await env.clearFirestore();
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'hosts', HOST.email), { name: 'Host', admin: false }); });
+    await assertFails(setDoc(doc(as(HOST), 'games', G1), game(HOST, { label: 'x'.repeat(61) })));
+    await assertFails(setDoc(doc(as(HOST), 'games', G1), game(HOST, { label: 5 })));
+  });
+});
+
 describe('hosts', () => {
   it('a user reads only their own host doc', async () => {
     await assertSucceeds(getDoc(doc(as(HOST), 'hosts', HOST.email)));

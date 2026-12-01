@@ -65,6 +65,11 @@ void main() {
       expect(g.fouls![5], 3);
       expect(g.protocolAdditionalPoints, hasLength(10));
     });
+    test('a marathon label reaches the games page; blank or missing is none', () {
+      expect(gameFromFirestore(32, {...doc(), 'label': ' Марафон · гра 3 '}).label, 'Марафон · гра 3');
+      expect(gameFromFirestore(32, {...doc(), 'label': '  '}).label, isNull);
+      expect(gameFromFirestore(32, doc()).label, isNull);
+    });
     test('a «Гість» seat is an empty seat (no rating row, not a name)', () {
       final d = doc();
       (d['seats'] as List)[2] = seat('Гість', 'Мирний');
