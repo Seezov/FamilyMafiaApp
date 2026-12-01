@@ -110,6 +110,9 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   square gives each player a new seat every game (`site/src/lib/hosting/seating.ts`), saved in Firestore `series`. In the
   game form the host picks «Марафон · гра N»: seats are filled and the game gets that `label` (shown on the games page;
   `firestore_games.dart` reads it). The games are ordinary season games.
+  «Заміна» (any host) puts the incoming player on the outgoing one's seats from game N on (`substitute`, `subs` list).
+  `/marathons/` ranks each event (games of one evening with that label) by the sum of «Разом», no nominations
+  (`site/src/lib/marathons.ts`); the season page gets a «Марафони» tab when the season has one.
 - **Telegram alerts:** `notify.yml` (cron twice an hour; GitHub skips many scheduled runs on this repo) runs `site/scripts/notify-telegram.ts`:
   pending `claims` and `appeals` go to the admins' chat once each. Secrets `FIREBASE_SA` (read-only
   service account), `TG_TOKEN`, `TG_CHAT`; sent keys live in the Actions cache.

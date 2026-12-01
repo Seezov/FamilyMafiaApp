@@ -141,9 +141,14 @@ describe('series (marathons)', () => {
     await assertFails(setDoc(doc(as(HOST), 'series', S1), series(HOST, { rounds: Array.from({ length: 21 }, () => ({ seats: [] })) })));
     await assertFails(setDoc(doc(as(HOST), 'series', S1), series(OTHER)));
   });
-  it('the author or an admin deletes it; another host cannot; nobody edits', async () => {
+  it('the author or an admin deletes it; another host cannot; only substitutions change it', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'series', S1), { ...series(HOST), createdAt: new Date() }); });
     await assertFails(updateDoc(doc(as(HOST), 'series', S1), { date: '2026-12-06' }));
+    const sub = { players: ROLES.map((_, i) => (i ? `P${i + 1}` : 'New')), rounds: [{ seats: ROLES.map((_, i) => (i ? `P${i + 1}` : 'New')) }],
+      subs: [{ out: 'P1', in: 'New', from: 1 }] };
+    await assertSucceeds(updateDoc(doc(as(OTHER), 'series', S1), sub));
+    await assertFails(updateDoc(doc(as(STRANGER), 'series', S1), sub));
+    await assertFails(updateDoc(doc(as(OTHER), 'series', S1), { ...sub, rounds: [] }));
     await assertFails(deleteDoc(doc(as(OTHER), 'series', S1)));
     await assertSucceeds(deleteDoc(doc(as(ADMIN), 'series', S1)));
   });

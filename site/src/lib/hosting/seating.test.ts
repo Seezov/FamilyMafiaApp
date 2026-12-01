@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seating, seriesGameLabel } from './seating';
+import { seating, seriesGameLabel, substitute } from './seating';
 
 const P = Array.from({ length: 10 }, (_, i) => `P${i + 1}`);
 // Deterministic rand so a failure reproduces.
@@ -20,4 +20,21 @@ describe('seating', () => {
   });
   it('needs exactly 10 players', () => expect(() => seating(P.slice(0, 9), 5)).toThrow());
   it('labels a game', () => expect(seriesGameLabel('marathon', 3)).toBe('Марафон · гра 3'));
+});
+
+describe('substitute', () => {
+  const r = seating(P, 4, seeded(5));
+  it('the new player takes the seats of the one who left, from that game on', () => {
+    const s = substitute(r, P, 'P3', 'Z', 3);
+    expect(s.rounds[0]).toEqual(r[0]);
+    expect(s.rounds[1]).toEqual(r[1]);
+    expect(s.rounds[2].indexOf('Z')).toBe(r[2].indexOf('P3'));
+    expect(s.rounds[3].includes('P3')).toBe(false);
+    expect(s.players).toContain('Z');
+  });
+  it('refuses someone already playing, an empty name or a wrong game', () => {
+    expect(() => substitute(r, P, 'P3', 'p4', 1)).toThrow('уже грає');
+    expect(() => substitute(r, P, 'P3', ' ', 1)).toThrow();
+    expect(() => substitute(r, P, 'P3', 'Z', 5)).toThrow();
+  });
 });

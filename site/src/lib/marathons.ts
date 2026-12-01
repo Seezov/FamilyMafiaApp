@@ -1,0 +1,42 @@
+// Marathon / series standings for /marathons/: the games of one evening labelled «Марафон · гра N» (or «Серія · гра N»,
+// set on /host/ from the seating) summed per player. No nominations: the sum of each seat's «Разом» (win point, Доп,
+// ОП, protocol, minus penalties), ties broken by wins, then by fewer games.
+import type { GamesData } from './types';
+
+export interface Standing { key: string; name: string; slug?: string; games: number; wins: number; total: number }
+export interface Marathon { season: number; date: string; kind: string; games: number; standings: Standing[] }
+
+const LABEL = /^(Марафон|Серія) · гра \d+$/;
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+export function marathons(seasons: GamesData[]): Marathon[] {
+  const out: Marathon[] = [];
+  for (const data of seasons) {
+    const names = new Map(data.players.map((p) => [p.key, p.name]));
+    for (const day of data.days) {
+      if (!day.date) continue;
+      const byKind = new Map<string, typeof day.games>();
+      for (const g of day.games) {
+        const m = g.label?.trim().match(LABEL);
+        if (m) byKind.set(m[1], [...(byKind.get(m[1]) ?? []), g]);
+      }
+      for (const [kind, games] of byKind) {
+        const rows = new Map<string, Standing>();
+        for (const g of games) {
+          for (const s of g.seats) {
+            if (!s.key || !s.slug) continue; // guests
+            const r = rows.get(s.key) ?? { key: s.key, name: names.get(s.key) ?? s.player ?? s.key, slug: s.slug, games: 0, wins: 0, total: 0 };
+            r.games++;
+            if (s.won) r.wins++;
+            r.total = r2(r.total + (s.total ?? 0));
+            rows.set(s.key, r);
+          }
+        }
+        const standings = [...rows.values()].sort((a, b) => b.total - a.total || b.wins - a.wins || a.games - b.games
+          || a.name.localeCompare(b.name, 'uk'));
+        out.push({ season: data.season, date: day.date, kind, games: games.length, standings });
+      }
+    }
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}

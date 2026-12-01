@@ -1,8 +1,8 @@
 // The /host/ page: sign-in, a host's games, and the protocol form.
 import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, wrapDraft } from '../lib/hosting/form';
 import { supportFivePoints } from '../lib/hosting/points';
-import { deleteSeries, explainError, explainSaveError, listSeasonGames, listSeries, millis, onUser, saveGame, saveSeries, signIn, signOutUser, type HostUser, type Series } from '../lib/hosting/store';
-import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, seating, seriesGameLabel, type SeriesType } from '../lib/hosting/seating';
+import { deleteSeries, updateSeries, explainError, explainSaveError, listSeasonGames, listSeries, millis, onUser, saveGame, saveSeries, signIn, signOutUser, type HostUser, type Series } from '../lib/hosting/store';
+import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, seating, seriesGameLabel, substitute, type SeriesType } from '../lib/hosting/seating';
 import { type FormState, type GameDoc, type Role } from '../lib/hosting/types';
 import { GUEST, isGuest, validate } from '../lib/hosting/validate';
 import { loadRoster } from '../lib/roster/store';
@@ -381,7 +381,15 @@ async function refreshSeries() {
     <div class="box s-item" data-sid="${esc(s.id)}">
       <div class="line"><b>${esc(SERIES_LABEL[s.type] ?? s.type)}</b> · ${esc(s.date)} · ${esc(s.rounds.length)} ігор
         <button class="btn sm" type="button" data-show>Розсадка</button>
+        <button class="btn sm" type="button" data-subopen>Заміна</button>
         ${s.createdBy === user?.uid || user?.admin ? '<button class="btn sm" type="button" data-del>Видалити</button>' : ''}</div>
+      ${s.subs?.length ? `<p class="label">Заміни: ${s.subs.map((x) => `з гри ${esc(x.from)} ${esc(x.out)} → ${esc(x.in)}`).join(' · ')}</p>` : ''}
+      <div class="line s-sub" hidden>
+        <label>Виходить <select data-k="out">${s.players.map((p) => `<option>${esc(p)}</option>`).join('')}</select></label>
+        <label>Заходить <input data-k="in" list="names" autocomplete="off" /></label>
+        <label>З гри <select data-k="from">${options(range(s.rounds.length), 1)}</select></label>
+        <button class="btn sm primary" type="button" data-sub>Замінити</button>
+      </div>
       <div class="s-wrap" hidden>${seatingTable(s.rounds.map((r) => r.seats))}</div>
     </div>`).join('') : '<p class="label">Ще немає.</p>';
   fillSeriesPicker();
@@ -445,6 +453,23 @@ $('series-list').addEventListener('click', async (e) => {
   const item = t.closest<HTMLElement>('[data-sid]');
   if (!item) return;
   if (t.hasAttribute('data-show')) { const w = item.querySelector<HTMLElement>('.s-wrap')!; w.hidden = !w.hidden; }
+  if (t.hasAttribute('data-subopen')) { const w = item.querySelector<HTMLElement>('.s-sub')!; w.hidden = !w.hidden; }
+  if (t.hasAttribute('data-sub')) {
+    const s = series.find((x) => x.id === item.dataset.sid);
+    if (!s) return;
+    const v = (k: string) => item.querySelector<HTMLInputElement>(`[data-k=${k}]`)!.value;
+    const outgoing = v('out'), incoming = canonicalName(v('in'), aliases), from = Number(v('from'));
+    try {
+      if (isGuest(incoming)) throw new Error('Заходить гравець з ніком, не «Гість»');
+      const next = substitute(s.rounds.map((r) => r.seats), s.players, outgoing, incoming, from);
+      await updateSeries(s.id, { players: next.players, rounds: next.rounds.map((seats) => ({ seats })),
+        subs: [...(s.subs ?? []), { out: outgoing, in: incoming, from }] });
+      await refreshSeries();
+      $('s-msg').innerHTML = `<p>Заміна: з гри ${from} ${esc(outgoing)} → ${esc(incoming)}.</p>`;
+    } catch (err) {
+      $('s-msg').innerHTML = `<p class="msg-error">${esc(err instanceof Error && !('code' in err) ? err.message : explainError(err))}</p>`;
+    }
+  }
   if (t.hasAttribute('data-del') && confirm('Видалити цю розсадку? Збережені ігри залишаться.')) {
     try { await deleteSeries(item.dataset.sid!); await refreshSeries(); } catch (err) { $('s-msg').innerHTML = `<p class="msg-error">${esc(explainError(err))}</p>`; }
   }

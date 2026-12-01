@@ -95,7 +95,12 @@ service cloud.firestore {
         && request.resource.data.rounds is list && request.resource.data.rounds.size() >= 1 && request.resource.data.rounds.size() <= 20
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update: if false;
+      // Substitutions: any host swaps a player in the remaining games (the event's own fields stay).
+      allow update: if isHost()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'rounds', 'subs'])
+        && request.resource.data.players is list && request.resource.data.players.size() == 10
+        && request.resource.data.rounds is list && request.resource.data.rounds.size() == resource.data.rounds.size()
+        && request.resource.data.subs is list && request.resource.data.subs.size() <= 30;
       allow delete: if isHost() && (resource.data.createdBy == request.auth.uid || isAdmin());
     }
 

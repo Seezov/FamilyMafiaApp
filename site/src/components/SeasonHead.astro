@@ -1,7 +1,8 @@
 ---
 import { loadGames, loadIndex, loadSeason } from '../lib/data';
-import { attendanceHref, gamesHref, seasonHref } from '../lib/url';
+import { attendanceHref, gamesHref, href, seasonHref } from '../lib/url';
 import { monthSpan } from '../lib/format';
+import { marathons } from '../lib/marathons';
 
 interface Props { id: number; tab: 'main' | 'small' | 'games' | 'attendance' }
 const { id, tab } = Astro.props;
@@ -16,12 +17,18 @@ const quickIds = new Set(quick.map((x) => x.id));
 const short = (x: { id: number; title: string }) => (/^\D*\d+$/.test(x.title) ? `S${x.id}` : x.title);
 // Month span from the dated games, e.g. «вересень — листопад 2026».
 let span = '';
-try { span = monthSpan(loadGames(id).days.map((d) => d.date)); } catch { /* a season without a games file */ }
+let hasMarathons = false;
+try {
+  const g = loadGames(id);
+  span = monthSpan(g.days.map((d) => d.date));
+  hasMarathons = marathons([g]).length > 0;
+} catch { /* a season without a games file */ }
 const tabs = [
   { key: 'main', label: 'Вища ліга', url: seasonHref(id) },
   { key: 'small', label: 'Мала ліга', url: seasonHref(id, true) },
   { key: 'games', label: 'Ігри', url: gamesHref(id), count: season.summary?.games },
   { key: 'attendance', label: 'Відвідуваність', url: attendanceHref(id) },
+  ...(hasMarathons ? [{ key: 'marathons', label: 'Марафони', url: href('marathons/') }] : []),
 ];
 ---
 <div class="band">

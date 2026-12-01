@@ -1,0 +1,54 @@
+---
+// Marathons and series: standings per event, no nominations (lib/marathons.ts).
+import Base from '../layouts/Base.astro';
+import Panel from '../components/Panel.astro';
+import { loadGames, loadIndex } from '../lib/data';
+import { marathons, type Marathon } from '../lib/marathons';
+import { nameFor } from '../lib/profiles/site';
+import { gamesHref, playerHref } from '../lib/url';
+import type { GamesData } from '../lib/types';
+
+const seasons: GamesData[] = loadIndex().seasons.flatMap((s) => { try { return [loadGames(s.id)]; } catch { return []; } });
+const events = marathons(seasons);
+const eventId = (m: Marathon) => `${m.kind === 'Серія' ? 'series' : 'marathon'}-${m.date}`;
+const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
+---
+<Base title="Марафони і серії" description="Рейтинг кожного марафону та серії клубу." active="season">
+  <div class="pagehead"><div><div class="eyebrow">Клуб</div><h1 class="display">Марафони і серії</h1></div></div>
+  {events.length === 0 && <Panel><p class="label">Ще не було жодного марафону чи серії.</p></Panel>}
+  {events.map((m) => (
+    <Panel title={`${m.kind} · ${fmt(m.date)}`} note={`${m.games} ігор · сезон ${m.season}`} class="ev">
+      <a slot="actions" href={gamesHref(m.season)}>Ігри сезону</a>
+      <div class="scroll" id={eventId(m)}>
+        <table class="t">
+          <thead><tr><th class="n">#</th><th>Гравець</th><th class="n">Ігри</th><th class="n">Перемоги</th><th class="n">Бали</th></tr></thead>
+          <tbody>
+            {m.standings.map((r, i) => (
+              <tr class:list={[{ top: i < 3 }]}>
+                <td class="n">{i + 1}</td>
+                <td>{r.slug ? <a href={playerHref(r.slug)}>{nameFor(r.slug, r.name)}</a> : r.name}</td>
+                <td class="n">{r.games}</td>
+                <td class="n">{r.wins}</td>
+                <td class="n strong">{pts(r.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  ))}
+  <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Номінацій немає.</p>
+</Base>
+
+<style>
+  :global(.ev) + :global(.ev) { margin-top: 16px; }
+  .scroll { overflow-x: auto; }
+  .t { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .t th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .t td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .t .n { text-align: right; font-variant-numeric: tabular-nums; width: 4em; }
+  .t .strong { font-weight: 700; }
+  .top td:first-child { color: var(--city); font-weight: 700; }
+  .foot { margin-top: 16px; }
+</style>

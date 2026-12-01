@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { marathons } from './marathons';
+import type { GameEntry, GamesData } from './types';
+
+const game = (label: string | undefined, seats: [string, number, boolean?][]): GameEntry => ({
+  id: label ?? 'x', n: 1, result: 'city', label,
+  seats: seats.map(([k, total, won], i) => ({ n: i + 1, role: 'civilian', key: k, slug: k === 'Гість' ? undefined : k, player: k, total, won })),
+});
+
+const data: GamesData = {
+  season: 32, autoLabel: 'ОП', players: [], hosts: [],
+  days: [
+    { date: '2026-12-05', games: [
+      game('Марафон · гра 1', [['a', 1.3, true], ['b', 0.2], ['Гість', 1, true]]),
+      game('Марафон · гра 2', [['a', 0], ['b', 1.4, true], ['c', 1, true]]),
+      game(undefined, [['a', 5, true]]), // an ordinary game the same evening
+      game('Серія · гра 1', [['d', 1, true]]),
+    ] },
+    { date: '2026-12-03', games: [game('Мінікап', [['a', 1, true]])] },
+  ],
+};
+
+describe('marathons', () => {
+  const [m, s] = marathons([data]);
+  it('groups the labelled games of an evening by kind, ignoring other games', () => {
+    expect([m.kind, m.games, s.kind, s.games]).toEqual(['Марафон', 2, 'Серія', 1]);
+    expect(marathons([data])).toHaveLength(2);
+  });
+  it('sums «Разом», ties go to more wins; guests are left out', () => {
+    expect(m.standings.map((r) => [r.key, r.total, r.wins, r.games])).toEqual([['b', 1.6, 1, 2], ['a', 1.3, 1, 2], ['c', 1, 1, 1]]);
+  });
+});

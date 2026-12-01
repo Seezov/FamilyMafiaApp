@@ -31,3 +31,16 @@ export function seating(players: string[], games: number, rand: () => number = M
 
 /** «Марафон · гра 3»: the label the game gets on /host/ and on the games page. */
 export const seriesGameLabel = (type: SeriesType, game: number) => `${SERIES_LABEL[type]} · гра ${game}`;
+
+export interface Sub { out: string; in: string; from: number }
+
+/** A substitution: [incoming] takes [outgoing]'s seats from game [from] (1-based) on, so seats stay unique. */
+export function substitute(rounds: string[][], players: string[], outgoing: string, incoming: string, from: number) {
+  if (!incoming.trim() || incoming === outgoing) throw new Error('Вкажіть, хто заходить');
+  if (players.some((p) => p.toLowerCase() === incoming.toLowerCase())) throw new Error(`«${incoming}» уже грає в цьому марафоні`);
+  if (from < 1 || from > rounds.length) throw new Error('Невірний номер гри');
+  return {
+    rounds: rounds.map((r, g) => (g + 1 >= from ? r.map((p) => (p === outgoing ? incoming : p)) : r)),
+    players: players.map((p) => (p === outgoing ? incoming : p)),
+  };
+}

@@ -4,12 +4,12 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { rememberAccount, rememberAdmin } from '../admin-flag';
 import { rememberBadge } from '../account/store';
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where, type Timestamp,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, updateDoc, where, type Timestamp,
 } from 'firebase/firestore';
 import { auth, db, popupClosed, signIn, signOutUser } from '../firebase';
 import type { DocBody } from './form';
 import type { GameDoc } from './types';
-import type { SeriesType } from './seating';
+import type { SeriesType, Sub } from './seating';
 
 export { signIn, signOutUser };
 
@@ -67,7 +67,7 @@ export function explainSaveError(e: unknown, user: HostUser, editing: { createdB
 }
 
 // ── Marathons / series (Firestore `series`): 10 players and their seats per game ──
-export interface Series { id: string; type: SeriesType; date: string; players: string[]; rounds: { seats: string[] }[]; createdBy: string }
+export interface Series { id: string; type: SeriesType; date: string; players: string[]; rounds: { seats: string[] }[]; subs?: Sub[]; createdBy: string }
 
 /** Newest first. Hosts read them; firestore.rules checks the shape. */
 export async function listSeries(): Promise<Series[]> {
@@ -82,6 +82,9 @@ export async function saveSeries(s: Omit<Series, 'id' | 'createdBy'>, user: Host
 }
 
 export const deleteSeries = (id: string) => deleteDoc(doc(db, 'series', id));
+
+export const updateSeries = (id: string, s: Pick<Series, 'players' | 'rounds' | 'subs'>) =>
+  updateDoc(doc(db, 'series', id), { players: s.players, rounds: s.rounds, subs: s.subs ?? [] });
 
 export function explainError(e: unknown): string {
   if (e instanceof StaleGameError) return 'Гру змінили з іншого пристрою — перезавантаж сторінку.';
