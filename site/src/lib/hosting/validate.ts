@@ -73,5 +73,13 @@ export function validate(f: FormState, aliases: Map<string, string> = new Map())
     fail(`Доп можуть отримати не більше ${MAX_ADDITIONAL_PLAYERS} гравців (зараз ${withAdd.length})`, ...withAdd.map((x) => `seat-${x.i + 1}-additional`));
   }
 
+  // The host explains every Доп and штраф in a comment about that seat (ОП and protocol points are automatic).
+  const unexplained = f.seats.map((s, i) => ({ i, add: parseNumber(s.additional), pen: parseNumber(s.penalty) }))
+    .filter((x) => (x.add !== 0 || x.pen !== 0) && !f.comments.some((c) => c.slot === x.i + 1 && c.text.trim()));
+  if (unexplained.length) {
+    fail(`Додайте коментар до гравця з Доп чи штрафом: №${unexplained.map((x) => x.i + 1).join(', №')}`, 'comments',
+      ...unexplained.flatMap((x) => [...(x.add ? [`seat-${x.i + 1}-additional`] : []), ...(x.pen ? [`seat-${x.i + 1}-penalty`] : [])]));
+  }
+
   return { errors, warnings, fields, emptySeats };
 }

@@ -10,6 +10,8 @@ const valid = (): FormState => {
   f.seats.forEach((s, i) => { s.player = `P${i + 1}`; s.role = ROLES[i]; });
   return f;
 };
+/** A comment about every seat, so Доп and штраф are explained. */
+const noted = (f: FormState) => { f.comments = f.seats.map((_, i) => ({ slot: i + 1, text: 'за що' })); return f; };
 
 describe('validate', () => {
   it('a full game has no errors', () => expect(validate(valid()).errors).toEqual([]));
@@ -21,7 +23,7 @@ describe('validate', () => {
   });
   it('доп is limited to 0.2–1.0 by 0.1 and 1.3', () => {
     for (const ok of ['', '0', '0.2', '0,7', '1', '1.3']) {
-      const f = valid(); f.seats[4].additional = ok;
+      const f = noted(valid()); f.seats[4].additional = ok;
       expect(validate(f).errors).toEqual([]);
     }
     for (const bad of ['0.1', '0.25', '1.1', '1.2', '1.5', '-0.3', 'x']) {
@@ -79,6 +81,19 @@ describe('validate', () => {
     const f = valid(); f.protocol = [{ slot: 11, version: null, color: null }];
     expect(validate(f).errors).toContain('Протокол: невірний номер вбитого');
   });
+  it('Доп or штраф needs a comment about that seat', () => {
+    const f = valid(); f.seats[2].additional = '0.5'; f.seats[6].penalty = '0.3';
+    f.comments = [{ slot: 0, text: 'гра про все' }, { slot: 3, text: '  ' }];
+    const r = validate(f);
+    expect(r.errors).toContain('Додайте коментар до гравця з Доп чи штрафом: №3, №7');
+    expect([...r.fields]).toEqual(expect.arrayContaining(['comments', 'seat-3-additional', 'seat-7-penalty']));
+    f.comments = [{ slot: 3, text: 'вдалий хід' }, { slot: 7, text: 'репліка після фолу' }];
+    expect(validate(f).errors).toEqual([]);
+  });
+  it('ОП and protocol points need no comment', () => {
+    const f = valid(); f.firstKilled = 6; f.supportFive = [5, 7, 9]; f.seats[1].protocolAdditional = '0.3';
+    expect(validate(f).errors).toEqual([]);
+  });
   it('Доп over 3.6 in total blocks saving and marks the Доп cells', () => {
     const f = valid(); f.seats.slice(0, 7).forEach((s) => { s.additional = '0.6'; }); // 4.2
     const r = validate(f);
@@ -86,14 +101,14 @@ describe('validate', () => {
     expect(r.fields.has('seat-1-additional')).toBe(true);
   });
   it('exactly 3.6 is fine; ОП does not count towards it', () => {
-    const f = valid(); f.firstKilled = 6; f.supportFive = [5, 7, 9];
+    const f = noted(valid()); f.firstKilled = 6; f.supportFive = [5, 7, 9];
     ['1', '1', '1', '0.6'].forEach((v, i) => { f.seats[i].additional = v; });
     expect(validate(f).errors).toEqual([]);
   });
   it('Доп for more than 7 players blocks saving', () => {
     const f = valid(); f.seats.slice(0, 8).forEach((s) => { s.additional = '0.2'; });
     expect(validate(f).errors).toContain('Доп можуть отримати не більше 7 гравців (зараз 8)');
-    const g = valid(); g.seats.slice(0, 7).forEach((s) => { s.additional = '0.2'; });
+    const g = noted(valid()); g.seats.slice(0, 7).forEach((s) => { s.additional = '0.2'; });
     expect(validate(g).errors).toEqual([]);
   });
   it('duplicates differing only by inner spaces are caught', () => {
