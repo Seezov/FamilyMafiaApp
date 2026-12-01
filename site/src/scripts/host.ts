@@ -404,7 +404,7 @@ function openSeries() {
   $('s-games').innerHTML = options(range(MAX_SERIES_GAMES), Number($<HTMLSelectElement>('s-games').value) || SEATS);
   if (!$('s-players').children.length) {
     $('s-players').innerHTML = Array.from({ length: SEATS }, (_, i) =>
-      `<li><input list="names" autocomplete="off" aria-label="Гравець ${i + 1}" /></li>`).join('');
+      `<li><span class="n">${i + 1}</span><input list="names" autocomplete="off" aria-label="Гравець ${i + 1}" /></li>`).join('');
   }
   show('series-view');
   void refreshSeries();
