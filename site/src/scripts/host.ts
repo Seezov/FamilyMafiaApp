@@ -142,7 +142,7 @@ function renderProtocol() {
 function renderComments() {
   $('comments').innerHTML = form.comments.map((c, j) => `
     <div class="row" data-j="${j}">
-      ${slotSel('slot', c.slot, 'Номер гравця', 'гра')}
+      ${slotSel('slot', c.slot, 'Номер гравця', '№')}
       <input data-k="text" value="${esc(c.text)}" aria-label="Коментар" />
       <button class="x" type="button" data-remove aria-label="Прибрати">✕</button>
     </div>`).join('');
