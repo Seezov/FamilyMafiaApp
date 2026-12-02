@@ -9,8 +9,8 @@ const when = (ms?: number) => (ms ? new Date(ms).toLocaleDateString('uk-UA') : '
 export const gameTitle = (a: { date: string; table: number; gameNumber: number }) => `${day(a.date)} · Стіл ${a.table} · Гра ${a.gameNumber}`;
 
 export function statusLabel(a: Appeal): string {
-  if (a.status === 'accepted') return `прийнято +${a.granted}`;
-  if (a.status === 'partial') return `частково +${a.granted} з ${a.requested}`;
+  if (a.status === 'accepted') return `прийнято ${a.granted}`;
+  if (a.status === 'partial') return `частково ${a.granted} з ${a.requested}`;
   if (a.status === 'rejected') return 'відхилено';
   return 'на розгляді';
 }
@@ -32,20 +32,20 @@ export function myGameRow(r: { gameId: string; title: string; host: string; seat
   const action = open ? '' : !a ? '<button class="btn sm" data-act="open" type="button">Подати апеляцію</button>'
     : a.status === 'pending' ? '<button class="btn sm" data-act="open" type="button">Змінити</button>' : '';
   const decided = a && a.status !== 'pending'
-    ? `<p class="ap-note">Ти просив +${a.requested}: ${esc(a.text)}${a.adminComment ? `<br>Адмін: ${esc(a.adminComment)}` : ''}</p>` : '';
+    ? `<p class="ap-note">Ти просив доп ${a.requested}: ${esc(a.text)}${a.adminComment ? `<br>Адмін: ${esc(a.adminComment)}` : ''}</p>` : '';
   return `<div class="box item" data-game="${esc(r.gameId)}">${head}${state}${action}${decided}${open ? form(a) : ''}</div>`;
 }
 
 export function pendingCard(a: Appeal, currentAdditional: number | null, gamesHref: string): string {
-  const now = currentAdditional === null ? 'гру не знайдено' : `зараз дод ${currentAdditional}`;
+  const now = currentAdditional === null ? 'гру не знайдено' : `зараз ${currentAdditional}`;
   return `<div class="box ap-card" data-id="${esc(a.id)}">
     <p><b>${esc(a.player)}</b> · місце ${a.seat} · <a href="${esc(gamesHref)}">${esc(gameTitle(a))}</a> · ведучий ${esc(a.host)}
       <span class="label">подано ${when(a.createdAt)}</span></p>
-    <p>Просить <b>+${a.requested}</b> (${now})</p>
+    <p>Просить доп <b>${a.requested}</b> (${now})</p>
     <p class="ap-text">${esc(a.text)}</p>
     <input class="ap-comment" maxlength="${MAX_TEXT}" placeholder="Коментар (необовʼязково)" />
     <div class="actions">
-      <button class="btn sm primary" data-act="ap-accept" data-id="${esc(a.id)}" type="button">Прийняти +${a.requested}</button>
+      <button class="btn sm primary" data-act="ap-accept" data-id="${esc(a.id)}" type="button">Прийняти ${a.requested}</button>
       <input class="ap-granted" inputmode="decimal" placeholder="скільки" aria-label="Скільки нарахувати" />
       <button class="btn sm" data-act="ap-partial" data-id="${esc(a.id)}" type="button">Частково</button>
       <button class="btn sm" data-act="ap-reject" data-id="${esc(a.id)}" type="button">Відхилити</button>
@@ -55,10 +55,10 @@ export function pendingCard(a: Appeal, currentAdditional: number | null, gamesHr
 
 export const historyRow = (a: Appeal) => `<tr>
   <td>${when(a.createdAt)}</td><td>${esc(a.player)}</td><td>S${a.season} · ${esc(gameTitle(a))}</td><td>${esc(a.host)}</td>
-  <td class="num">+${a.requested}</td><td class="st-${a.status}">${esc(statusLabel(a))}</td>
+  <td class="num">${a.requested}</td><td class="st-${a.status}">${esc(statusLabel(a))}</td>
   <td>${esc(a.decidedBy ?? '')}</td><td>${when(a.decidedAt)}</td><td>${esc(a.adminComment ?? '')}</td>
   <td class="ap-text">${esc(a.text)}</td></tr>`;
 
 export const totalsRows = (t: HostTotal[]) => t.map((h) => `<tr><td>${esc(h.host)}</td><td class="num">${h.total}</td>
   <td class="num">${h.pending}</td><td class="num">${h.accepted}</td><td class="num">${h.partial}</td>
-  <td class="num">${h.rejected}</td><td class="num">+${h.points}</td></tr>`).join('');
+  <td class="num">${h.rejected}</td><td class="num">${h.points}</td></tr>`).join('');

@@ -198,7 +198,7 @@ $('appeal-games').addEventListener('click', async (e) => {
     if (act === 'save') {
       const text = $<HTMLTextAreaElement>('ap-text').value;
       const req = $<HTMLInputElement>('ap-req').value;
-      const err = draftError(text, req);
+      const err = draftError(text, req, row.game.seats[row.seat - 1]?.additional || 0);
       if (err) { b.disabled = false; return appealsMsg(err, 'error'); }
       if (existing) await editAppeal(existing.id, text, parseAmount(req));
       else await fileAppeal(user, mine.player, row.game, row.seat, text, parseAmount(req));

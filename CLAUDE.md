@@ -176,8 +176,9 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
 - **Appeals:** approved players appeal for an additional point on `/account/` — only their own seat in a
   rated game of the current club season (Firestore games, 32+). Firestore `appeals/{gameId}_{uid}`
   (owner + admins read). Admins decide on `/account/admin/` (accept / partial / reject); accept and
-  partial add the points to the seat's `additional` and a «Апеляція: +X» comment in the same
-  transaction, then bump `meta/state`. «Історія» filters by player, host, status, season (URL query)
+  partial **replace** the seat's `additional` with the granted value (the player asks for the доп they expect, which
+  must be higher than the current one) and add a «Апеляція: доп A → B» comment in the same transaction, then bump
+  `meta/state`. «Історія» filters by player, host, status, season (URL query)
   with per-host totals. Logic in `site/src/lib/appeals/`; rules in `firestore.rules`.
 - **Club growth:** `/growth/` (admin menu) — newcomers per season and who stayed, from `data/games/*.json`.
   Rules in `site/src/lib/growth.ts`: stayed = 3+ game days with one 7+ days after the first (keeps series/tournament
