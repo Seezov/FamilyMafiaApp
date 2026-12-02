@@ -12,8 +12,8 @@ describe('labels', () => {
   it('game title', () => { expect(gameTitle(A())).toBe('03.12.2026 · Стіл 2 · Гра 4'); });
   it('status', () => {
     expect(statusLabel(A())).toBe('на розгляді');
-    expect(statusLabel(A({ status: 'accepted', granted: 0.5 }))).toBe('прийнято +0.5');
-    expect(statusLabel(A({ status: 'partial', granted: 0.2 }))).toBe('частково +0.2 з 0.5');
+    expect(statusLabel(A({ status: 'accepted', granted: 0.5 }))).toBe('прийнято 0.5');
+    expect(statusLabel(A({ status: 'partial', granted: 0.2 }))).toBe('частково 0.2 з 0.5');
     expect(statusLabel(A({ status: 'rejected' }))).toBe('відхилено');
   });
 });
@@ -52,7 +52,7 @@ describe('admin', () => {
     const html = pendingCard(A(), 0.3, '/season/32/games/');
     // ap-* so the claim cards' data-act="reject" is not routed to appeals
     for (const act of ['ap-accept', 'ap-partial', 'ap-reject']) expect(html).toContain(`data-act="${act}"`);
-    expect(html).toContain('зараз дод 0.3');
+    expect(html).toContain('Просить доп <b>0.5</b> (зараз 0.3)');
     expect(html).toContain('href="/season/32/games/"');
   });
   it('history row shows who decided', () => {

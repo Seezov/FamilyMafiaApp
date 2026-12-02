@@ -20,12 +20,14 @@ export const round2 = (n: number) => Math.round(n * 100) / 100;
 export const parseAmount = (s: string) => (s.trim() ? round2(Number(s.trim().replace(',', '.'))) : NaN);
 export const appealId = (gameId: string, uid: string) => `${gameId}_${uid}`;
 
-export function draftError(text: string, requested: string): string | null {
+/** `current` = the seat's доп now: the appeal asks for a new, higher доп, not an addition. */
+export function draftError(text: string, requested: string, current = 0): string | null {
   const t = text.trim();
   if (!t) return 'Опиши, за що має бути дод бал.';
   if (t.length > MAX_TEXT) return `Опис довший за ${MAX_TEXT} символів.`;
   const n = parseAmount(requested);
   if (!isAllowedAdditional(n)) return `Очікуваний бал — ${ADDITIONAL_HINT}.`;
+  if (n <= current) return `У тебе вже доп ${current} — очікуваний має бути більшим.`;
   return null;
 }
 
@@ -35,12 +37,13 @@ export function grantedFor(a: Appeal, d: Decision): number | null {
   return null;
 }
 
-export function decisionError(a: Appeal, d: Decision): string | null {
+export function decisionError(a: Appeal, d: Decision, current: number | null = null): string | null {
   if (d.adminComment.trim().length > MAX_TEXT) return `Коментар довший за ${MAX_TEXT} символів.`;
   if (d.status !== 'partial') return null;
   const g = grantedFor(a, d)!;
   if (!isAllowedAdditional(g)) return `Нарахований бал — ${ADDITIONAL_HINT}.`;
   if (g >= a.requested) return `Частково — це менше, ніж просили (${a.requested}).`;
+  if (current !== null && g <= current) return `Доп гравця вже ${current} — частково має бути більше.`;
   return null;
 }
 
@@ -50,20 +53,20 @@ export function appealChanged(shown: Appeal, stored: { text: string; requested: 
 }
 
 export class SeatGoneError extends Error {}
-/** The seat's доп after the grant would not be an allowed value (e.g. 0.6 + 0.6 = 1.2). */
-export class AdditionalSumError extends Error {
-  constructor(readonly total: number) { super(`additional ${total}`); }
+/** The seat's доп is already at least the granted value: granting would not raise it. */
+export class NotHigherError extends Error {
+  constructor(readonly current: number) { super(`additional ${current}`); }
 }
 
-/** The game after granting: the player's seat is found by name, since the host may have moved it. */
+/** The game after granting: the granted value replaces the seat's доп (found by name — the host may have moved the player). */
 export function applyGrant(g: Pick<GameDoc, 'seats' | 'comments'>, player: string, granted: number): Pick<GameDoc, 'seats' | 'comments'> {
   const i = g.seats.findIndex((s) => s.player === player);
   if (i < 0) throw new SeatGoneError(player);
-  const total = round2((g.seats[i].additional || 0) + granted);
-  if (!isAllowedAdditional(total)) throw new AdditionalSumError(total);
+  const old = round2(g.seats[i].additional || 0);
+  if (granted <= old) throw new NotHigherError(old);
   return {
-    seats: g.seats.map((s, j) => (j === i ? { ...s, additional: total } : s)),
-    comments: [...g.comments, { slot: i + 1, text: `Апеляція: +${granted}` }],
+    seats: g.seats.map((s, j) => (j === i ? { ...s, additional: granted } : s)),
+    comments: [...g.comments, { slot: i + 1, text: `Апеляція: доп ${old} → ${granted}` }],
   };
 }
 

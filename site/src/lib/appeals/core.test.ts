@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameDoc } from '../hosting/types';
 import {
-  AdditionalSumError, appealId, applyGrant, decisionError, draftError, filterFromQuery, filterHistory, filterToQuery, grantedFor,
+  appealId, applyGrant, decisionError, draftError, filterFromQuery, filterHistory, filterToQuery, grantedFor, NotHigherError,
   appealChanged, hostTotals, myGames, parseAmount, round2, SeatGoneError, type Appeal,
 } from './core';
 
@@ -25,6 +25,10 @@ describe('numbers', () => {
 
 describe('draftError', () => {
   it('ok', () => { expect(draftError(' Знайшов шерифа ', '0,5')).toBeNull(); });
+  it('asks for more than the current доп', () => {
+    expect(draftError('x', '0.6', 0.6)).toMatch(/вже доп 0.6/);
+    expect(draftError('x', '0.7', 0.6)).toBeNull();
+  });
   it('empty or too long text', () => {
     expect(draftError('  ', '0.5')).toMatch(/Опиши/);
     expect(draftError('x'.repeat(1001), '0.5')).toMatch(/1000/);
@@ -50,30 +54,35 @@ describe('decisions', () => {
     expect(decisionError(A(), { status: 'partial', granted: 0.15, adminComment: '' })).toMatch(/1\.3/);
     expect(decisionError(A(), { status: 'partial', granted: 0.2, adminComment: '' })).toBeNull();
   });
+  it('partial must raise the current доп', () => {
+    expect(decisionError(A(), { status: 'partial', granted: 0.3, adminComment: '' }, 0.3)).toMatch(/вже 0.3/);
+    expect(decisionError(A(), { status: 'partial', granted: 0.4, adminComment: '' }, 0.3)).toBeNull();
+  });
   it('comment length', () => {
     expect(decisionError(A(), { status: 'rejected', adminComment: 'x'.repeat(1001) })).toMatch(/1000/);
   });
 });
 
 describe('applyGrant', () => {
-  it('adds to the player’s seat and appends a comment', () => {
+  it('replaces the player’s доп with the granted value and appends a comment', () => {
     const g = game('g');
-    g.seats[2] = seat('Braun', 0.1);
-    const out = applyGrant(g, 'Braun', 0.2);
-    expect(out.seats[2].additional).toBe(0.3);
-    expect(out.comments).toEqual([{ slot: 3, text: 'Апеляція: +0.2' }]);
-    expect(g.seats[2].additional).toBe(0.1); // input untouched
+    g.seats[2] = seat('Braun', 0.6);
+    const out = applyGrant(g, 'Braun', 0.7);
+    expect(out.seats[2].additional).toBe(0.7);
+    expect(out.comments).toEqual([{ slot: 3, text: 'Апеляція: доп 0.6 → 0.7' }]);
+    expect(g.seats[2].additional).toBe(0.6); // input untouched
   });
   it('finds the player after the host moved them (by name, not stored seat)', () => {
     const g = game('g');
     g.seats[7] = seat('Braun');
     expect(applyGrant(g, 'Braun', 0.5).seats[7].additional).toBe(0.5);
   });
-  it('refuses a total that is not an allowed доп (0.6 + 0.6 = 1.2)', () => {
+  it('refuses a grant that does not raise the доп', () => {
     const g = game('g');
     g.seats[2] = seat('Braun', 0.6);
-    expect(() => applyGrant(g, 'Braun', 0.6)).toThrow(AdditionalSumError);
-    expect(applyGrant(g, 'Braun', 0.4).seats[2].additional).toBe(1);
+    expect(() => applyGrant(g, 'Braun', 0.6)).toThrow(NotHigherError);
+    expect(() => applyGrant(g, 'Braun', 0.4)).toThrow(NotHigherError);
+    expect(applyGrant(g, 'Braun', 1.3).seats[2].additional).toBe(1.3);
   });
   it('throws when the player is gone', () => {
     expect(() => applyGrant(game('g'), 'Braun', 0.5)).toThrow(SeatGoneError);

@@ -162,7 +162,8 @@ async function decide(b: HTMLButtonElement) {
     adminComment: card.querySelector<HTMLInputElement>('.ap-comment')!.value,
     ...(b.dataset.act === 'ap-partial' ? { granted: parseAmount(card.querySelector<HTMLInputElement>('.ap-granted')!.value) } : {}),
   };
-  const err = decisionError(a, d);
+  const g = games.get(a.gameId);
+  const err = decisionError(a, d, g ? g.seats.find((s) => s.player === a.player)?.additional ?? 0 : null);
   if (err) { out.className = 'ap-msg msg-error'; out.textContent = err; return; }
   card.querySelectorAll('button').forEach((x) => { x.disabled = true; });
   try { await decideAppeal(a, d, user); await loadAppeals(); }
