@@ -95,13 +95,15 @@ export function pickDraft(raw: string | null, serverMillis: number | null, eveni
 
 const ROLE_LIMIT: Record<Role, number> = { 'Мирний': 6, 'Мафія': 2, 'Дон': 1, 'Шериф': 1 };
 /** The role a tap on seat [i] switches to: the next one in ROLES order that still has room among the other seats
- * (2 mafia already seated → a civilian goes on to Дон); it stays when every other role is full. */
+ * (2 mafia already seated → a civilian goes on to Дон); Мирний is never skipped, so any role can always go back to
+ * it. When none has room (a civilian in a complete game being corrected) it
+ * still moves to the next role, so roles can be swapped; validation blocks saving until the counts add up again. */
 export function nextRole(roles: Role[], i: number): Role {
   const used = (r: Role) => roles.filter((x, j) => j !== i && x === r).length;
   const k = ROLES.indexOf(roles[i]);
-  for (let step = 1; step <= ROLES.length; step++) { // the last step is the seat's own role
+  for (let step = 1; step < ROLES.length; step++) {
     const r = ROLES[(k + step) % ROLES.length];
-    if (used(r) < ROLE_LIMIT[r]) return r;
+    if (r === 'Мирний' || used(r) < ROLE_LIMIT[r]) return r;
   }
   return ROLES[(k + 1) % ROLES.length];
 }

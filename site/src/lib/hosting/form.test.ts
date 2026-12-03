@@ -104,18 +104,21 @@ describe('nextRole', () => {
     expect(nextRole([M, M, M, M, M, M, M, M, M, M], 0)).toBe(F);
   });
   it('skips roles already full on the other seats', () => {
-    // two mafia seated: a civilian goes on to Дон; Дон too → Шериф; all three → back to Мирний
+    // two mafia seated: a civilian goes on to Дон; Дон too → Шериф
     expect(nextRole([M, F, F, M, M, M, M, M, M, M], 0)).toBe(D);
     expect(nextRole([M, F, F, D, M, M, M, M, M, M], 0)).toBe(S);
-    expect(nextRole([M, F, F, D, S, M, M, M, M, M], 0)).toBe(M);
   });
   it('a seat\'s own role does not count against it', () => {
     expect(nextRole([F, F, M, M, M, M, M, M, M, M], 0)).toBe(D);
   });
-  it('6 civilians on the other seats: a sheriff skips Мирний', () => {
-    expect(nextRole([S, M, M, M, M, M, M, F, D, S], 0)).toBe(F);
+  it('Мирний is never skipped, even with 6 civilians on the other seats', () => {
+    expect(nextRole([S, M, M, M, M, M, M, F, D, S], 0)).toBe(M);
+    expect(nextRole([F, M, M, M, M, M, M, F, D, S], 0)).toBe(M); // Дон and Шериф full → straight to Мирний
   });
-  it('stays when every other role is full', () => {
-    expect(nextRole([S, M, M, M, M, M, M, F, F, D], 0)).toBe(S);
+  it('a complete game still cycles, so roles can be swapped', () => {
+    expect(nextRole([S, M, M, M, M, M, M, F, F, D], 0)).toBe(M);
+    expect(nextRole([S, M, M, M, M, M, M, F, F, D], 1)).toBe(F);
+    expect(nextRole([S, M, M, M, M, M, M, F, F, D], 7)).toBe(M); // Дон, Шериф full → Мирний
+    expect(nextRole([S, M, M, M, M, M, M, F, F, D], 9)).toBe(M);
   });
 });
