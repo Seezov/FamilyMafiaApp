@@ -33,7 +33,7 @@ const tally = (games: { result: string }[]) => ({
     <span id="count" class="count display" aria-live="polite">{ukCount(total, GAMES)}</span>
   </div>
   <div class="days">
-    {data.days.map((d) => {
+    {[...data.days].reverse().map((d) => {
       const t = tally(d.games);
       return (
         <section class="day">
