@@ -10,6 +10,7 @@ const body = (d: EventDraft) => ({
   year: d.year, kind: d.kind, name: d.name.trim(), date: d.date,
   stars: d.kind === 'tournament' ? d.stars : null,
   participants: d.kind === 'tournament' ? d.participants : null,
+  ...(d.league?.trim() ? { league: d.league.trim() } : {}),
   results: d.results.map((r) => ({ player: r.player.trim(), place: r.place })),
 });
 
@@ -17,7 +18,7 @@ export async function loadEvents(year: number): Promise<{ id: string; data: Even
   const snap = await getDocs(query(events(), where('year', '==', year)));
   return snap.docs.map((s) => {
     const d = s.data();
-    return { id: s.id, data: { year: d.year, kind: d.kind, name: d.name, date: d.date ?? null, stars: d.stars ?? null, participants: d.participants ?? null, results: d.results ?? [] } };
+    return { id: s.id, data: { year: d.year, kind: d.kind, name: d.name, date: d.date ?? null, stars: d.stars ?? null, participants: d.participants ?? null, league: d.league ?? null, results: d.results ?? [] } };
   });
 }
 

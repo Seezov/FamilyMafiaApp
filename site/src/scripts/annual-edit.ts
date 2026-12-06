@@ -53,6 +53,8 @@ function renderForm() {
       <label>Тип <select name="kind">${(['tournament', 'series', 'marathon'] as EventKind[]).map((k) => `<option value="${k}" ${k === d.kind ? 'selected' : ''}>${LABEL[k]}</option>`).join('')}</select></label>
       <label>Назва <input name="name" value="${esc(d.name)}" required></label>
       <label>Дата <input name="date" type="date" value="${esc(d.date ?? '')}"></label>
+      <label title="Етапи, півфінал і фінал однієї серії: однакова назва ліги. Півфінал + фінал + найкращий етап рахуються як 1 результат.">Ліга <input name="league" list="leagues" value="${esc(d.league ?? '')}" placeholder="—"></label>
+      <datalist id="leagues">${[...new Set(events.map((e) => e.data.league).filter(Boolean))].map((l) => `<option value="${esc(l)}">`).join('')}</datalist>
       ${t ? `<label>Зірки <input name="stars" type="number" min="0" max="5" value="${esc(d.stars ?? '')}"></label>
              <label>Учасники <input name="participants" type="number" min="1" value="${esc(d.participants ?? '')}"></label>` : ''}
     </div>
@@ -80,6 +82,7 @@ function readForm() {
   d.kind = val('kind') as EventKind;
   d.name = val('name');
   d.date = val('date') || null;
+  d.league = val('league').trim() || null;
   d.stars = d.kind === 'tournament' && val('stars') !== '' ? int(val('stars')) : null;
   d.participants = d.kind === 'tournament' && val('participants') !== '' ? int(val('participants')) : null;
   d.results = [...f.querySelectorAll<HTMLElement>('.r')].map((row) => ({

@@ -111,11 +111,12 @@ export interface GamesData { season: number; autoLabel: string; players: { name:
   days: { date: string | null; games: GameEntry[] }[] }
 export interface AnnualStanding {
   rank: number; player: SiteCell; score: string; wins: number; top3: number; top10: number; events: number;
-  entries: { event: string; place: number; points: string; counted: boolean }[];
+  /** league: set on the entries summed into one league result. */
+  entries: { event: string; place: number; points: string; counted: boolean; league?: string }[];
 }
 export interface AnnualEvent {
   id: string; kind: 'tournament' | 'series' | 'marathon' | 'season'; label: string; name: string;
-  date: string | null; stars: number | null; participants: number | null;
+  date: string | null; stars: number | null; participants: number | null; league?: string | null;
   results: { player: SiteCell; place: number; points: string }[];
 }
 export interface AnnualYear { year: number; standings: AnnualStanding[]; events: AnnualEvent[] }

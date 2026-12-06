@@ -3,6 +3,8 @@ import type { EventKind } from './points';
 export interface EventDraft {
   year: number; kind: EventKind; name: string; date: string | null;
   stars: number | null; participants: number | null;
+  /** Stages, semifinal and final of one series share it (see annual_rating.dart). */
+  league?: string | null;
   results: { player: string; place: number }[];
 }
 
@@ -11,6 +13,7 @@ export function validateEvent(d: EventDraft): string[] {
   const errors: string[] = [];
   if (!d.name.trim()) errors.push('Потрібна назва');
   if (d.date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) errors.push('Дата має бути у форматі РРРР-ММ-ДД');
+  if ((d.league ?? '').length > 100) errors.push('Назва ліги — до 100 символів');
   if (d.results.length === 0) errors.push('Додай хоча б одного гравця');
   const seen = new Map<string, string>(); // lower-cased → as first entered
   d.results.forEach((r, i) => {

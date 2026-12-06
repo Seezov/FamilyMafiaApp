@@ -39,6 +39,7 @@ class AnnualEvent {
     this.date,
     this.stars,
     this.participants,
+    this.league,
     required this.results,
   });
 
@@ -54,6 +55,10 @@ class AnnualEvent {
   final int? stars;
   final int? participants;
   final List<AnnualResult> results;
+
+  /// Stages, semifinal and final of one series league share it: the annual
+  /// rating sums them into a single result. Null for a standalone event.
+  final String? league;
 
   /// Throws [FormatException] naming [id] on a field the export can't use.
   factory AnnualEvent.fromJson(Map<String, dynamic> json, {required String id}) {
@@ -76,6 +81,9 @@ class AnnualEvent {
       if (stars is! int || stars < 0 || stars > 5) bad('stars');
       if (participants is! int || participants < 1) bad('participants');
     }
+    final rawLeague = json['league'];
+    if (rawLeague != null && rawLeague is! String) bad('league');
+    final league = (rawLeague as String?)?.trim();
     final raw = json['results'];
     if (raw is! List) bad('results');
     final results = <AnnualResult>[];
@@ -94,6 +102,7 @@ class AnnualEvent {
       date: date as String?,
       stars: kind == AnnualKind.tournament ? stars as int : null,
       participants: kind == AnnualKind.tournament ? participants as int : null,
+      league: league == null || league.isEmpty ? null : league,
       results: results,
     );
   }
@@ -106,6 +115,7 @@ class AnnualEvent {
         'date': date,
         'stars': stars,
         'participants': participants,
+        'league': league,
         'results': [for (final r in results) {'player': r.player, 'place': r.place}],
       };
 }

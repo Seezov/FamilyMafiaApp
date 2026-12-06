@@ -86,7 +86,10 @@ Map<String, Object?> annualJson(ExportContext x, List<AnnualEvent> stored) {
                   'events': s.participations,
                   'entries': [
                     for (final e in s.entries)
-                      {'event': e.event.id, 'place': e.place, 'points': pts(e.points), 'counted': e.counted}
+                      {
+                        'event': e.event.id, 'place': e.place, 'points': pts(e.points), 'counted': e.counted,
+                        if (e.joined) 'league': e.event.league,
+                      }
                   ],
                 }
             ],
@@ -100,6 +103,7 @@ Map<String, Object?> annualJson(ExportContext x, List<AnnualEvent> stored) {
                   'date': e.date,
                   'stars': e.stars,
                   'participants': e.participants,
+                  'league': e.league,
                   'results': [
                     for (final r in [...e.results]..sort((a, b) => a.place.compareTo(b.place)))
                       {

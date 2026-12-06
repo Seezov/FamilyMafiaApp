@@ -25,7 +25,7 @@ const placeTip = (p: number) => (p > 100 ? `Мала ліга #${p - 100}` : und
       {data.years.map((o) => <a href={yearHref(o.year)} aria-current={o.year === y.year ? 'page' : undefined}>{o.year}</a>)}
     </nav>
   </div>
-  <p class="hint">Сума 12 кращих результатів гравця: клубні сезони, зовнішні турніри, серії й марафони.</p>
+  <p class="hint">Сума 12 кращих результатів гравця: клубні сезони, зовнішні турніри, серії й марафони. Півфінал, фінал і найкращий етап однієї ліги — один результат (позначено смугою зліва); інші етапи рахуються окремо.</p>
 
   <div class="grid">
     <Panel title="Таблиця" class="span-12">
@@ -46,7 +46,7 @@ const placeTip = (p: number) => (p > 100 ? `Мала ліга #${p - 100}` : und
               {s.entries.map((e) => {
                 const ev = byId.get(e.event);
                 return (
-                  <li class={e.counted ? 'counted' : 'dropped'}>
+                  <li class:list={[e.counted ? 'counted' : 'dropped', e.league && 'joined']} title={e.league ? `Ліга «${e.league}»: один результат (етап + ПФ + фінал)` : undefined}>
                     <span class={`kind k-${ev?.kind}`}>{ev?.label}</span>
                     <span class="name">{ev?.name}</span>
                     <span class="num" title={placeTip(e.place)}>#{place(e.place)}</span>
@@ -101,6 +101,7 @@ const placeTip = (p: number) => (p > 100 ? `Мала ліга #${p - 100}` : und
   .entries li, .results li { display: grid; grid-template-columns: 6em 1fr 4em 4.5em; gap: 6px; padding: 2px 0; }
   .results li { grid-template-columns: 4em 1fr 4.5em; }
   .entries .dropped { opacity: 0.45; }
+  .entries .joined { box-shadow: inset 3px 0 0 var(--city); padding-left: 6px; }
   .ev summary { display: flex; flex-wrap: wrap; gap: 6px 12px; cursor: pointer; padding: 6px 0; border-top: 1px solid var(--border); }
   .kind { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
   .num { text-align: center; font-variant-numeric: tabular-nums; }

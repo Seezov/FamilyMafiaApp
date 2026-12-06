@@ -35,6 +35,9 @@ class AnnualEntry {
   /// One of the player's 12 best results, the ones the score sums.
   bool counted = false;
 
+  /// Part of a league result (best stage + semifinal + final summed as one).
+  bool joined = false;
+
   /// Over the yearly cap on online events ([kAnnualOnlineCounted]): never counted.
   bool overOnlineCap = false;
 }
@@ -48,8 +51,9 @@ const kAnnualOnlineCapFrom = 2026;
 const kAnnualOnlineCounted = 2;
 
 class AnnualStanding {
-  AnnualStanding(this.key, this.name, this.entries)
-      : score = _score(entries),
+  AnnualStanding(this.key, this.name, List<AnnualEntry> entries)
+      : entries = [for (final u in _units(entries)) ...u],
+        score = _score(_units(entries)),
         wins = entries.where((e) => e.place == 1).length,
         top3 = entries.where((e) => e.place < 4).length,
         top10 = entries.where((e) => e.place < 11).length,
@@ -58,27 +62,67 @@ class AnnualStanding {
   final String key;
   final String name;
 
-  /// Best points first.
+  /// Best results first; the events of one league stay together.
   final List<AnnualEntry> entries;
   final double score;
   final int wins, top3, top10, participations;
   int rank = 0;
 
-  static double _score(List<AnnualEntry> entries) {
+  /// A player's results: one per event, except that a league's semifinal and
+  /// final plus one stage make one result worth their sum. Best first.
+  static List<List<AnnualEntry>> _units(List<AnnualEntry> entries) {
+    final byLeague = <String, List<AnnualEntry>>{};
+    final units = <List<AnnualEntry>>[];
+    for (final e in entries) {
+      final l = e.event.league;
+      if (l == null) {
+        units.add([e]);
+      } else {
+        (byLeague[l] ??= []).add(e);
+      }
+    }
+    double sum(List<AnnualEntry> u) => u.fold(0.0, (s, e) => s + e.points);
+    for (final u in byLeague.values) {
+      // One stage (the best) joins the semifinal and final; other stages played
+      // to qualify are separate results. No semifinal/final: every stage alone.
+      final stages = u.where((e) => e.event.kind == AnnualKind.series).toList()
+        ..sort((a, b) => b.points.compareTo(a.points));
+      final rest = u.where((e) => e.event.kind != AnnualKind.series).toList();
+      if (rest.isEmpty) {
+        units.addAll([for (final e in stages) [e]]);
+        continue;
+      }
+      final unit = [...stages.take(1), ...rest]..sort((a, b) => b.points.compareTo(a.points));
+      if (unit.length > 1) {
+        for (final e in unit) {
+          e.joined = true;
+        }
+      }
+      units.add(unit);
+      units.addAll([for (final e in stages.skip(1)) [e]]);
+    }
+    return units..sort((a, b) => sum(b).compareTo(sum(a)));
+  }
+
+  static double _score(List<List<AnnualEntry>> units) {
     var sum = 0.0;
     var online = 0;
     var taken = 0;
-    for (final e in entries) {
-      if (e.event.year >= kAnnualOnlineCapFrom && isOnlineEvent(e.event)) {
+    for (final u in units) {
+      if (u.first.event.year >= kAnnualOnlineCapFrom && u.any((e) => isOnlineEvent(e.event))) {
         if (online >= kAnnualOnlineCounted) {
-          e.overOnlineCap = true;
+          for (final e in u) {
+            e.overOnlineCap = true;
+          }
           continue;
         }
         online++;
       }
       if (taken >= kAnnualCountedEvents) continue;
-      e.counted = true;
-      sum += e.points;
+      for (final e in u) {
+        e.counted = true;
+        sum += e.points;
+      }
       taken++;
     }
     return (sum * 100).round() / 100;

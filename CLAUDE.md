@@ -132,6 +132,8 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   only the 2 best online events count (online = «online/онлайн» in the event name); only club members (EG club
   «Family Mafia Club») are entered. Series: a stage = `series`; a semifinal = `tournament` with the semifinal's stars
   and player count; a final = `tournament` with 5★ and 20 players.
+  Events of one series share a `league` (set on `/annual/edit/`): a player's semifinal + final + best stage of that
+  league are summed into one of the 12 results; other stages count apart; top-3 still counts per event.
 - **All-star tournaments («Річні турніри»):** `/allstars/` (+ `/allstars/<year>/`) from
   `site/data/allstars.json` (`lib/site_export/allstars_export.dart`). Source is the committed
   `assets/raw/allstars.json`: Royal Battle '19 and FAS 2022–2023 written once from the sheets by

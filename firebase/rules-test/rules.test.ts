@@ -451,6 +451,10 @@ describe('events', () => {
     await assertSucceeds(setDoc(ev(as(ADMIN)), body(ADMIN, { kind: 'series', stars: null, participants: null, date: null })));
     await assertSucceeds(deleteDoc(ev(as(ADMIN))));
   });
+  it('a league name (series stages, semifinal, final) is allowed; a bad one is not', async () => {
+    await assertSucceeds(setDoc(ev(as(ADMIN)), body(ADMIN, { league: 'Soprano Mafia League 2026' })));
+    for (const league of ['', 5, 'x'.repeat(101)]) await assertFails(setDoc(ev(as(ADMIN)), body(ADMIN, { league })));
+  });
   it('a season event without optional fields is fine', async () => {
     const { date, stars, participants, ...rest } = body(ADMIN, { kind: 'season' });
     await assertSucceeds(setDoc(ev(as(ADMIN)), rest));

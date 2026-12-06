@@ -106,6 +106,24 @@ void main() {
     expect(old.score, 10 + 8 + 6); // no cap before 2026
   });
 
+  test('a league: best stage + semifinal + final are one result; other stages and top-3 count apart', () {
+    AnnualEvent ev(int i, int place, {String? league, AnnualKind kind = AnnualKind.series}) => AnnualEvent(
+        id: 'e$i', year: 2026, kind: kind, name: 'S$i', league: league,
+        stars: kind == AnnualKind.tournament ? 5 : null, participants: kind == AnnualKind.tournament ? 20 : null,
+        results: [AnnualResult('A', place)]);
+    final s = annualStandings([
+      ev(0, 1, league: 'L'), ev(1, 2, league: 'L'), // stages 10 and 8
+      ev(2, 20, league: 'L', kind: AnnualKind.tournament), // final 2.67
+      for (var i = 3; i < 15; i++) ev(i, 3), // twelve 6s
+    ], keyOf: (n) => n).single;
+    // (10 + 2.67) is one result, the stage 8 another, then ten 6s.
+    expect(s.score, closeTo(12.67 + 8 + 10 * 6, 0.01));
+    expect(s.top3, 14);
+    expect(s.entries.take(2).map((e) => e.event.id), ['e0', 'e2']);
+    final stagesOnly = annualStandings([ev(0, 1, league: 'L'), ev(1, 2, league: 'L')], keyOf: (n) => n).single;
+    expect(stagesOnly.score, 18); // no semifinal/final: each stage alone
+  });
+
   test('seasonYear: winter counts in the year it ends', () {
     expect(seasonYear([DateTime.utc(2025, 12, 5), DateTime.utc(2026, 1, 10), DateTime.utc(2026, 2, 1)]), 2026);
     expect(seasonYear([DateTime.utc(2025, 12, 5), DateTime.utc(2025, 12, 20), DateTime.utc(2026, 1, 3)]), 2026);
