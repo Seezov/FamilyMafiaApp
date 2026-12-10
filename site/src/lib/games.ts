@@ -30,6 +30,15 @@ export function initialView(hash: string, filters: GameFilters, gameMatches: (id
   return { open, filters };
 }
 
+/** Every seat that shares the top total (rounded as shown), so a tie lists all of them. */
+export function bestSeats<T extends { player?: string; total?: number }>(seats: T[]): T[] {
+  const r = (v: number) => Math.round(v * 100);
+  const rated = seats.filter((s) => s.player && s.total !== undefined);
+  if (!rated.length) return [];
+  const top = Math.max(...rated.map((s) => r(s.total!)));
+  return rated.filter((s) => r(s.total!) === top);
+}
+
 export function fmtPts(v: number | undefined): string {
   if (v === undefined) return '';
   const s = String(Math.round(v * 100) / 100);
