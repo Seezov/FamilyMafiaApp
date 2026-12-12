@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tableGroups, dayLabel, filtersToSearch, fmtPts, gameIdFromHash, initialView, matchesFilters, parseFilters } from './games';
+import { bestSeats, tableGroups, dayLabel, filtersToSearch, fmtPts, gameIdFromHash, initialView, matchesFilters, parseFilters } from './games';
 
 describe('filters', () => {
   it('round-trips through the query string', () => {
@@ -64,5 +64,17 @@ describe('tableGroups', () => {
     const g = tableGroups([{ n: 1, table: 1 }, { n: 2, table: 2 }, { n: 3 }, { n: 4, table: 1 }]);
     expect(g.map((x) => x.table)).toEqual([1, 2]);
     expect(g[0].games.map((x) => x.n)).toEqual([1, 3, 4]);
+  });
+});
+
+describe('bestSeats', () => {
+  it('lists every player who shares the top total', () => {
+    const seats = [
+      { player: 'A', total: 1.4 }, { player: 'B', total: 0.7 + 0.7 }, { player: 'C', total: 1 },
+      { player: undefined, total: 5 }, { player: 'D' },
+    ];
+    expect(bestSeats(seats).map((s) => s.player)).toEqual(['A', 'B']);
+    expect(bestSeats([{ player: 'A', total: 2 }, { player: 'B', total: 1 }]).map((s) => s.player)).toEqual(['A']);
+    expect(bestSeats([])).toEqual([]);
   });
 });

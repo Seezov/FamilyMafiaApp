@@ -1,7 +1,7 @@
 ---
 import PlayerName from './PlayerName.astro';
 import type { GameEntry, ColorGuess } from '../lib/types';
-import { fmtPts } from '../lib/games';
+import { bestSeats, fmtPts } from '../lib/games';
 
 interface Props { game: GameEntry; autoLabel: string; seasonId: number }
 const { game: g, autoLabel } = Astro.props;
@@ -26,8 +26,7 @@ const tone = (s: GameEntry['seats'][number], k: (typeof cols)[number]['k']) => {
 };
 const seatName = (n: number) => g.seats[n - 1]?.player ?? '—';
 const keys = g.seats.map((s) => s.key).filter(Boolean).join('|');
-const best = g.result === 'unrated' ? undefined
-  : g.seats.filter((s) => s.player && s.total !== undefined).sort((a, b) => (b.total ?? 0) - (a.total ?? 0))[0];
+const best = g.result === 'unrated' ? [] : bestSeats(g.seats);
 ---
 <details class="game" id={g.id} data-keys={keys} data-host={g.host ?? ''} data-result={g.result}>
   <summary>
@@ -38,7 +37,7 @@ const best = g.result === 'unrated' ? undefined
     {g.seats.filter((s) => s.key).map((s) => (
       <span class="pick" data-k={s.key} hidden><span class={`dot d-${s.role}`} />{roleLabel[s.role] ?? s.role} · {fmtPts(s.total) || '0'}</span>
     ))}
-    {best && <span class="col best"><span class="cap">Кращий гравець</span><span><span class="strong">{best.player}</span> <span class="tone-pos strong">{fmtPts(best.total)}</span></span></span>}
+    {best.length > 0 && <span class="col best"><span class="cap">{best.length > 1 ? 'Кращі гравці' : 'Кращий гравець'}</span><span><span class="strong">{best.map((s) => s.player).join(', ')}</span> <span class="tone-pos strong">{fmtPts(best[0].total)}</span></span></span>}
     <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></span>
   </summary>
   <div class="body">

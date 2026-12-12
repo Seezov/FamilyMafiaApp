@@ -8,7 +8,7 @@ import SeasonAwards from './SeasonAwards.astro';
 import SeasonHead from './SeasonHead.astro';
 import { loadGames, loadSeason } from '../lib/data';
 import { GAMES, PLAYERS, pct, ukCount } from '../lib/format';
-import { fmtPts } from '../lib/games';
+import { bestSeats, fmtPts } from '../lib/games';
 import { gamesHref } from '../lib/url';
 import type { GameEntry } from '../lib/types';
 
@@ -40,8 +40,7 @@ if (!small) {
 }
 const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 const dayTitle = (d: string) => { const [, m, dd] = d.split('-').map(Number); return `${dd} ${MONTHS_GEN[m - 1]}`; };
-const best = (g: GameEntry) => g.seats.filter((x) => x.player && x.total !== undefined)
-  .sort((a, b) => (b.total ?? 0) - (a.total ?? 0))[0];
+const best = (g: GameEntry) => bestSeats(g.seats);
 const resultLabel = { city: 'Місто', mafia: 'Мафія', unrated: 'Не рейтинг' } as const;
 const statParts = (w: string) => { const i = w.indexOf(' · '); return i < 0 ? [w, ''] : [w.slice(0, i), w.slice(i + 3)]; };
 // «49 (28%)»: the share goes smaller so the winner's name keeps its room.
@@ -131,7 +130,7 @@ const valParts = (v: string) => { const m = v.match(/^(.*?)\s*(\(.*\))$/); retur
                   <span class="g-n display">#{g.n}</span>
                   <span class={`g-res r-${g.result}`}>{resultLabel[g.result]}</span>
                   <span class="g-col g-host"><span class="muted small">Ведучий</span><span class="strong">{g.host ?? '—'}</span></span>
-                  {b && <span class="g-col g-best"><span class="muted small">Кращий гравець</span><span><span class="strong">{b.player}</span> <span class="tone-pos strong">{fmtPts(b.total)}</span></span></span>}
+                  {b.length > 0 && <span class="g-col g-best"><span class="muted small">{b.length > 1 ? 'Кращі гравці' : 'Кращий гравець'}</span><span><span class="strong">{b.map((s) => s.player).join(', ')}</span> <span class="tone-pos strong">{fmtPts(b[0].total)}</span></span></span>}
                 </a>
               </li>
             );
