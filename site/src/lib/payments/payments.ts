@@ -1,6 +1,8 @@
 // Debts for club evenings (/payments/). Pure: the page and a future Telegram bot share it.
 // A player is charged once per game day they sat in at least one game; the price rules are the
-// club's (see chargeFor). Debt = charged − paid, from config.startSeason on.
+// club's (see chargeFor). Debt = opening balance + unpaid of evenings from config.fromDate − payment records.
+
+import { playerKey } from '../profiles/core';
 
 export const EVENT_TYPES = {
   marathon: 'Марафон', series: 'Серія', minicap: 'Мінікап', bigcap: 'Бігкап', tournament: 'Турнір',
@@ -51,7 +53,8 @@ export interface Mark {
 /** eventType: null = take it from the tournament list, 'none' = an ordinary evening. */
 export interface DayDoc { date: string; eventType: EventType | 'none' | null; eventPrice?: number; organizer?: string; marks: Record<string, Mark> }
 export interface PaymentRecord { id: string; player: string; amount: number; date: string; note: string; byEmail: string }
-export interface PlayedGame { season: number; date: string; players: string[] }
+/** One rated game; player names are already resolved to roster names. */
+export interface PlayedGame { season: number; date: string; host: string; players: string[] }
 
 export interface Charge { amount: number; status: string; notes: string[]; warning?: string }
 
@@ -96,9 +99,9 @@ export interface Settlement { due: number; cash: number; card: number; subscript
 /** Due vs what was paid. A subscription or a free mark means nothing is owed and nothing is income. */
 export function settle(due: number, mark: Mark = {}): Settlement {
   const cash = mark.cash ?? 0, card = mark.card ?? 0, subscription = !!mark.subscription;
-  const waived = subscription || mark.free !== undefined;
+  const waived = subscription || !!mark.free;
   return {
-    due, cash, card, subscription, ...(mark.free !== undefined ? { free: mark.free } : {}),
+    due, cash, card, subscription, ...(mark.free ? { free: mark.free } : {}),
     unpaid: waived ? 0 : due - cash - card, income: waived ? 0 : due,
   };
 }
@@ -147,45 +150,73 @@ export function eventDates(tournaments: { season?: number; type?: string; date?:
   return out;
 }
 
-export interface Evening { date: string; games: number; eventType: EventType | null; charge: Charge; mark?: Mark }
-export interface PlayerLedger { player: string; charged: number; paid: number; debt: number; evenings: Evening[]; records: PaymentRecord[] }
-export interface DayView { date: string; eventType: EventType | null; auto: EventType | null; override: DayDoc['eventType']; total: number;
-  players: { player: string; games: number; charge: Charge; mark?: Mark }[] }
+export interface Row { player: string; games: number; charge: Charge; pay: Settlement; receiver: string; mark?: Mark }
+export interface DayView {
+  date: string; eventType: EventType | null; auto: EventType | null; override: DayDoc['eventType']; eventPrice?: number;
+  organizer: string; saved: boolean; rows: Row[];
+  totals: { due: number; income: number; cash: number; card: number; subscription: number; free: number; unpaid: number };
+  cashByReceiver: Record<string, number>;
+  org: ReturnType<typeof orgPay>;
+  hints: ReturnType<typeof judgeHints>;
+}
+export interface Evening {
+  date: string; eventType: EventType | null; games: number; due: number; cash: number; card: number;
+  subscription: boolean; free?: string; unpaid: number; notes: string[];
+}
+export interface PlayerLedger { player: string; opening: number; unpaid: number; paid: number; debt: number; evenings: Evening[]; records: PaymentRecord[] }
 
-/** Everyone's charges, payments and debt (largest first) and each evening's breakdown (newest first). */
+/** Everyone's debt (largest first) and each evening's table (newest first). Debt = opening + unpaid − records. */
 export function buildLedger(input: { games: PlayedGame[]; cfg: PaymentsConfig; days: DayDoc[]; records: PaymentRecord[]; auto: Map<string, EventType> }) {
   const { cfg } = input;
-  const byDay = new Map<string, Map<string, number>>();
+  const byDay = new Map<string, PlayedGame[]>();
   for (const g of input.games) {
     if (g.date < cfg.fromDate) continue;
-    const m = byDay.get(g.date) ?? new Map<string, number>();
-    for (const p of new Set(g.players)) m.set(p, (m.get(p) ?? 0) + 1);
-    byDay.set(g.date, m);
+    byDay.set(g.date, [...(byDay.get(g.date) ?? []), g]);
   }
   const docs = new Map(input.days.map((d) => [d.date, d]));
   const players = new Map<string, PlayerLedger>();
   const ledgerOf = (p: string) => {
     let l = players.get(p);
-    if (!l) players.set(p, (l = { player: p, charged: 0, paid: 0, debt: 0, evenings: [], records: [] }));
+    if (!l) players.set(p, (l = { player: p, opening: 0, unpaid: 0, paid: 0, debt: 0, evenings: [], records: [] }));
     return l;
   };
+  for (const [p, v] of Object.entries(cfg.opening)) ledgerOf(p).opening = v;
   const days: DayView[] = [];
   for (const date of [...byDay.keys()].sort().reverse()) {
-    const override = docs.get(date)?.eventType ?? null;
+    const doc = docs.get(date);
+    const override = doc?.eventType ?? null;
     const auto = input.auto.get(date) ?? null;
     const eventType = override === 'none' ? null : override ?? auto;
-    const view: DayView = { date, eventType, auto, override, total: 0, players: [] };
-    for (const [player, games] of byDay.get(date)!) {
-      const mark = docs.get(date)?.marks[player];
-      const charge = chargeFor({ date, games, player, cfg, eventType, mark });
-      view.players.push({ player, games, charge, mark });
-      view.total += charge.amount;
-      const l = ledgerOf(player);
-      l.evenings.push({ date, games, eventType, charge, mark });
-      l.charged += charge.amount;
+    const organizer = doc?.organizer ?? '';
+    const counts = new Map<string, number>();
+    for (const g of byDay.get(date)!) for (const p of new Set(g.players)) counts.set(p, (counts.get(p) ?? 0) + 1);
+    const rows: Row[] = [];
+    for (const [player, games] of counts) {
+      const mark = doc?.marks[player];
+      const charge = chargeFor({ date, games, player, cfg, eventType, eventPrice: doc?.eventPrice, mark });
+      rows.push({ player, games, charge, pay: settle(charge.amount, mark), receiver: mark?.receiver ?? organizer, mark });
     }
-    view.players.sort((a, b) => a.player.localeCompare(b.player, 'uk'));
-    days.push(view);
+    rows.sort((a, b) => a.player.localeCompare(b.player, 'uk'));
+    const totals = { due: 0, income: 0, cash: 0, card: 0, subscription: 0, free: 0, unpaid: 0 };
+    const cashByReceiver: Record<string, number> = {};
+    for (const r of rows) {
+      const { pay } = r;
+      totals.due += pay.due; totals.income += pay.income; totals.cash += pay.cash; totals.card += pay.card; totals.unpaid += pay.unpaid;
+      if (pay.subscription) totals.subscription += pay.due;
+      if (pay.free) totals.free += pay.due;
+      if (pay.cash) cashByReceiver[r.receiver] = (cashByReceiver[r.receiver] ?? 0) + pay.cash;
+      const l = ledgerOf(r.player);
+      l.evenings.push({
+        date, eventType, games: r.games, due: pay.due, cash: pay.cash, card: pay.card, subscription: pay.subscription,
+        ...(pay.free ? { free: pay.free } : {}), unpaid: pay.unpaid, notes: r.charge.notes,
+      });
+      l.unpaid += pay.unpaid;
+    }
+    days.push({
+      date, eventType, auto, override, ...(doc?.eventPrice !== undefined ? { eventPrice: doc.eventPrice } : {}), organizer, saved: !!doc, rows, totals, cashByReceiver,
+      org: orgPay(rows.map((r) => ({ games: r.games, status: r.charge.status })), cfg.orgPerPlayer),
+      hints: judgeHints(byDay.get(date)!),
+    });
   }
   for (const r of input.records) {
     const l = ledgerOf(r.player);
@@ -193,13 +224,80 @@ export function buildLedger(input: { games: PlayedGame[]; cfg: PaymentsConfig; d
     l.paid += r.amount;
   }
   for (const l of players.values()) {
-    l.debt = l.charged - l.paid;
+    l.debt = l.opening + l.unpaid - l.paid;
     l.records.sort((a, b) => b.date.localeCompare(a.date));
   }
   return {
     players: [...players.values()].sort((a, b) => b.debt - a.debt || a.player.localeCompare(b.player, 'uk')),
     days,
   };
+}
+
+/** What a player sees on their profile: debt and the evenings behind it. Stored in Firestore, one doc per player. */
+export interface DebtSnapshot { player: string; debt: number; opening: number; evenings: Evening[]; records: { date: string; amount: number; note: string }[] }
+
+export function toSnapshot(l: PlayerLedger): DebtSnapshot {
+  return {
+    player: l.player, debt: l.debt, opening: l.opening,
+    evenings: [...l.evenings].sort((a, b) => b.date.localeCompare(a.date)),
+    records: l.records.map((r) => ({ date: r.date, amount: r.amount, note: r.note })),
+  };
+}
+
+/** JSON with sorted object keys, so equal snapshots compare equal as strings. */
+export function stableJson(v: unknown): string {
+  const sort = (x: unknown): unknown => Array.isArray(x) ? x.map(sort)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, y]) => [k, sort(y)])) : x;
+  return JSON.stringify(sort(v));
+}
+
+/** The display name inside a stored snapshot (the doc key is lower-cased). */
+function storedName(json: string): string | undefined {
+  try { const p = (JSON.parse(json) as { player?: unknown }).player; return typeof p === 'string' ? p : undefined; } catch { return undefined; }
+}
+
+/** Snapshot docs to write: changed ones, plus an empty one for stored players that left the ledger. [existing]: key → stableJson of the stored doc. */
+export function snapshotWrites(ledger: PlayerLedger[], existing: Map<string, string>): Map<string, DebtSnapshot> {
+  const out = new Map<string, DebtSnapshot>();
+  const seen = new Set<string>();
+  for (const l of ledger) {
+    const key = playerKey(l.player);
+    seen.add(key);
+    const snap = toSnapshot(l);
+    if (existing.get(key) !== stableJson(snap)) out.set(key, snap);
+  }
+  for (const [key, json] of existing) {
+    if (seen.has(key)) continue;
+    const empty: DebtSnapshot = { player: storedName(json) ?? decodeURIComponent(key), debt: 0, opening: 0, evenings: [], records: [] };
+    if (json !== stableJson(empty)) out.set(key, empty);
+  }
+  return out;
+}
+
+/** Today's date (YYYY-MM-DD) in Kyiv. */
+export function kyivToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** Evenings of past days only: an evening is hidden from the player until it is over. */
+export function visibleEvenings(s: DebtSnapshot, today: string): Evening[] {
+  return s.evenings.filter((e) => e.date < today);
+}
+
+/** Pasted «name<TAB or 2+ spaces>amount» lines → opening balances by roster name; unmatched names listed apart. */
+export function parseOpening(text: string, resolve: (raw: string) => string, roster: Set<string>): { balances: Record<string, number>; unknown: string[] } {
+  const balances: Record<string, number> = {};
+  const unknown: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.trim().match(/^(.+?)(?:\t+|\s{2,})\s*(\S.*)$/);
+    if (!m) continue;
+    const amount = Number(m[2].replace(/[\s\u00a0]/g, '').replace(',', '.'));
+    if (!Number.isFinite(amount) || amount === 0) continue;
+    const name = resolve(m[1].trim());
+    if (roster.has(name)) balances[name] = (balances[name] ?? 0) + amount;
+    else if (!unknown.includes(name)) unknown.push(name);
+  }
+  return { balances, unknown };
 }
 
 /** Game seat names → roster display names (names and nicknames, case-insensitive); unknown names stay as written. */
