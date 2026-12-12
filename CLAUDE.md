@@ -187,10 +187,16 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   guests out regardless of weekday); players of the first season with games are the baseline, not newcomers.
   Cohorts: share of a season's newcomers active (3+ game days) 0…12 seasons later.
 - **Attendance & debts:** `/season/N/attendance/` (public) lists who played each game day from
-  `games/N.json`. `/payments/` (admins only, live Firestore) computes debts for seasons 32+: prices,
-  students, organizers and Telegram handles in `payments/config`, per-evening marks in `paymentDays/{date}`,
-  payments in `paymentRecords`. Rules in `site/src/lib/payments/payments.ts` (pure, shared with the future
-  Telegram bot); spec `docs/superpowers/specs/2026-10-27-payments-design.md`.
+  `games/N.json`. `/payments/` («Фінанси») is for finance users only: `hosts/{email}.finance == true`, set in the
+  console (admins are not implicitly finance). One block per evening from the Firestore games (seasons 32+): a player is
+  charged once per game day by status (`payments/config.statuses`: С/Ш 100, Переселенець 50, Організатор/Військовий 0;
+  «Повна» = weekday price, Saturday 200; 1 game = 50; special evenings by event type/price). Status and due are frozen in
+  `paymentDays/{date}` on save; «Перерахувати» re-prices. Payment columns: cash, card, subscription, free; organizer pay
+  is per player of 2+ games. Opening balances (`config.opening`) + `config.fromDate` start the ledger; payments in
+  `paymentRecords`. Each load/save the page writes changed `playerDebts/{playerKey}` snapshots; «Мої борги» on `/account/`
+  reads the player's own and shows evenings from the next Kyiv day. Code: `site/src/lib/payments/` (`payments.ts` pure,
+  `store.ts`, `render.ts`, `mine.ts`), `site/src/scripts/payments.ts`; rules in `firestore.rules`; spec
+  `docs/superpowers/specs/2026-12-12-finance-evenings-design.md` (supersedes `2026-10-27-payments-design.md`).
 - Running the prefetch locally leaves a ~650 KB snapshot in `assets/prefetched/`
   that also goes into local release APKs (no secrets, just data). Before a
   release APK: `rm assets/prefetched/season*.json assets/prefetched/remote_config.json`.

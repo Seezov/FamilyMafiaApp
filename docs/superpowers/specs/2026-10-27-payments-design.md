@@ -1,5 +1,7 @@
 # Player debts (/payments/) — design
 
+> **Superseded** by `2026-12-12-finance-evenings-design.md` (finance flag, per-evening blocks, `playerDebts`).
+
 **Goal:** organizers see who owes for club evenings and how much; later a Telegram bot DMs reminders.
 
 ## Decisions (owner, 2026-10-27)
