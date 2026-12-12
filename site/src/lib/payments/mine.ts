@@ -25,11 +25,14 @@ const paidHow = (e: Evening) => [
 ].filter(Boolean).join(', ');
 
 export function myDebtsHtml(s: DebtSnapshot, today: string): string {
-  const owes = s.debt > 0;
+  // Evenings dated today or later are hidden, so their unpaid sum is not part of the debt shown.
+  const hidden = s.evenings.filter((e) => e.date >= today).reduce((t, e) => t + e.unpaid, 0);
+  const debt = s.debt - hidden;
+  const owes = debt > 0;
   const tile = `<div class="fin-kpi${owes ? ' t-city' : ''}"><div class="label">Мій борг</div>
-    <div class="display value">${owes ? `${fmt(s.debt)} ₴` : 'Боргів немає'}</div></div>`;
+    <div class="display value">${owes ? `${fmt(debt)} ₴` : 'Боргів немає'}</div></div>`;
   const rows: string[] = [];
-  if (s.opening) rows.push(`<tr><td colspan="2">Борг на початок</td><td class="num muted">–</td><td class="num muted">–</td>${cell(s.opening, ' neg')}</tr>`);
+  if (s.opening) rows.push(`<tr><td colspan="2">Борг на початок</td><td class="num muted">–</td><td class="num muted">–</td>${cell(s.opening, s.opening > 0 ? ' neg' : ' pos')}</tr>`);
   for (const e of [...visibleEvenings(s, today)].sort((a, b) => b.date.localeCompare(a.date))) {
     const how = paidHow(e);
     const kind = e.eventType ? EVENT_TYPES[e.eventType] : 'Звичайний';
