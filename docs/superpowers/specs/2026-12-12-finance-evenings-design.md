@@ -98,6 +98,19 @@ profile hides evenings dated today or later (Kyiv time). So an evening appears t
 write-capable service account (possible later).
 
 ## UI
+**Look (owner, 2026-12-12): match the rest of the site.** Today `/payments/` carries its own one-off `:global` styles (grey
+small buttons, bordered inputs, plain lists). Replace them with what the other pages use:
+- `site/src/styles/forms.css` (`.box`, `.btn`, `.btn.primary` red, `.btn.sm`, messages) as on `/host/` and `/account/`;
+  drop the page's private `.btn`/`.list`/`.pay`/`.config` copies.
+- Headline numbers as `Kpi` tiles (`components/Kpi.astro` look: 4px top border, Oswald value; `tone="city"` for debt):
+  «Борг клубу» (sum of debts), «Не сплачено за місяць», «Готівка на руках» per receiver.
+- Tables in the `DataTable` look (header weight/size, `--line` row rules, tabular numbers, right-aligned money);
+  unpaid in `--city`, paid in `--good`, zero/empty muted «–».
+- Evening type as a coloured tag using the tournament tokens (`--t-marathon`, `--t-minicap`, `--t-bigcap`,
+  `--t-tournament`); evening status «розрахований» green / «борги N» red.
+- `pagehead` + `display` headings like other pages; light and dark themes via the existing CSS variables only.
+- «Мої борги» on `/account/` uses the same tile + table look inside a `.box`.
+
 **/payments/** (title «Фінанси», menu item visible to finance users):
 - Evening list newest first; each evening a block like her sheet: header (date, type + marathon price, organizer picker,
   players >1 / =1 game, organizer pay, status «розрахований» / «борги N»), table: player, games, status, due, cash, card,
