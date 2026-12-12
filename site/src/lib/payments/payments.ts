@@ -8,34 +8,52 @@ export const EVENT_TYPES = {
 export type EventType = keyof typeof EVENT_TYPES;
 export const isEventType = (v: unknown): v is EventType => typeof v === 'string' && v in EVENT_TYPES;
 
+export const FULL = 'Повна';
+export const ORGANIZER = 'Організатор';
+/** Price of each non-full status; «Повна» costs the weekday price. */
+export const DEFAULT_STATUSES: Record<string, number> = { 'С/Ш': 100, 'Переселенець': 50, [ORGANIZER]: 0, 'С/Ш_new': 0, 'Військовий': 0 };
+
 export interface Prices {
-  /** ISO weekday '1' (Mon) … '7' (Sun) → price of an ordinary evening. */
+  /** ISO weekday '1' (Mon) … '7' (Sun) → price of an ordinary evening («Повна» status). */
   weekday: Record<string, number>;
-  student: number;
+  /** Status → price of an ordinary evening. */
+  statuses: Record<string, number>;
   single: number;
   events: Partial<Record<EventType, number>>;
 }
 export interface PaymentsConfig {
   prices: Prices;
-  students: string[];
+  /** What the organizer is paid per player who sat 2+ games (half for a single-game player). */
+  orgPerPlayer: number;
+  /** Player → status name; no entry = «Повна». */
+  statuses: Record<string, string>;
+  /** Names offered in the organizer picker. */
   organizers: string[];
+  /** Player → opening balance. */
+  opening: Record<string, number>;
+  /** YYYY-MM-DD the ledger starts from; '' = no limit. */
+  fromDate: string;
   /** Player → Telegram handle, for the reminder bot. */
   telegram: Record<string, string>;
-  startSeason: number;
 }
 export const DEFAULT_CONFIG: PaymentsConfig = {
-  prices: { weekday: { 1: 150, 2: 150, 3: 150, 4: 150, 5: 150, 6: 200, 7: 200 }, student: 100, single: 50, events: {} },
-  students: [], organizers: [], telegram: {}, startSeason: 32,
+  prices: { weekday: { 1: 150, 2: 150, 3: 150, 4: 150, 5: 150, 6: 200, 7: 150 }, statuses: DEFAULT_STATUSES, single: 50, events: {} },
+  orgPerPlayer: 20, statuses: {}, organizers: [], opening: {}, fromDate: '', telegram: {},
 };
 
-/** Per-evening exceptions an organizer sets for one player. */
-export interface Mark { newbie?: boolean; russian?: boolean; free?: string; amount?: number }
+/** Per-evening facts about one player. due/status freeze the price when the evening was closed. */
+export interface Mark {
+  cash?: number; card?: number; subscription?: boolean;
+  /** Non-empty reason: the player owes nothing and brings no income. */
+  free?: string;
+  receiver?: string; russian?: boolean; amount?: number; status?: string; due?: number;
+}
 /** eventType: null = take it from the tournament list, 'none' = an ordinary evening. */
-export interface DayDoc { date: string; eventType: EventType | 'none' | null; marks: Record<string, Mark> }
+export interface DayDoc { date: string; eventType: EventType | 'none' | null; eventPrice?: number; organizer?: string; marks: Record<string, Mark> }
 export interface PaymentRecord { id: string; player: string; amount: number; date: string; note: string; byEmail: string }
 export interface PlayedGame { season: number; date: string; players: string[] }
 
-export interface Charge { amount: number; notes: string[]; warning?: string }
+export interface Charge { amount: number; status: string; notes: string[]; warning?: string }
 
 /** ISO weekday of a YYYY-MM-DD date: 1 = Monday … 7 = Sunday. */
 export function weekday(date: string): number {
@@ -44,33 +62,62 @@ export function weekday(date: string): number {
 }
 
 /**
- * One player's price for one evening. Organizers, a brought newbie or a «free» mark → 0; a set
- * amount wins next. A special evening costs its type's price with no discounts; an ordinary one
- * costs the cheapest of the weekday price, the student price and the single-game price. Playing
- * in Russian doubles it.
+ * One player's due for one evening, first rule wins: a set amount; a frozen due; a special evening
+ * with a price (no discounts); one game = the single price; the status price («Повна» = weekday).
+ * Playing in Russian doubles it, except a set amount or a frozen due.
  */
-export function chargeFor(o: { date: string; games: number; player: string; cfg: PaymentsConfig; eventType: EventType | null; mark?: Mark }): Charge {
+export function chargeFor(o: { date: string; games: number; player: string; cfg: PaymentsConfig; eventType: EventType | null; eventPrice?: number; mark?: Mark }): Charge {
   const { cfg, mark = {} } = o;
-  if (cfg.organizers.includes(o.player)) return { amount: 0, notes: ['організатор'] };
-  if (mark.newbie) return { amount: 0, notes: ['привів новачка'] };
-  if (mark.free !== undefined) return { amount: 0, notes: [mark.free ? `безкоштовно: ${mark.free}` : 'безкоштовно'] };
-  if (mark.amount !== undefined) return { amount: mark.amount, notes: ['сума вручну'] };
+  const status = mark.status ?? cfg.statuses[o.player] ?? FULL;
+  if (mark.amount !== undefined) return { amount: mark.amount, status, notes: ['сума вручну'] };
+  if (mark.due !== undefined) return { amount: mark.due, status, notes: ['зафіксовано'] };
   const weekdayPrice = cfg.prices.weekday[String(weekday(o.date))] ?? 0;
   const notes: string[] = [];
   let amount: number;
   let warning: string | undefined;
-  const eventPrice = o.eventType ? cfg.prices.events[o.eventType] : undefined;
-  if (o.eventType && eventPrice !== undefined) {
-    amount = eventPrice;
+  const evPrice = o.eventType ? o.eventPrice ?? cfg.prices.events[o.eventType] : undefined;
+  if (o.eventType && evPrice !== undefined) {
+    amount = evPrice;
     notes.push(EVENT_TYPES[o.eventType]);
   } else {
     if (o.eventType) warning = `ціну «${EVENT_TYPES[o.eventType]}» не задано — рахую як звичайний вечір`;
-    amount = weekdayPrice;
-    if (cfg.students.includes(o.player) && cfg.prices.student < amount) { amount = cfg.prices.student; notes.push('студент'); }
-    if (o.games === 1 && cfg.prices.single < amount) { amount = cfg.prices.single; notes.splice(0, notes.length, '1 гра'); }
+    if (o.games === 1) { amount = cfg.prices.single; notes.push('1 гра'); }
+    else {
+      amount = status === FULL ? weekdayPrice : cfg.prices.statuses[status] ?? weekdayPrice;
+      if (status !== FULL) notes.push(status);
+    }
   }
   if (mark.russian) { amount *= 2; notes.push('російською ×2'); }
-  return { amount, notes, ...(warning ? { warning } : {}) };
+  return { amount, status, notes, ...(warning ? { warning } : {}) };
+}
+
+export interface Settlement { due: number; cash: number; card: number; subscription: boolean; free?: string; unpaid: number; income: number }
+
+/** Due vs what was paid. A subscription or a free mark means nothing is owed and nothing is income. */
+export function settle(due: number, mark: Mark = {}): Settlement {
+  const cash = mark.cash ?? 0, card = mark.card ?? 0, subscription = !!mark.subscription;
+  const waived = subscription || mark.free !== undefined;
+  return {
+    due, cash, card, subscription, ...(mark.free !== undefined ? { free: mark.free } : {}),
+    unpaid: waived ? 0 : due - cash - card, income: waived ? 0 : due,
+  };
+}
+
+/** The organizer's pay: perPlayer for each player of 2+ games, half for 1 game; organizers themselves are not counted. */
+export function orgPay(rows: { games: number; status: string }[], perPlayer: number): { multi: number; single: number; amount: number } {
+  const rest = rows.filter((r) => r.status !== ORGANIZER);
+  const multi = rest.filter((r) => r.games >= 2).length;
+  const single = rest.filter((r) => r.games === 1).length;
+  return { multi, single, amount: multi * perPlayer + single * perPlayer / 2 };
+}
+
+/** Likely evening judges: hosts who hosted all games of the evening or all but one (2+ games). */
+export function judgeHints(games: { host: string }[]): { host: string; hosted: number; total: number }[] {
+  const total = games.length;
+  if (total < 2) return [];
+  const counts = new Map<string, number>();
+  for (const g of games) if (g.host) counts.set(g.host, (counts.get(g.host) ?? 0) + 1);
+  return [...counts].filter(([, n]) => n >= total - 1).map(([host, hosted]) => ({ host, hosted, total })).sort((a, b) => b.hosted - a.hosted);
 }
 
 /** Days of a tournament-list date: «04.07.2026», «06–14.07.2026», «30.06–02.07.2026», «30.06.2026–02.07.2026». */
@@ -110,7 +157,7 @@ export function buildLedger(input: { games: PlayedGame[]; cfg: PaymentsConfig; d
   const { cfg } = input;
   const byDay = new Map<string, Map<string, number>>();
   for (const g of input.games) {
-    if (g.season < cfg.startSeason) continue;
+    if (g.date < cfg.fromDate) continue;
     const m = byDay.get(g.date) ?? new Map<string, number>();
     for (const p of new Set(g.players)) m.set(p, (m.get(p) ?? 0) + 1);
     byDay.set(g.date, m);
@@ -162,21 +209,34 @@ export function nameResolver(roster: { name: string; nicknames?: string[] }[]) {
   return (raw: string) => m.get(raw.trim().toLowerCase()) ?? raw.trim();
 }
 
-/** Reads payments/config, filling anything missing from DEFAULT_CONFIG. */
+/** Reads payments/config, filling anything missing from DEFAULT_CONFIG. A doc without `statuses` is the legacy shape (students / organizers lists). */
 export function toConfig(d: Record<string, unknown> | undefined): PaymentsConfig {
-  const p = (d?.prices ?? {}) as Partial<Prices>;
+  const p = (d?.prices ?? {}) as Partial<Prices> & { student?: unknown };
   const num = (v: unknown, dflt: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : dflt);
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const rec = <T>(v: unknown, ok: (x: unknown) => x is T) => Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).filter((e): e is [string, T] => ok(e[1])));
+  const isStr = (x: unknown): x is string => typeof x === 'string';
+  const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
   const D = DEFAULT_CONFIG.prices;
   const events: Prices['events'] = {};
   for (const [k, v] of Object.entries(p.events ?? {})) if (isEventType(k) && typeof v === 'number' && v >= 0) events[k] = v;
+  const legacy = !d || !('statuses' in d);
+  const statusPrices: Record<string, number> = { ...D.statuses };
+  if (legacy) statusPrices['С/Ш'] = num(p.student, D.statuses['С/Ш']);
+  else for (const [k, v] of Object.entries(p.statuses ?? {})) if (typeof v === 'number' && v >= 0) statusPrices[k] = v;
+  const organizers = strs(d?.organizers);
+  const statuses: Record<string, string> = legacy
+    ? { ...Object.fromEntries(strs(d?.students).map((n) => [n, 'С/Ш'])), ...Object.fromEntries(organizers.map((n) => [n, ORGANIZER])) }
+    : rec(d?.statuses, isStr);
   return {
     prices: {
       weekday: Object.fromEntries(Object.entries(D.weekday).map(([k, v]) => [k, num(p.weekday?.[k], v)])),
-      student: num(p.student, D.student), single: num(p.single, D.single), events,
+      statuses: statusPrices, single: num(p.single, D.single), events,
     },
-    students: strs(d?.students), organizers: strs(d?.organizers),
-    telegram: Object.fromEntries(Object.entries((d?.telegram ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string')),
-    startSeason: typeof d?.startSeason === 'number' ? d.startSeason : DEFAULT_CONFIG.startSeason,
+    orgPerPlayer: num(d?.orgPerPlayer, DEFAULT_CONFIG.orgPerPlayer),
+    statuses, organizers,
+    opening: legacy ? {} : rec(d?.opening, isNum),
+    fromDate: legacy || typeof d?.fromDate !== 'string' ? '' : d.fromDate,
+    telegram: rec(d?.telegram, isStr),
   };
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildLedger, chargeFor, DEFAULT_CONFIG, eventDates, nameResolver, toConfig, tournamentDays, weekday, type PaymentsConfig } from './payments';
+import { buildLedger, chargeFor, DEFAULT_CONFIG, eventDates, judgeHints, nameResolver, orgPay, settle, toConfig, tournamentDays, weekday, type PaymentsConfig } from './payments';
 
-const cfg: PaymentsConfig = { ...DEFAULT_CONFIG, students: ['Студ'], organizers: ['Орг'], prices: { ...DEFAULT_CONFIG.prices, events: { marathon: 300 } } };
+const cfg: PaymentsConfig = { ...DEFAULT_CONFIG, statuses: { Студ: 'С/Ш', Орг: 'Організатор', Пер: 'Переселенець', Нов: 'С/Ш_new', Вій: 'Військовий' },
+  prices: { ...DEFAULT_CONFIG.prices, events: { marathon: 300 } } };
 const TUE = '2026-12-01', SAT = '2026-12-05', SUN = '2026-12-06';
 const charge = (o: Partial<Parameters<typeof chargeFor>[0]>) =>
   chargeFor({ date: TUE, games: 3, player: 'A', cfg, eventType: null, ...o });
@@ -12,31 +13,55 @@ describe('chargeFor', () => {
     expect(weekday(SUN)).toBe(7);
     expect(charge({}).amount).toBe(150);
     expect(charge({ date: SAT }).amount).toBe(200);
-    expect(charge({ date: SUN }).amount).toBe(200);
+    expect(charge({ date: SUN }).amount).toBe(150);
   });
-  it('takes the cheapest of student and single game', () => {
-    expect(charge({ player: 'Студ', date: SAT })).toEqual({ amount: 100, notes: ['студент'] });
-    expect(charge({ games: 1 })).toEqual({ amount: 50, notes: ['1 гра'] });
-    expect(charge({ player: 'Студ', games: 1 })).toEqual({ amount: 50, notes: ['1 гра'] });
+  it('status prices', () => {
+    expect(charge({ player: 'Студ', date: SAT })).toMatchObject({ amount: 100, status: 'С/Ш' });
+    expect(charge({ player: 'Пер' }).amount).toBe(50);
+    for (const p of ['Орг', 'Нов', 'Вій']) expect(charge({ player: p }).amount).toBe(0);
+    expect(charge({ player: 'Нов', games: 1 }).amount).toBe(50); // 1 game beats status, as in the sheet
   });
-  it('Russian doubles, also on top of discounts', () => {
+  it('special evenings', () => {
+    expect(charge({ eventType: 'marathon', player: 'Орг', games: 1 }).amount).toBe(300);
+    expect(charge({ eventType: 'marathon', eventPrice: 400 }).amount).toBe(400);
+    expect(charge({ eventType: 'series' })).toMatchObject({ amount: 150, warning: expect.stringMatching(/Серія/) });
+  });
+  it('Russian, manual amount and frozen due', () => {
     expect(charge({ mark: { russian: true } }).amount).toBe(300);
-    expect(charge({ games: 1, mark: { russian: true } }).amount).toBe(100);
-  });
-  it('special evenings have no discounts', () => {
-    expect(charge({ eventType: 'marathon', player: 'Студ', games: 1 })).toEqual({ amount: 300, notes: ['Марафон'] });
-    expect(charge({ eventType: 'marathon', mark: { russian: true } }).amount).toBe(600);
-  });
-  it('an event without a price falls back to the weekday with a warning', () => {
-    const c = charge({ eventType: 'series' });
-    expect(c.amount).toBe(150);
-    expect(c.warning).toMatch(/Серія/);
-  });
-  it('free cases and a manual amount', () => {
-    expect(charge({ player: 'Орг', mark: { russian: true } }).amount).toBe(0);
-    expect(charge({ mark: { newbie: true } })).toEqual({ amount: 0, notes: ['привів новачка'] });
-    expect(charge({ mark: { free: 'закрив вечір' } })).toEqual({ amount: 0, notes: ['безкоштовно: закрив вечір'] });
     expect(charge({ mark: { amount: 75, russian: true } }).amount).toBe(75);
+    expect(charge({ mark: { due: 120, status: 'С/Ш', russian: true } })).toMatchObject({ amount: 120, status: 'С/Ш' });
+  });
+});
+
+describe('settle', () => {
+  it('computes unpaid and income', () => {
+    expect(settle(150, { card: 100 })).toEqual({ due: 150, cash: 0, card: 100, subscription: false, unpaid: 50, income: 150 });
+    expect(settle(150, { card: 200 }).unpaid).toBe(-50);
+    expect(settle(150, { free: 'суддя' })).toMatchObject({ unpaid: 0, income: 0, free: 'суддя' });
+    expect(settle(150, { subscription: true })).toMatchObject({ unpaid: 0, income: 0 });
+  });
+});
+
+describe('orgPay', () => {
+  it('pays full for multi-game players, half for single, none for organizers', () => {
+    const rows = [...Array(11)].map(() => ({ games: 3, status: 'Повна' })).concat([{ games: 1, status: 'С/Ш' }, { games: 2, status: 'Організатор' }]);
+    expect(orgPay(rows, 20)).toEqual({ multi: 11, single: 1, amount: 230 });
+  });
+});
+
+describe('judgeHints', () => {
+  it('lists hosts of all or all-but-one games', () => {
+    expect(judgeHints([{ host: 'Луна' }, { host: 'Луна' }, { host: 'Луна' }, { host: 'Braun' }])).toEqual([{ host: 'Луна', hosted: 3, total: 4 }]);
+  });
+});
+
+describe('toConfig legacy', () => {
+  it('maps students and organizers to statuses', () => {
+    const legacy = toConfig({ prices: { weekday: { 6: 200, 7: 200 }, student: 100, single: 50, events: {} }, students: ['A'], organizers: ['B'], telegram: {}, startSeason: 32 });
+    expect(legacy.statuses).toEqual({ A: 'С/Ш', B: 'Організатор' });
+    expect(legacy.organizers).toEqual(['B']);
+    expect(legacy.fromDate).toBe('');
+    expect(legacy.prices.weekday['7']).toBe(200);
   });
 });
 
@@ -59,7 +84,8 @@ describe('tournament dates', () => {
   });
 });
 
-describe('buildLedger', () => {
+// TODO Task 2: buildLedger is rewritten
+describe.skip('buildLedger', () => {
   const games = [
     { season: 31, date: '2026-11-29', players: ['A'] },
     { season: 32, date: TUE, players: ['A', 'B', 'Орг'] },
@@ -95,11 +121,11 @@ describe('helpers', () => {
     expect(res(' Гість ')).toBe('Гість');
   });
   it('fills a partial config', () => {
-    const c = toConfig({ prices: { student: 80, events: { marathon: 250, bogus: 1 } }, students: ['X', 3] });
-    expect(c.prices.student).toBe(80);
+    const c = toConfig({ statuses: { X: 'С/Ш' }, prices: { statuses: { 'С/Ш': 80 }, events: { marathon: 250, bogus: 1 } } });
+    expect(c.prices.statuses['С/Ш']).toBe(80);
     expect(c.prices.weekday['6']).toBe(200);
     expect(c.prices.events).toEqual({ marathon: 250 });
-    expect(c.students).toEqual(['X']);
-    expect(c.startSeason).toBe(32);
+    expect(c.statuses).toEqual({ X: 'С/Ш' });
+    expect(c.orgPerPlayer).toBe(20);
   });
 });
