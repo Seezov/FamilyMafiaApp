@@ -28,9 +28,10 @@ evenings and debt in their profile — so nobody has to ask her.
 **Due** for a player on an evening, first match wins:
 1. Evening type «Марафон» → the evening's marathon price, for everyone including organizers.
 2. Played exactly 1 game that evening → `single` (50).
-3. Price of the player's **status**: Повна 150, С/Ш 100, Переселенець 50, Організатор 0, С/Ш_new 0, Військовий 0.
+3. Price of the player's **status**: Повна = weekday price (see below), С/Ш 100, Переселенець 50, Організатор 0, С/Ш_new 0, Військовий 0.
    Unknown/no status → Повна.
-No weekday difference (Saturday is 150 too). Per-player extras that change **due**: «своя сума» (wins over everything) and
+Exception to the sheet (owner, 2026-12-12): **Saturday costs 200** for «Повна» — the «Повна» price comes from the
+existing per-weekday table in settings (Sat 200, others 150 by default; editable); other status prices do not depend on the day. Per-player extras that change **due**: «своя сума» (wins over everything) and
 «російською ×2» (applied last, also on marathons). *(Builder's call)* Other special types the site knows (series, minicap,
 bigcap, tournament) behave like a marathon when their price is set (everyone pays it, before the 1-game rule); unset →
 ordinary rules. Her sheet only ever uses «Звичайний» and «Марафон».
@@ -67,7 +68,7 @@ outside an evening; the existing collection stays for that).
 
 ## Data (Firestore)
 - `payments/config` (existing doc, fields reshaped):
-  `prices: {statuses: {name → price}, single, events: {type → price}, marathon? (default price of a marathon evening)}`,
+  `prices: {weekday: {'1'..'7'} (price of «Повна»), statuses: {name → price}, single, events: {type → price}, marathon? (default price of a marathon evening)}`,
   `orgPerPlayer`, `statuses: {player → status}` (replaces `students`), `opening: {player → amount}`, `fromDate: 'YYYY-MM-DD'`
   (replaces `startSeason`), `telegram` (kept). Status names are an editable list (the six above seeded).
 - `paymentDays/{date}`: `eventType`, `eventPrice?` (marathon price for this evening, overrides config), `organizer`,
