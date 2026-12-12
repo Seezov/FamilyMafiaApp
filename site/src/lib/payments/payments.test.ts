@@ -190,6 +190,14 @@ describe('snapshot round trip and dayToDoc', () => {
     expect('eventPrice' in doc).toBe(false);
     expect(dayToDoc(view, {}, { eventType: 'marathon', eventPrice: 300, organizer: '' })).toMatchObject({ eventType: 'marathon', eventPrice: 300 });
   });
+  it('dayToDoc leaves no undefined values (Firestore rejects them)', () => {
+    const view = run().days[0];
+    const edits = { Скай: { card: undefined, cash: 150, free: undefined, receiver: 'Луна' } };
+    const doc = dayToDoc(view, edits, { eventType: null, eventPrice: undefined, organizer: '' });
+    expect(Object.keys(doc.marks['Скай']).sort()).toEqual(['cash', 'due', 'receiver', 'status']);
+    for (const m of Object.values(doc.marks)) expect(Object.values(m)).not.toContain(undefined);
+    expect(Object.values(doc)).not.toContain(undefined);
+  });
   it('recompute: edits without status/due get the current rules, then freeze', () => {
     const frozen = { ...day, marks: { ...day.marks, Ростішка: { due: 100, status: 'С/Ш', card: 50 } } };
     const old = run({ days: [frozen] }).days[0];

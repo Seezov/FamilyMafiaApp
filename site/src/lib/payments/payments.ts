@@ -263,12 +263,17 @@ export function snapshotFromDoc(d: Record<string, unknown>): DebtSnapshot {
   };
 }
 
-/** A day's document from the edited table. Every row's status and due are written from its charge, so the price stays frozen. */
+/**
+ * A day's document from the edited table. Every row's status and due are written from its charge, so the price stays frozen.
+ * [view] must be built with the edits applied, so the frozen values come from the edited marks. Undefined fields are dropped
+ * (Firestore rejects them).
+ */
 export function dayToDoc(view: DayView, edits: Record<string, Mark>, head: { eventType: DayDoc['eventType']; eventPrice?: number; organizer: string }): DayDoc {
   const marks: Record<string, Mark> = {};
   for (const r of view.rows) {
     const mark = edits[r.player] ?? r.mark ?? {};
-    marks[r.player] = { ...mark, status: r.charge.status, due: r.charge.amount };
+    const defined = Object.fromEntries(Object.entries(mark).filter(([, v]) => v !== undefined)) as Mark;
+    marks[r.player] = { ...defined, status: r.charge.status, due: r.charge.amount };
   }
   return {
     date: view.date, eventType: head.eventType,

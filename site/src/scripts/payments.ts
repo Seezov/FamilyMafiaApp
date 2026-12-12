@@ -1,62 +1,120 @@
-// /payments/: admins see who owes for club evenings, mark payments and per-evening exceptions.
+// /payments/ («Фінанси»): finance users mark who paid for each evening, see debts, pay off old debt, edit prices.
+// After every load and save the page rewrites the players' playerDebts snapshots that changed («Мої борги» on /account/).
 import { onClubUser, signIn, signOutUser, type ClubAdmin } from '../lib/club/store';
-import { buildLedger, isEventType, type DayDoc, type EventType, type Mark, type PaymentsConfig } from '../lib/payments/payments';
-import { configForm, dayCard, debtRows } from '../lib/payments/render';
-import { addRecord, deleteRecord, explainError, loadPayments, saveConfig, saveDay, type PaymentsData } from '../lib/payments/store';
+import {
+  buildLedger, dayToDoc, FULL, isEventType, kyivToday, parseOpening, snapshotWrites, stableJson,
+  type DayDoc, type DayView, type EventType, type Mark, type PaymentsConfig,
+} from '../lib/payments/payments';
+import { configForm, dayBlock, debtTable, kpis } from '../lib/payments/render';
+import { esc } from '../lib/appeals/render';
+import {
+  addRecord, deleteRecord, explainError, loadPayments, saveConfig, saveDay, writeSnapshots, type PaymentsData,
+} from '../lib/payments/store';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const today = () => new Date().toLocaleDateString('sv-SE');
 
 let user: ClubAdmin | null | 'not-host' = null;
 let data: PaymentsData | null = null;
+let ledger: ReturnType<typeof buildLedger> | null = null;
 let open: string | null = null;
 let paying: string | null = null;
 const openDays = new Set<string>();
+let firstLoad = true;
 let busy = false;
-const isAdmin = () => typeof user === 'object' && user !== null && user.admin;
+let synced = '';
+const finance = (): ClubAdmin | null => (typeof user === 'object' && user?.finance ? user : null);
 
 function say(text: string, error = false) {
   $('msg').textContent = text;
-  $('msg').classList.toggle('error', error);
+  $('msg').className = error ? 'msg msg-error' : 'msg';
+}
+
+/** Rewrites the changed playerDebts snapshots; returns how many were written. */
+async function syncSnapshots(u: ClubAdmin): Promise<number> {
+  if (!data || !ledger) return 0;
+  const writes = snapshotWrites(ledger.players, data.existing);
+  const n = await writeSnapshots(writes, u);
+  for (const [key, snap] of writes) data.existing.set(key, stableJson(snap));
+  return n;
 }
 
 async function refresh() {
-  if (!isAdmin()) { data = null; render(); return; }
+  const u = finance();
+  if (!u) { data = null; ledger = null; render(); return; }
   $('state').textContent = 'Завантаження…';
   try {
     data = await loadPayments();
+    ledger = buildLedger(data);
+    if (firstLoad && ledger.days[0]) openDays.add(ledger.days[0].date);
+    firstLoad = false;
   } catch (e) {
-    data = null;
+    data = null; ledger = null;
     say(explainError(e), true);
   }
   render();
+  if (!data) return;
+  try {
+    synced = `оновлено профілів: ${await syncSnapshots(u)}`;
+  } catch (e) {
+    synced = 'профілі не оновлено';
+    say(`Профілі гравців не оновлено. ${explainError(e)}`, true);
+  }
+  renderState();
 }
 
-function render() {
-  $('who').textContent = user === null ? 'Не увійшов' : user === 'not-host' ? 'Не ведучий — немає доступу'
-    : `${user.name}${user.admin ? ' (адмін)' : ' — не адмін, немає доступу'}`;
-  $('sign-in').hidden = user !== null;
-  $('sign-out').hidden = user === null;
-  $('content').hidden = !data;
-  if (!data) { $('state').textContent = isAdmin() ? '' : 'Лише для адмінів'; return; }
-  const l = buildLedger(data);
-  const debt = l.players.reduce((s, p) => s + Math.max(p.debt, 0), 0);
-  const debtors = l.players.filter((p) => p.debt > 0).length;
-  $('state').textContent = `${debtors} боржників · разом ${Math.round(debt)} ₴ · з сезону ${data.cfg.startSeason}`;
-  $('debts').innerHTML = debtRows(l.players, { open, paying, onlyDebtors: ($('only-debtors') as HTMLInputElement).checked, today: today() });
-  $('days').innerHTML = l.days.length ? l.days.map((d) => dayCard(d, openDays.has(d.date))).join('') : '<p class="muted">Ще немає вечорів у цих сезонах.</p>';
-  const cf = $('config') as HTMLFormElement;
-  if (!cf.dataset.filled) { cf.innerHTML = configForm(data.cfg); cf.dataset.filled = '1'; }
-  $('roster').innerHTML = data.roster.map((n) => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+function renderState() {
+  if (!ledger || !data) return;
+  const from = data.cfg.fromDate ? ` · з ${data.cfg.fromDate.split('-').reverse().join('.')}` : '';
+  $('state').textContent = `${ledger.days.length} вечорів${from}${synced ? ` · ${synced}` : ''}`;
+}
+
+const dayOpts = (date: string) => ({
+  open: openDays.has(date), organizers: data?.cfg.organizers ?? [], statuses: [FULL, ...Object.keys(data?.cfg.prices.statuses ?? {})],
+});
+
+function renderDay(date: string) {
+  const view = ledger?.days.find((d) => d.date === date);
+  const el = document.querySelector<HTMLFormElement>(`form.fin-day[data-date="${date}"]`);
+  if (view && el) el.outerHTML = dayBlock(view, dayOpts(date));
+  lockButtons();
+}
+
+function renderDebts() {
+  if (!ledger) return;
+  $('debts').innerHTML = debtTable(ledger.players, { onlyDebtors: $<HTMLInputElement>('only-debtors').checked, open, paying, today: kyivToday() });
+  lockButtons();
+}
+
+function lockButtons() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#content button')) b.disabled = busy;
 }
 
-async function run(work: () => Promise<unknown>, done: string) {
-  if (!isAdmin() || busy) return;
+function render() {
+  const u = typeof user === 'object' ? user : null;
+  $('who').textContent = user === null ? 'Не увійшов' : user === 'not-host' ? 'Немає доступу (не ведучий)'
+    : `${u!.name}${u!.finance ? '' : ' — немає позначки finance, доступу немає'}`;
+  $('sign-in').hidden = user !== null;
+  $('sign-out').hidden = user === null;
+  $('content').hidden = !data;
+  if (!data || !ledger) { $('state').textContent = ''; return; }
+  renderState();
+  $('kpis').innerHTML = kpis(ledger, kyivToday().slice(0, 7));
+  $('days').innerHTML = ledger.days.length ? ledger.days.map((d) => dayBlock(d, dayOpts(d.date))).join('')
+    : '<p class="muted">Ще немає вечорів (ігри з сезону 32, з дати в налаштуваннях).</p>';
+  renderDebts();
+  const cf = $<HTMLFormElement>('config');
+  if (!cf.dataset.filled) { cf.innerHTML = configForm(data.cfg, data.roster); cf.dataset.filled = '1'; }
+  lockButtons();
+}
+
+async function run(work: (u: ClubAdmin) => Promise<unknown>, done: string) {
+  const u = finance();
+  if (!u || busy) return;
   busy = true;
-  render();
+  lockButtons();
+  say('Зберігаю…');
   try {
-    await work();
+    await work(u);
     say(done);
   } catch (e) {
     say(explainError(e), true);
@@ -66,90 +124,194 @@ async function run(work: () => Promise<unknown>, done: string) {
   }
 }
 
+/** A number field: empty = absent; otherwise a non-negative number. */
+function numberOf(el: HTMLInputElement | null, label: string, errors: string[]): number | undefined {
+  const v = el?.value.trim() ?? '';
+  if (v === '') return undefined;
+  const n = Number(v.replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0) { errors.push(`${label}: «${v}» — не число`); return undefined; }
+  return n;
+}
+
+/**
+ * The evening's document from its form. Rows keep their frozen status/due unless [recompute], the evening's type or
+ * price changed, the row's «×2» changed or its status was picked anew. The view is rebuilt with the edits applied, so
+ * what gets frozen comes from the edited marks.
+ */
+function readDay(f: HTMLFormElement, view: DayView, recompute: boolean): DayDoc | string {
+  const d = data!;
+  const errors: string[] = [];
+  const field = (n: string) => f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement | null;
+  const t = field('eventType')?.value ?? '';
+  const eventType: DayDoc['eventType'] = t === 'none' ? 'none' : isEventType(t) ? t : null;
+  const eventPrice = numberOf(field('eventPrice') as HTMLInputElement | null, 'Ціна вечора', errors);
+  const organizer = field('organizer')?.value ?? '';
+  const stored = d.days.find((x) => x.date === view.date);
+  const headChanged = eventType !== (stored?.eventType ?? null) || eventPrice !== stored?.eventPrice;
+  const edits: Record<string, Mark> = {};
+  for (const tr of f.querySelectorAll<HTMLTableRowElement>('tbody tr[data-p]')) {
+    const player = tr.dataset.p!;
+    const row = view.rows.find((r) => r.player === player);
+    if (!row) continue;
+    const prev = row.mark ?? {};
+    const q = <T extends Element>(n: string) => tr.querySelector<T>(`[name="${n}"]`);
+    const m: Mark = {};
+    const cash = numberOf(q('cash'), `${player}, готівка`, errors);
+    const card = numberOf(q('card'), `${player}, карта`, errors);
+    const amount = numberOf(q('amount'), `${player}, своя сума`, errors);
+    if (cash !== undefined) m.cash = cash;
+    if (card !== undefined) m.card = card;
+    if (amount !== undefined) m.amount = amount;
+    if (q<HTMLInputElement>('subscription')?.checked) m.subscription = true;
+    if (q<HTMLInputElement>('russian')?.checked) m.russian = true;
+    const free = q<HTMLInputElement>('free')?.value.trim() ?? '';
+    if (free) m.free = free;
+    const receiver = q<HTMLSelectElement>('receiver')?.value ?? '';
+    if (receiver && receiver !== organizer) m.receiver = receiver;
+    const status = q<HTMLSelectElement>('status')?.value ?? row.charge.status;
+    if (status !== row.charge.status) m.status = status;
+    else if (!recompute && !headChanged) {
+      if (prev.status !== undefined) m.status = prev.status;
+      if (prev.due !== undefined && !!prev.russian === !!m.russian) m.due = prev.due;
+    }
+    edits[player] = m;
+  }
+  if (errors.length) return errors.join('; ');
+  const head = { eventType, ...(eventPrice !== undefined ? { eventPrice } : {}), organizer };
+  const draft: DayDoc = { date: view.date, ...head, marks: edits };
+  const rebuilt = buildLedger({ ...d, days: [...d.days.filter((x) => x.date !== view.date), draft] }).days.find((x) => x.date === view.date);
+  if (!rebuilt) return 'Вечір зник із розрахунку — онови сторінку.';
+  return dayToDoc(rebuilt, edits, head);
+}
+
+function saveEvening(date: string, recompute: boolean) {
+  const f = document.querySelector<HTMLFormElement>(`form.fin-day[data-date="${date}"]`);
+  const view = ledger?.days.find((d) => d.date === date);
+  if (!f || !view || !data) return;
+  const doc = readDay(f, view, recompute);
+  if (typeof doc === 'string') return say(doc, true);
+  void run((u) => saveDay(doc, u), recompute ? 'Вечір перераховано і збережено.' : 'Вечір збережено.');
+}
+
 document.addEventListener('click', (ev) => {
-  const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]');
+  const b = (ev.target as HTMLElement).closest<HTMLElement>('#content [data-act]');
   if (!b || busy) return;
   const p = b.dataset.p ?? null;
   switch (b.dataset.act) {
-    case 'open': open = open === p ? null : p; break;
-    case 'pay': paying = paying === p ? null : p; break;
+    case 'toggle-day': {
+      const date = b.dataset.date!;
+      if (openDays.has(date)) openDays.delete(date); else openDays.add(date);
+      renderDay(date);
+      return;
+    }
+    case 'judge-free': {
+      const tr = [...document.querySelectorAll<HTMLTableRowElement>(`form.fin-day[data-date="${b.dataset.date}"] tbody tr[data-p]`)]
+        .find((x) => x.dataset.p === p);
+      const input = tr?.querySelector<HTMLInputElement>('[name="free"]');
+      if (input) { input.value = 'суддя'; (b as HTMLButtonElement).disabled = true; say(`${p}: безкоштовно (суддя) — натисни «Зберегти».`); }
+      return;
+    }
+    case 'recompute':
+      if (confirm('Перерахувати вечір за поточними цінами і статусами та зберегти?')) saveEvening(b.dataset.date!, true);
+      return;
+    case 'open': open = open === p ? null : p; paying = null; break;
+    case 'pay': paying = p; break;
     case 'pay-cancel': paying = null; break;
     case 'del-record':
       if (confirm('Видалити цю оплату?')) void run(() => deleteRecord(b.dataset.id!), 'Оплату видалено.');
       return;
     default: return;
   }
-  render();
+  renderDebts();
 });
 
-document.addEventListener('toggle', (ev) => {
-  const d = ev.target as HTMLElement;
-  if (d instanceof HTMLDetailsElement && d.dataset.date) {
-    if (d.open) openDays.add(d.dataset.date); else openDays.delete(d.dataset.date);
+function configErrors(list: string[]) {
+  $('cfg-msg').innerHTML = list.length ? `<p>Не збережено, виправ:</p><ul>${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+}
+
+/** Settings form → config; error lines instead when a name is not in the roster or a line cannot be read. */
+function readConfig(f: HTMLFormElement): PaymentsConfig | string[] {
+  const d = data!;
+  const errors: string[] = [];
+  const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement | null)?.value.trim() ?? '';
+  const num = (n: string, label: string) => numberOf(f.elements.namedItem(n) as HTMLInputElement | null, label, errors);
+  const required = (n: string, label: string) => {
+    const x = num(n, label);
+    if (x === undefined && v(n) === '') errors.push(`${label}: порожньо`);
+    return x ?? 0;
+  };
+  const lines = (n: string) => [...new Set(v(n).split('\n').map((s) => s.trim()).filter(Boolean))];
+  const roster = new Set(d.roster);
+  const known = (raw: string, where: string) => {
+    const name = d.resolve(raw);
+    if (!roster.has(name)) errors.push(`${where}: «${raw}» немає в ростері`);
+    return name;
+  };
+
+  const weekday: Record<string, number> = {};
+  for (let i = 1; i <= 7; i++) weekday[String(i)] = required(`wd${i}`, `Ціна «${FULL}», день ${i}`);
+  const events: PaymentsConfig['prices']['events'] = {};
+  for (const k of ['marathon', 'series', 'minicap', 'bigcap', 'tournament'] as EventType[]) {
+    const x = num(`ev-${k}`, `Ціна «${k}»`);
+    if (x !== undefined) events[k] = x;
   }
-}, true);
+  const statusPrices: Record<string, number> = {};
+  for (const line of lines('statusPrices')) {
+    const m = line.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)$/);
+    if (!m) { errors.push(`Статуси і ціни: «${line}» — потрібно «Статус⇥ціна»`); continue; }
+    if (m[1].trim() !== FULL) statusPrices[m[1].trim()] = Number(m[2].replace(',', '.'));
+  }
+  const statuses: Record<string, string> = {};
+  for (const line of lines('statuses')) {
+    const m = line.includes('\t') ? line.match(/^(.+?)\t+(.+)$/) : line.match(/^(.+)\s+(\S+)$/);
+    if (!m) { errors.push(`Статуси гравців: «${line}» — потрібно «Гравець⇥статус»`); continue; }
+    const status = m[2].trim();
+    if (status !== FULL && !(status in statusPrices)) { errors.push(`Статуси гравців: статусу «${status}» немає в списку цін`); continue; }
+    const name = known(m[1].trim(), 'Статуси гравців');
+    if (status !== FULL) statuses[name] = status;
+  }
+  const organizers = [...new Set(lines('organizers').map((n) => known(n, 'Організатори')))];
+  const opening = parseOpening(v('opening'), d.resolve, roster);
+  for (const n of opening.unknown) errors.push(`Сальдо: «${n}» немає в ростері`);
+  for (const l of opening.invalid) errors.push(`Сальдо: не розібрав рядок «${l}»`);
+  const telegram: Record<string, string> = {};
+  for (const line of lines('telegram')) {
+    const m = line.match(/^(.*\S)\s+(@?[A-Za-z0-9_]{3,})$/);
+    if (!m) { errors.push(`Telegram: «${line}» — потрібно «Ім'я @нік»`); continue; }
+    telegram[known(m[1], 'Telegram')] = m[2].startsWith('@') ? m[2] : `@${m[2]}`;
+  }
+  const fromDate = v('fromDate');
+  if (errors.length) return errors;
+  return {
+    prices: { weekday, statuses: statusPrices, single: required('single', '1 гра'), events },
+    orgPerPlayer: required('orgPerPlayer', 'Оргу за гравця'),
+    statuses, organizers, opening: opening.balances, fromDate, telegram,
+  };
+}
 
 document.addEventListener('submit', (ev) => {
   const f = ev.target as HTMLFormElement;
-  const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
-  if (f.classList.contains('pay')) {
-    ev.preventDefault();
+  if (!f.closest('#content')) return;
+  ev.preventDefault();
+  if (busy) return;
+  if (f.classList.contains('fin-day')) saveEvening(f.dataset.date!, false);
+  else if (f.classList.contains('fin-pay')) {
+    const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
     const amount = Number(v('amount'));
     if (!(amount > 0)) return say('Сума має бути більшою за 0.', true);
     const player = f.dataset.p!;
-    void run(async () => { await addRecord({ player, amount, date: v('date'), note: v('note') }, user as ClubAdmin); paying = null; },
+    void run(async (u) => { await addRecord({ player, amount, date: v('date'), note: v('note') }, u); paying = null; },
       `Оплату ${amount} ₴ від ${player} збережено.`);
-  } else if (f.classList.contains('day-form')) {
-    ev.preventDefault();
-    const date = f.dataset.date!;
-    const t = v('eventType');
-    const marks: Record<string, Mark> = {};
-    for (const tr of f.querySelectorAll<HTMLTableRowElement>('tbody tr')) {
-      const mode = (tr.querySelector('[name=mode]') as HTMLSelectElement).value;
-      const val = (tr.querySelector('[name=val]') as HTMLInputElement).value.trim();
-      const m: Mark = {};
-      if (mode === 'newbie') m.newbie = true;
-      if (mode === 'free') m.free = val;
-      if (mode === 'amount') {
-        const a = Number(val.replace(',', '.'));
-        if (!(a >= 0) || val === '') return say(`${tr.dataset.p}: «Своя сума» — введи число.`, true);
-        m.amount = a;
-      }
-      if ((tr.querySelector('[name=russian]') as HTMLInputElement).checked) m.russian = true;
-      if (Object.keys(m).length) marks[tr.dataset.p!] = m;
-    }
-    const day: DayDoc = { date, eventType: t === 'none' ? 'none' : isEventType(t) ? t : null, marks };
-    void run(() => saveDay(day, user as ClubAdmin), 'Вечір збережено.');
   } else if (f.id === 'config') {
-    ev.preventDefault();
-    const num = (n: string) => (v(n) === '' ? undefined : Number(v(n)));
-    const lines = (n: string) => [...new Set(v(n).split('\n').map((s) => s.trim()).filter(Boolean))];
-    const weekday: Record<string, number> = {};
-    for (let i = 1; i <= 7; i++) weekday[String(i)] = num(`wd${i}`) ?? 0;
-    const events: PaymentsConfig['prices']['events'] = {};
-    for (const k of ['marathon', 'series', 'minicap', 'bigcap', 'tournament'] as EventType[]) {
-      const x = num(`ev-${k}`);
-      if (x !== undefined) events[k] = x;
-    }
-    const telegram: Record<string, string> = {};
-    for (const line of lines('telegram')) {
-      const m = line.match(/^(.*\S)\s+(@?[A-Za-z0-9_]{3,})$/);
-      if (!m) return say(`Telegram: не розібрав рядок «${line}» — потрібно «Ім'я @нік».`, true);
-      telegram[m[1]] = m[2].startsWith('@') ? m[2] : `@${m[2]}`;
-    }
-    const cfg: PaymentsConfig = {
-      prices: { weekday, student: num('student') ?? 0, single: num('single') ?? 0, events },
-      students: lines('students'), organizers: lines('organizers'), telegram, startSeason: num('startSeason') ?? 32,
-    };
-    const known = new Set(data?.roster ?? []);
-    const unknown = [...cfg.students, ...cfg.organizers, ...Object.keys(telegram)].filter((n) => !known.has(n));
-    void run(async () => { await saveConfig(cfg, user as ClubAdmin); delete f.dataset.filled; },
-      `Налаштування збережено.${unknown.length ? ` Увага, немає в ростері: ${unknown.join(', ')}.` : ''}`);
+    const cfg = readConfig(f);
+    configErrors(Array.isArray(cfg) ? cfg : []);
+    if (Array.isArray(cfg)) return say('Налаштування не збережено — див. список під формою.', true);
+    void run(async (u) => { await saveConfig(cfg, u); delete f.dataset.filled; }, 'Налаштування збережено.');
   }
 });
 
-$('only-debtors').addEventListener('change', render);
+$('only-debtors').addEventListener('change', renderDebts);
 $('sign-in').addEventListener('click', () => void signIn().catch((e) => say(String(e), true)));
 $('sign-out').addEventListener('click', () => void signOutUser());
-onClubUser((u) => { user = u; void refresh(); });
+onClubUser((u) => { user = u; firstLoad = true; void refresh(); });
 render();
