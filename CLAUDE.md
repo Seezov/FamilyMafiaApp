@@ -105,7 +105,7 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   with `JAVA_HOME="/c/Program Files/Android/AndroidStudio/jbr"` and its `bin` on `PATH`). Seasons with `"source": "firestore"` are read over
   REST by `FirestoreService`; `games-watch.yml` rebuilds the site hourly when a `profiles` document or
   `meta/state.updatedAt` changed. Hosts are managed in the Firestore console
-  (`hosts/{email}` = `{name, admin}`). Rules are published from the console's Rules tab.
+  (`hosts/{email}` = `{name, admin, finance}`; `finance` is optional). Rules are published from the console's Rules tab.
 - **Marathons / series:** on `/host/` («Марафон / серія») a host picks type, date, games and 10 players; a random Latin
   square gives each player a new seat every game (`site/src/lib/hosting/seating.ts`), saved in Firestore `series`. In the
   game form the host picks «Марафон · гра N»: seats are filled and the game gets that `label` (shown on the games page;
@@ -189,12 +189,17 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
 - **Attendance & debts:** `/season/N/attendance/` (public) lists who played each game day from
   `games/N.json`. `/payments/` («Фінанси») is for finance users only: `hosts/{email}.finance == true`, set in the
   console (admins are not implicitly finance). One block per evening from the Firestore games (seasons 32+): a player is
-  charged once per game day by status (`payments/config.statuses`: С/Ш 100, Переселенець 50, Організатор/Військовий 0;
-  «Повна» = weekday price, Saturday 200; 1 game = 50; special evenings by event type/price). Status and due are frozen in
-  `paymentDays/{date}` on save; «Перерахувати» re-prices. Payment columns: cash, card, subscription, free; organizer pay
-  is per player of 2+ games. Opening balances (`config.opening`) + `config.fromDate` start the ledger; payments in
-  `paymentRecords`. Each load/save the page writes changed `playerDebts/{playerKey}` snapshots; «Мої борги» on `/account/`
-  reads the player's own and shows evenings from the next Kyiv day. Code: `site/src/lib/payments/` (`payments.ts` pure,
+  charged once per game day by status (`payments/config.statuses` maps player → status; status prices live in
+  `payments/config.prices.statuses`: С/Ш 100, Переселенець 50, Організатор/Військовий 0; «Повна» = weekday price, Saturday
+  200; 1 game = 50; special evenings by event type/price). Status, due and game count are frozen in `paymentDays/{date}` on
+  save (a changed game count un-freezes the due with a warning); «Перерахувати» re-prices. Payment columns: cash, card,
+  subscription, free; a row with money stores its receiver. Organizer pay = `orgPerPlayer` × players with 2+ games + half
+  of it per 1-game player, players with status «Організатор» excluded. Opening balances (`config.opening`) +
+  `config.fromDate` start the ledger; payments in `paymentRecords`. Once `fromDate` is set, each load/save the page writes
+  changed `playerDebts/{playerKey}` snapshots (read rule: approved claim with that key and the same roster `player`);
+  «Мої борги» on `/account/` reads the player's own and shows evenings from the next Kyiv day.
+  Cutover order: set `finance` on `hosts/{email}` → open `/payments/` → set fromDate, opening balances, statuses, Sunday
+  price → save → snapshots go out (none are written while `fromDate` is empty). Code: `site/src/lib/payments/` (`payments.ts` pure,
   `store.ts`, `render.ts`, `mine.ts`), `site/src/scripts/payments.ts`; rules in `firestore.rules`; spec
   `docs/superpowers/specs/2026-12-12-finance-evenings-design.md` (supersedes `2026-10-27-payments-design.md`).
 - Running the prefetch locally leaves a ~650 KB snapshot in `assets/prefetched/`
