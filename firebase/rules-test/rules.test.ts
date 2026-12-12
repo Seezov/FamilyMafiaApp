@@ -719,10 +719,16 @@ describe('appeals', () => {
   });
 });
 
+const FIN = { uid: 'u-fin', email: 'fin@x.com' };
+const seedFinance = () => env.withSecurityRulesDisabled((ctx) =>
+  setDoc(doc(ctx.firestore(), 'hosts', FIN.email), { name: 'Луна', admin: false, finance: true }));
+
 describe('payments', () => {
+  beforeEach(seedFinance);
   const cfgRef = (db: ReturnType<typeof as>) => doc(db, 'payments', 'config');
   const cfg = (u: User, extra: Record<string, unknown> = {}) => ({
-    prices: { weekday: { 1: 150 }, student: 100, single: 50, events: {} }, students: [], organizers: [], telegram: {}, startSeason: 32,
+    prices: { weekday: { 1: 150 }, statuses: { 'С/Ш': 100 }, single: 50, events: {} }, orgPerPlayer: 20,
+    statuses: { A: 'С/Ш' }, organizers: [], opening: { A: 100 }, fromDate: '', telegram: {},
     updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email, ...extra,
   });
   const day = (u: User, extra: Record<string, unknown> = {}) => ({
@@ -732,35 +738,88 @@ describe('payments', () => {
     player: 'A', amount: 150, date: '2026-12-01', note: '', createdAt: serverTimestamp(), createdBy: u.uid, createdByEmail: u.email, ...extra,
   });
 
-  it('only admins read and write the config', async () => {
-    await assertSucceeds(setDoc(cfgRef(as(ADMIN)), cfg(ADMIN)));
-    await assertSucceeds(getDoc(cfgRef(as(ADMIN))));
+  it('only finance users read and write the config', async () => {
+    await assertSucceeds(setDoc(cfgRef(as(FIN)), cfg(FIN)));
+    await assertSucceeds(getDoc(cfgRef(as(FIN))));
+    await assertSucceeds(setDoc(cfgRef(as(FIN)), cfg(FIN, { fromDate: '2026-10-01' })));
+    await assertFails(getDoc(cfgRef(as(ADMIN))));
+    await assertFails(setDoc(cfgRef(as(ADMIN)), cfg(ADMIN)));
     await assertFails(getDoc(cfgRef(as(HOST))));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'payments', 'config')));
     await assertFails(setDoc(cfgRef(as(HOST)), cfg(HOST)));
-    await assertFails(setDoc(cfgRef(as(ADMIN)), cfg(ADMIN, { extra: 1 })));
-    await assertFails(setDoc(cfgRef(as(ADMIN)), cfg(ADMIN, { updatedBy: 'x' })));
-    await assertFails(deleteDoc(cfgRef(as(ADMIN))));
+    await assertFails(setDoc(cfgRef(as(FIN)), cfg(FIN, { extra: 1 })));
+    await assertFails(setDoc(cfgRef(as(FIN)), cfg(FIN, { fromDate: 'soon' })));
+    await assertFails(setDoc(cfgRef(as(FIN)), cfg(FIN, { updatedBy: 'x' })));
+    await assertFails(deleteDoc(cfgRef(as(FIN))));
   });
-  it('days: admins only, date ids, known event types', async () => {
-    await assertSucceeds(setDoc(doc(as(ADMIN), 'paymentDays', '2026-12-01'), day(ADMIN)));
-    await assertSucceeds(setDoc(doc(as(ADMIN), 'paymentDays', '2026-12-02'), day(ADMIN, { eventType: 'marathon' })));
-    await assertFails(setDoc(doc(as(ADMIN), 'paymentDays', '2026-12-03'), day(ADMIN, { eventType: 'party' })));
-    await assertFails(setDoc(doc(as(ADMIN), 'paymentDays', 'tuesday'), day(ADMIN)));
+  it('days: finance only, date ids, known event types, optional price and organizer', async () => {
+    await assertSucceeds(setDoc(doc(as(FIN), 'paymentDays', '2026-12-01'), day(FIN)));
+    await assertSucceeds(setDoc(doc(as(FIN), 'paymentDays', '2026-12-02'), day(FIN, { eventType: 'marathon', eventPrice: 300, organizer: 'Луна' })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentDays', '2026-12-03'), day(FIN, { eventType: 'party' })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentDays', '2026-12-03'), day(FIN, { extra: 1 })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentDays', 'tuesday'), day(FIN)));
+    await assertFails(setDoc(doc(as(ADMIN), 'paymentDays', '2026-12-01'), day(ADMIN)));
+    await assertFails(getDoc(doc(as(ADMIN), 'paymentDays', '2026-12-01')));
     await assertFails(setDoc(doc(as(HOST), 'paymentDays', '2026-12-01'), day(HOST)));
     await assertFails(getDoc(doc(as(HOST), 'paymentDays', '2026-12-01')));
-    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'paymentDays', '2026-12-01')));
+    await assertSucceeds(deleteDoc(doc(as(FIN), 'paymentDays', '2026-12-01')));
   });
-  it('records: admins add and delete, nobody edits', async () => {
+  it('records: finance adds and deletes, nobody edits', async () => {
     const id = 'R0000000000000000001';
-    await assertSucceeds(setDoc(doc(as(ADMIN), 'paymentRecords', id), rec(ADMIN)));
-    await assertFails(setDoc(doc(as(ADMIN), 'paymentRecords', 'R2'), rec(ADMIN, { amount: 0 })));
-    await assertFails(setDoc(doc(as(ADMIN), 'paymentRecords', 'R3'), rec(ADMIN, { createdByEmail: 'x@x.com' })));
-    await assertFails(setDoc(doc(as(ADMIN), 'paymentRecords', 'R4'), rec(ADMIN, { extra: 1 })));
+    await assertSucceeds(setDoc(doc(as(FIN), 'paymentRecords', id), rec(FIN)));
+    await assertSucceeds(getDoc(doc(as(FIN), 'paymentRecords', id)));
+    await assertFails(setDoc(doc(as(FIN), 'paymentRecords', 'R2'), rec(FIN, { amount: 0 })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentRecords', 'R3'), rec(FIN, { createdByEmail: 'x@x.com' })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentRecords', 'R4'), rec(FIN, { extra: 1 })));
+    await assertFails(setDoc(doc(as(ADMIN), 'paymentRecords', 'R5'), rec(ADMIN)));
     await assertFails(setDoc(doc(as(HOST), 'paymentRecords', 'R5'), rec(HOST)));
-    await assertFails(updateDoc(doc(as(ADMIN), 'paymentRecords', id), { amount: 1 }));
+    await assertFails(updateDoc(doc(as(FIN), 'paymentRecords', id), { amount: 1 }));
+    await assertFails(getDoc(doc(as(ADMIN), 'paymentRecords', id)));
     await assertFails(getDoc(doc(as(HOST), 'paymentRecords', id)));
-    await assertFails(deleteDoc(doc(as(HOST), 'paymentRecords', id)));
-    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'paymentRecords', id)));
+    await assertFails(deleteDoc(doc(as(ADMIN), 'paymentRecords', id)));
+    await assertSucceeds(deleteDoc(doc(as(FIN), 'paymentRecords', id)));
+  });
+});
+
+describe('playerDebts', () => {
+  beforeEach(seedFinance);
+  const debts = (u: User, extra: Record<string, unknown> = {}) => ({
+    player: 'Braun', debt: 150, opening: 0, evenings: [{ date: '2026-12-01', due: 150 }], records: [],
+    updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email, ...extra,
+  });
+  const seed = (key: string) => env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'playerDebts', key), { player: key, debt: 1, opening: 0, evenings: [], records: [], updatedAt: new Date(), updatedBy: FIN.uid, updatedByEmail: FIN.email }));
+
+  it('finance users write and read; the stamp and shape are enforced', async () => {
+    await assertSucceeds(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN)));
+    await assertSucceeds(getDoc(doc(as(FIN), 'playerDebts', 'braun')));
+    await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { extra: 1 })));
+    await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { updatedBy: 'x' })));
+    await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { updatedAt: new Date() })));
+    await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { debt: 'lots' })));
+    await assertFails(deleteDoc(doc(as(FIN), 'playerDebts', 'braun')));
+  });
+  it('admins without finance and hosts are denied', async () => {
+    await seed('braun');
+    await assertFails(setDoc(doc(as(ADMIN), 'playerDebts', 'braun'), debts(ADMIN)));
+    await assertFails(getDoc(doc(as(ADMIN), 'playerDebts', 'braun')));
+    await assertFails(setDoc(doc(as(HOST), 'playerDebts', 'braun'), debts(HOST)));
+    await assertFails(getDoc(doc(as(HOST), 'playerDebts', 'braun')));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'playerDebts', 'braun')));
+  });
+  it('an approved player reads only their own, and cannot write', async () => {
+    await seed('braun');
+    await seed('other');
+    await seedApproved(PLAYER);
+    await assertSucceeds(getDoc(doc(as(PLAYER), 'playerDebts', 'braun')));
+    await assertFails(getDoc(doc(as(PLAYER), 'playerDebts', 'other')));
+    await assertFails(setDoc(doc(as(PLAYER), 'playerDebts', 'braun'), debts(PLAYER)));
+    await assertFails(deleteDoc(doc(as(PLAYER), 'playerDebts', 'braun')));
+  });
+  it('a pending claim cannot read', async () => {
+    await seed('braun');
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'claims', PLAYER.uid), { ...claim(PLAYER), createdAt: new Date() }));
+    await assertFails(getDoc(doc(as(PLAYER), 'playerDebts', 'braun')));
   });
 });
