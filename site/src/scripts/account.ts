@@ -12,6 +12,8 @@ import { listSeasonGames } from '../lib/hosting/store';
 import type { GameDoc } from '../lib/hosting/types';
 import { draftError, myGames, parseAmount, type Appeal } from '../lib/appeals/core';
 import { gameTitle, myGameRow } from '../lib/appeals/render';
+import { loadMyDebts, myDebtsHtml } from '../lib/payments/mine';
+import { kyivToday } from '../lib/payments/payments';
 import { editAppeal, explainAppealError, fileAppeal, listMyAppeals, withdrawAppeal } from '../lib/appeals/store';
 
 type P = { name: string; slug: string; games: number; seasons: number };
@@ -46,6 +48,17 @@ async function loadAppeals() {
   renderAppeals();
 }
 
+async function loadDebts() {
+  const panel = $('my-debts');
+  panel.hidden = true;
+  try {
+    const snap = claim?.status === 'approved' ? await loadMyDebts(claim.playerKey) : null;
+    if (!snap) return;
+    $('my-debts-body').innerHTML = myDebtsHtml(snap, kyivToday());
+    panel.hidden = false;
+  } catch { /* the panel is optional: stay hidden */ }
+}
+
 function renderAppeals() {
   $('appeal-games').innerHTML = rows.map(({ game, seat }) => myGameRow(
     { gameId: game.id, title: gameTitle(game), host: game.host, seat, appeal: appeals.get(game.id) ?? null }, openGame === game.id)).join('');
@@ -62,7 +75,7 @@ function show() {
   if (view === 'pending') $('pending-player').textContent = claim!.player;
   if (view === 'settings') renderSettings();
   if (view === 'settings' && invitedAs) { msg(`Готово: тебе привʼязано до гравця «${invitedAs}» за запрошенням адміна. Можеш поставити нік і аватарку.`); invitedAs = null; }
-  if (view === 'settings') loadAppeals(); else $('appeals').hidden = true;
+  if (view === 'settings') { loadAppeals(); loadDebts(); } else { $('appeals').hidden = true; $('my-debts').hidden = true; }
 }
 
 function renderPick() {
