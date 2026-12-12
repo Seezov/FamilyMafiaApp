@@ -225,7 +225,7 @@ export function buildLedger(input: { games: PlayedGame[]; cfg: PaymentsConfig; d
   }
   for (const l of players.values()) {
     l.debt = l.opening + l.unpaid - l.paid;
-    l.records.sort((a, b) => b.date.localeCompare(a.date));
+    l.records.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   }
   return {
     players: [...players.values()].sort((a, b) => b.debt - a.debt || a.player.localeCompare(b.player, 'uk')),
@@ -240,7 +240,41 @@ export function toSnapshot(l: PlayerLedger): DebtSnapshot {
   return {
     player: l.player, debt: l.debt, opening: l.opening,
     evenings: [...l.evenings].sort((a, b) => b.date.localeCompare(a.date)),
-    records: l.records.map((r) => ({ date: r.date, amount: r.amount, note: r.note })),
+    // by date then id: the snapshot must not depend on the order Firestore returned the records in
+    records: [...l.records].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+      .map((r) => ({ date: r.date, amount: r.amount, note: r.note })),
+  };
+}
+
+/** A stored playerDebts doc back into the shape toSnapshot produces: stamp fields dropped, optional fields absent (never null). */
+export function snapshotFromDoc(d: Record<string, unknown>): DebtSnapshot {
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
+  return {
+    player: str(d.player), debt: num(d.debt), opening: num(d.opening),
+    evenings: list(d.evenings).map((e) => ({
+      date: str(e.date), eventType: isEventType(e.eventType) ? e.eventType : null, games: num(e.games), due: num(e.due),
+      cash: num(e.cash), card: num(e.card), subscription: e.subscription === true,
+      ...(typeof e.free === 'string' && e.free ? { free: e.free } : {}),
+      unpaid: num(e.unpaid), notes: Array.isArray(e.notes) ? e.notes.filter((n): n is string => typeof n === 'string') : [],
+    })),
+    records: list(d.records).map((r) => ({ date: str(r.date), amount: num(r.amount), note: str(r.note) })),
+  };
+}
+
+/** A day's document from the edited table. Every row's status and due are written from its charge, so the price stays frozen. */
+export function dayToDoc(view: DayView, edits: Record<string, Mark>, head: { eventType: DayDoc['eventType']; eventPrice?: number; organizer: string }): DayDoc {
+  const marks: Record<string, Mark> = {};
+  for (const r of view.rows) {
+    const mark = edits[r.player] ?? r.mark ?? {};
+    marks[r.player] = { ...mark, status: r.charge.status, due: r.charge.amount };
+  }
+  return {
+    date: view.date, eventType: head.eventType,
+    ...(head.eventPrice !== undefined ? { eventPrice: head.eventPrice } : {}),
+    ...(head.organizer ? { organizer: head.organizer } : {}),
+    marks,
   };
 }
 
@@ -285,19 +319,21 @@ export function visibleEvenings(s: DebtSnapshot, today: string): Evening[] {
 }
 
 /** Pasted «name<TAB or 2+ spaces>amount» lines → opening balances by roster name; unmatched names listed apart. */
-export function parseOpening(text: string, resolve: (raw: string) => string, roster: Set<string>): { balances: Record<string, number>; unknown: string[] } {
+export function parseOpening(text: string, resolve: (raw: string) => string, roster: Set<string>): { balances: Record<string, number>; unknown: string[]; invalid: string[] } {
   const balances: Record<string, number> = {};
   const unknown: string[] = [];
+  const invalid: string[] = [];
   for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
     const m = line.trim().match(/^(.+?)(?:\t+|\s{2,})\s*(\S.*)$/);
-    if (!m) continue;
-    const amount = Number(m[2].replace(/[\s\u00a0]/g, '').replace(',', '.'));
-    if (!Number.isFinite(amount) || amount === 0) continue;
+    const amount = m ? Number(m[2].replace(/[\s\u00a0]/g, '').replace(',', '.')) : NaN;
+    if (!m || !Number.isFinite(amount)) { invalid.push(line.trim()); continue; }
+    if (amount === 0) continue;
     const name = resolve(m[1].trim());
     if (roster.has(name)) balances[name] = (balances[name] ?? 0) + amount;
     else if (!unknown.includes(name)) unknown.push(name);
   }
-  return { balances, unknown };
+  return { balances, unknown, invalid };
 }
 
 /** Game seat names → roster display names (names and nicknames, case-insensitive); unknown names stay as written. */

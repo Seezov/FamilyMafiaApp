@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playerKey } from '../profiles/core';
-import { buildLedger, chargeFor, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, nameResolver, orgPay, parseOpening, settle, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, type PaymentsConfig } from './payments';
+import { buildLedger, chargeFor, dayToDoc, snapshotFromDoc, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, nameResolver, orgPay, parseOpening, settle, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, type PaymentsConfig } from './payments';
 import { cfg as eveCfg, day, games } from './fixtures/2026-04-30';
 
 const cfg: PaymentsConfig = { ...DEFAULT_CONFIG, statuses: { Студ: 'С/Ш', Орг: 'Організатор', Пер: 'Переселенець', Нов: 'С/Ш_new', Вій: 'Військовий' },
@@ -164,11 +164,56 @@ describe('snapshots', () => {
   });
 });
 
+describe('snapshot round trip and dayToDoc', () => {
+  const run = (o: Partial<Parameters<typeof buildLedger>[0]> = {}) => buildLedger({ games, cfg: eveCfg, days: [day], records: [], auto: new Map(), ...o });
+  const rec = (id: string, date: string) => ({ id, player: 'Скай', amount: 10, date, note: '', byEmail: 'a@x' });
+  it('snapshotFromDoc gives back exactly what was written', () => {
+    const { players } = run({ records: [rec('b', '2026-05-02')] });
+    for (const l of players) {
+      const s = toSnapshot(l);
+      expect(stableJson(snapshotFromDoc({ ...s, updatedAt: 'x', updatedBy: 'u', updatedByEmail: 'e' }))).toBe(stableJson(s));
+    }
+    expect(players.some((l) => l.evenings.some((e) => e.free))).toBe(true); // covers the optional field
+  });
+  it('snapshot records do not depend on query order', () => {
+    const a = [rec('a', '2026-05-02'), rec('b', '2026-05-02'), rec('c', '2026-05-01')];
+    const snap = (rs: typeof a) => stableJson(toSnapshot(run({ records: rs }).players.find((p) => p.player === 'Скай')!));
+    expect(snap(a)).toBe(snap([...a].reverse()));
+    expect(toSnapshot(run({ records: a }).players.find((p) => p.player === 'Скай')!).records.map((r) => r.date)).toEqual(['2026-05-01', '2026-05-02', '2026-05-02']);
+  });
+  it('dayToDoc freezes status and due of every row', () => {
+    const view = run().days[0];
+    const doc = dayToDoc(view, {}, { eventType: null, organizer: 'Серпень' });
+    expect(Object.keys(doc.marks)).toHaveLength(view.rows.length);
+    for (const r of view.rows) expect(doc.marks[r.player]).toMatchObject({ status: r.charge.status, due: r.charge.amount });
+    expect(doc).toMatchObject({ date: view.date, eventType: null, organizer: 'Серпень' });
+    expect('eventPrice' in doc).toBe(false);
+    expect(dayToDoc(view, {}, { eventType: 'marathon', eventPrice: 300, organizer: '' })).toMatchObject({ eventType: 'marathon', eventPrice: 300 });
+  });
+  it('recompute: edits without status/due get the current rules, then freeze', () => {
+    const frozen = { ...day, marks: { ...day.marks, Ростішка: { due: 100, status: 'С/Ш', card: 50 } } };
+    const old = run({ days: [frozen] }).days[0];
+    expect(old.rows.find((r) => r.player === 'Ростішка')!.charge.amount).toBe(100);
+    const edits = { Ростішка: { card: 50 } };
+    const view = run({ days: [{ ...frozen, marks: { ...frozen.marks, ...edits } }] }).days[0];
+    const doc = dayToDoc(view, edits, { eventType: null, organizer: 'Серпень' });
+    const m = doc.marks['Ростішка'];
+    expect(m.card).toBe(50);
+    expect(m.due).toBe(view.rows.find((r) => r.player === 'Ростішка')!.charge.amount);
+    expect(m.due).not.toBe(100);
+  });
+});
+
 describe('parseOpening', () => {
   it('parses tab/space separated balances', () => {
     const res = nameResolver([{ name: 'Фрау', nicknames: ['Фраучка'] }]);
     expect(parseOpening('Braun\t2 200,50\r\nХтось\t100\nФраучка  300\nA\t0', res, new Set(['Braun', 'Фрау', 'A'])))
-      .toEqual({ balances: { Braun: 2200.5, Фрау: 300 }, unknown: ['Хтось'] });
+      .toEqual({ balances: { Braun: 2200.5, Фрау: 300 }, unknown: ['Хтось'], invalid: [] });
+  });
+  it('lists lines it cannot read instead of dropping them', () => {
+    const r = parseOpening('Braun\t1,000.50\nПросто так\nA\t100\n\n', (x) => x, new Set(['Braun', 'A']));
+    expect(r.invalid).toEqual(['Braun\t1,000.50', 'Просто так']);
+    expect(r.balances).toEqual({ A: 100 });
   });
 });
 
