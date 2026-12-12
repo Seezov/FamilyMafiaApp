@@ -321,6 +321,7 @@ service cloud.firestore {
       return d.updatedAt == request.time && d.updatedBy == request.auth.uid && d.updatedByEmail == email();
     }
     function isNum(v) { return v is int || v is float; }
+    function isPrice(v) { return isNum(v) && v >= 0 && v <= 100000; }
     match /payments/config {
       allow read: if isFinance();
       allow create, update: if isFinance()
@@ -329,7 +330,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['prices', 'orgPerPlayer', 'statuses', 'organizers', 'opening', 'fromDate',
              'telegram'])
         && request.resource.data.prices is map
-        && isNum(request.resource.data.orgPerPlayer)
+        && isPrice(request.resource.data.orgPerPlayer)
         && request.resource.data.statuses is map
         && request.resource.data.organizers is list && request.resource.data.organizers.size() <= 100
         && request.resource.data.opening is map
@@ -347,8 +348,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['eventType', 'marks', 'updatedAt', 'updatedBy', 'updatedByEmail'])
         && (request.resource.data.eventType == null
             || request.resource.data.eventType in ['none', 'marathon', 'series', 'minicap', 'bigcap', 'tournament'])
-        && (!('eventPrice' in request.resource.data) || request.resource.data.eventPrice == null
-            || isNum(request.resource.data.eventPrice))
+        && (!('eventPrice' in request.resource.data) || isPrice(request.resource.data.eventPrice))
         && (!('organizer' in request.resource.data) || request.resource.data.organizer == null
             || (request.resource.data.organizer is string && request.resource.data.organizer.size() <= 60))
         && request.resource.data.marks is map
@@ -370,17 +370,19 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isFinance();
     }
-    // Per-player snapshot written by finance users; the player reads only their own.
+    // Per-player snapshot written by finance users; the player reads only their own: the approved claim's key and roster
+    // name must both match (a missing doc is denied too; «Мої борги» treats that as no snapshot).
     match /playerDebts/{key} {
+      function claimOf() { return get(/databases/$(database)/documents/claims/$(request.auth.uid)).data; }
       allow read: if isFinance()
-        || (approvedPlayer()
-            && get(/databases/$(database)/documents/claims/$(request.auth.uid)).data.playerKey == key);
+        || (approvedPlayer() && claimOf().playerKey == key && claimOf().player == resource.data.player);
       allow create, update: if isFinance()
         && request.resource.data.keys().hasOnly(['player', 'debt', 'opening', 'evenings', 'records',
              'updatedAt', 'updatedBy', 'updatedByEmail'])
         && request.resource.data.keys().hasAll(['player', 'debt', 'opening', 'evenings', 'records',
              'updatedAt', 'updatedBy', 'updatedByEmail'])
         && request.resource.data.player is string
+        && request.resource.data.player.size() >= 1 && request.resource.data.player.size() <= 60
         && isNum(request.resource.data.debt)
         && isNum(request.resource.data.opening)
         && request.resource.data.evenings is list && request.resource.data.evenings.size() <= 500

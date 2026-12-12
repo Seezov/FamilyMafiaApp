@@ -752,6 +752,31 @@ describe('payments', () => {
     await assertFails(setDoc(cfgRef(as(FIN)), cfg(FIN, { updatedBy: 'x' })));
     await assertFails(deleteDoc(cfgRef(as(FIN))));
   });
+  it('config: orgPerPlayer is a number in 0..100000', async () => {
+    await assertSucceeds(setDoc(cfgRef(as(FIN)), cfg(FIN, { orgPerPlayer: 0 })));
+    await assertSucceeds(setDoc(cfgRef(as(FIN)), cfg(FIN, { orgPerPlayer: 100000 })));
+    await assertFails(setDoc(cfgRef(as(FIN)), cfg(FIN, { orgPerPlayer: -1 })));
+    await assertFails(setDoc(cfgRef(as(FIN)), cfg(FIN, { orgPerPlayer: 100001 })));
+    await assertFails(setDoc(cfgRef(as(FIN)), cfg(FIN, { orgPerPlayer: '20' })));
+  });
+  it('days: eventPrice is a number in 0..100000', async () => {
+    await assertSucceeds(setDoc(doc(as(FIN), 'paymentDays', '2026-12-02'), day(FIN, { eventType: 'marathon', eventPrice: 0 })));
+    await assertSucceeds(setDoc(doc(as(FIN), 'paymentDays', '2026-12-02'), day(FIN, { eventType: 'marathon', eventPrice: 100000 })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentDays', '2026-12-02'), day(FIN, { eventType: 'marathon', eventPrice: -5 })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentDays', '2026-12-02'), day(FIN, { eventType: 'marathon', eventPrice: 100001 })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentDays', '2026-12-02'), day(FIN, { eventType: 'marathon', eventPrice: '300' })));
+  });
+  it('unauthenticated users cannot read or write days and records', async () => {
+    await assertSucceeds(setDoc(doc(as(FIN), 'paymentDays', '2026-12-01'), day(FIN)));
+    const id = 'R0000000000000000001';
+    await assertSucceeds(setDoc(doc(as(FIN), 'paymentRecords', id), rec(FIN)));
+    const anon = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anon, 'paymentDays', '2026-12-01')));
+    await assertFails(setDoc(doc(anon, 'paymentDays', '2026-12-02'), day(FIN)));
+    await assertFails(getDoc(doc(anon, 'paymentRecords', id)));
+    await assertFails(setDoc(doc(anon, 'paymentRecords', 'R0000000000000000002'), rec(FIN)));
+    await assertFails(deleteDoc(doc(anon, 'paymentRecords', id)));
+  });
   it('days: finance only, date ids, known event types, optional price and organizer', async () => {
     await assertSucceeds(setDoc(doc(as(FIN), 'paymentDays', '2026-12-01'), day(FIN)));
     await assertSucceeds(setDoc(doc(as(FIN), 'paymentDays', '2026-12-02'), day(FIN, { eventType: 'marathon', eventPrice: 300, organizer: 'Луна' })));
@@ -787,8 +812,8 @@ describe('playerDebts', () => {
     player: 'Braun', debt: 150, opening: 0, evenings: [{ date: '2026-12-01', due: 150 }], records: [],
     updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email, ...extra,
   });
-  const seed = (key: string) => env.withSecurityRulesDisabled((ctx) =>
-    setDoc(doc(ctx.firestore(), 'playerDebts', key), { player: key, debt: 1, opening: 0, evenings: [], records: [], updatedAt: new Date(), updatedBy: FIN.uid, updatedByEmail: FIN.email }));
+  const seed = (key: string, player = 'Braun') => env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'playerDebts', key), { player, debt: 1, opening: 0, evenings: [], records: [], updatedAt: new Date(), updatedBy: FIN.uid, updatedByEmail: FIN.email }));
 
   it('finance users write and read; the stamp and shape are enforced', async () => {
     await assertSucceeds(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN)));
@@ -798,6 +823,15 @@ describe('playerDebts', () => {
     await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { updatedAt: new Date() })));
     await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { debt: 'lots' })));
     await assertFails(deleteDoc(doc(as(FIN), 'playerDebts', 'braun')));
+    await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { player: '' })));
+    await assertFails(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { player: 'x'.repeat(61) })));
+    await assertSucceeds(setDoc(doc(as(FIN), 'playerDebts', 'braun'), debts(FIN, { player: 'x'.repeat(60) })));
+  });
+  it('a finance user writes 50 snapshots in one batch', async () => {
+    const db = as(FIN);
+    const batch = writeBatch(db);
+    for (let i = 0; i < 50; i++) batch.set(doc(db, 'playerDebts', `p${i}`), debts(FIN, { player: `P${i}` }));
+    await assertSucceeds(batch.commit());
   });
   it('admins without finance and hosts are denied', async () => {
     await seed('braun');
@@ -809,12 +843,17 @@ describe('playerDebts', () => {
   });
   it('an approved player reads only their own, and cannot write', async () => {
     await seed('braun');
-    await seed('other');
+    await seed('other', 'Other');
     await seedApproved(PLAYER);
     await assertSucceeds(getDoc(doc(as(PLAYER), 'playerDebts', 'braun')));
     await assertFails(getDoc(doc(as(PLAYER), 'playerDebts', 'other')));
     await assertFails(setDoc(doc(as(PLAYER), 'playerDebts', 'braun'), debts(PLAYER)));
     await assertFails(deleteDoc(doc(as(PLAYER), 'playerDebts', 'braun')));
+  });
+  it('an approved claim with the matching key but another player name cannot read', async () => {
+    await seed('braun', 'Somebody Else');
+    await seedApproved(PLAYER);
+    await assertFails(getDoc(doc(as(PLAYER), 'playerDebts', 'braun')));
   });
   it('a pending claim cannot read', async () => {
     await seed('braun');
