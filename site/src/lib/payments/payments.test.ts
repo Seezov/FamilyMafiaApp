@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playerKey } from '../profiles/core';
-import { buildLedger, carryFrozen, chargeFor, dayToDoc, snapshotFromDoc, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, nameResolver, orgPay, parseOpening, settle, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, type PaymentsConfig } from './payments';
+import { buildLedger, carryFrozen, chargeFor, dayToDoc, snapshotFromDoc, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, markReceiver, nameResolver, orgPay, parseOpening, settle, snapshotsEnabled, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, type PaymentsConfig } from './payments';
 import { cfg as eveCfg, day, games } from './fixtures/2026-04-30';
 
 const cfg: PaymentsConfig = { ...DEFAULT_CONFIG, statuses: { Студ: 'С/Ш', Орг: 'Організатор', Пер: 'Переселенець', Нов: 'С/Ш_new', Вій: 'Військовий' },
@@ -32,6 +32,15 @@ describe('chargeFor', () => {
     expect(charge({ mark: { russian: true } }).amount).toBe(300);
     expect(charge({ mark: { amount: 75, russian: true } }).amount).toBe(75);
     expect(charge({ mark: { due: 120, status: 'С/Ш', russian: true } })).toMatchObject({ amount: 120, status: 'С/Ш' });
+  });
+  it('a frozen due holds only for the frozen game count', () => {
+    const same = charge({ games: 1, mark: { due: 50, status: 'Повна', games: 1 } });
+    expect(same).toMatchObject({ amount: 50, notes: ['зафіксовано'] });
+    expect(same.warning).toBeUndefined();
+    const more = charge({ games: 2, mark: { due: 50, status: 'Повна', games: 1 } });
+    expect(more).toMatchObject({ amount: 150, status: 'Повна', warning: 'кількість ігор змінилась (було 1) — перевір і збережи' });
+    expect(charge({ games: 2, mark: { due: 50, status: 'С/Ш', games: 1 } }).amount).toBe(100); // re-priced with the frozen status
+    expect(charge({ games: 3, mark: { due: 120, status: 'С/Ш' } }).amount).toBe(120); // older marks without games stay frozen
   });
 });
 
@@ -185,7 +194,7 @@ describe('snapshot round trip and dayToDoc', () => {
     const view = run().days[0];
     const doc = dayToDoc(view, {}, { eventType: null, organizer: 'Серпень' });
     expect(Object.keys(doc.marks)).toHaveLength(view.rows.length);
-    for (const r of view.rows) expect(doc.marks[r.player]).toMatchObject({ status: r.charge.status, due: r.charge.amount });
+    for (const r of view.rows) expect(doc.marks[r.player]).toMatchObject({ status: r.charge.status, due: r.charge.amount, games: r.games });
     expect(doc).toMatchObject({ date: view.date, eventType: null, organizer: 'Серпень' });
     expect('eventPrice' in doc).toBe(false);
     expect(dayToDoc(view, {}, { eventType: 'marathon', eventPrice: 300, organizer: '' })).toMatchObject({ eventType: 'marathon', eventPrice: 300 });
@@ -194,7 +203,7 @@ describe('snapshot round trip and dayToDoc', () => {
     const view = run().days[0];
     const edits = { Скай: { card: undefined, cash: 150, free: undefined, receiver: 'Луна' } };
     const doc = dayToDoc(view, edits, { eventType: null, eventPrice: undefined, organizer: '' });
-    expect(Object.keys(doc.marks['Скай']).sort()).toEqual(['cash', 'due', 'receiver', 'status']);
+    expect(Object.keys(doc.marks['Скай']).sort()).toEqual(['cash', 'due', 'games', 'receiver', 'status']);
     for (const m of Object.values(doc.marks)) expect(Object.values(m)).not.toContain(undefined);
     expect(Object.values(doc)).not.toContain(undefined);
   });
@@ -217,6 +226,13 @@ describe('carryFrozen', () => {
   const keep = { headChanged: false, recompute: false };
   it('an unchanged row keeps status and due', () => {
     expect(carryFrozen(prev, { card: 100 }, keep)).toEqual({ card: 100, status: 'С/Ш', due: 100 });
+  });
+  it('the frozen game count goes with the due', () => {
+    const p = { ...prev, games: 1 };
+    expect(carryFrozen(p, { card: 100 }, keep)).toEqual({ card: 100, status: 'С/Ш', due: 100, games: 1 });
+    expect(carryFrozen(p, { card: 100 }, { headChanged: true, recompute: false })).toEqual({ card: 100, status: 'С/Ш' });
+    expect(carryFrozen(p, { card: 100 }, { headChanged: false, recompute: true })).toEqual({ card: 100 });
+    expect(carryFrozen(p, { russian: true }, keep)).toEqual({ russian: true, status: 'С/Ш' });
   });
   it('a cleared or changed custom amount drops the due, keeps the status', () => {
     expect(carryFrozen({ amount: 0, status: 'Повна', due: 0 }, {}, keep)).toEqual({ status: 'Повна' });
@@ -264,5 +280,20 @@ describe('helpers', () => {
     expect(c.prices.events).toEqual({ marathon: 250 });
     expect(c.statuses).toEqual({ X: 'С/Ш' });
     expect(c.orgPerPlayer).toBe(20);
+  });
+});
+
+describe('cutover and receivers', () => {
+  it('snapshots go out only once the ledger has a start date', () => {
+    expect(snapshotsEnabled({ ...DEFAULT_CONFIG, fromDate: '' })).toBe(false);
+    expect(snapshotsEnabled({ ...DEFAULT_CONFIG, fromDate: '2026-12-01' })).toBe(true);
+  });
+  it('a row with money stores its receiver, even the organizer; a row without money stores none', () => {
+    expect(markReceiver('Луна', 'Луна', { cash: 150 })).toBe('Луна');
+    expect(markReceiver('Скай', 'Луна', { card: 100 })).toBe('Скай');
+    expect(markReceiver('', 'Луна', { cash: 50 })).toBe('Луна');
+    expect(markReceiver('', '', { cash: 50 })).toBeUndefined();
+    expect(markReceiver('Скай', 'Луна', {})).toBeUndefined();
+    expect(markReceiver('Скай', 'Луна', { cash: 0, card: 0 })).toBeUndefined();
   });
 });

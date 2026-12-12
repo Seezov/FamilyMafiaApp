@@ -43,12 +43,14 @@ export const DEFAULT_CONFIG: PaymentsConfig = {
   orgPerPlayer: 20, statuses: {}, organizers: [], opening: {}, fromDate: '', telegram: {},
 };
 
-/** Per-evening facts about one player. due/status freeze the price when the evening was closed. */
+/** Per-evening facts about one player. due/status/games freeze the price when the evening was closed. */
 export interface Mark {
   cash?: number; card?: number; subscription?: boolean;
   /** Non-empty reason: the player owes nothing and brings no income. */
   free?: string;
   receiver?: string; russian?: boolean; amount?: number; status?: string; due?: number;
+  /** Games the frozen due was priced for; when the player's count changes the due no longer holds. */
+  games?: number;
 }
 /** eventType: null = take it from the tournament list, 'none' = an ordinary evening. */
 export interface DayDoc { date: string; eventType: EventType | 'none' | null; eventPrice?: number; organizer?: string; marks: Record<string, Mark> }
@@ -67,13 +69,15 @@ export function weekday(date: string): number {
 /**
  * One player's due for one evening, first rule wins: a set amount; a frozen due; a special evening
  * with a price (no discounts); one game = the single price; the status price («Повна» = weekday).
- * Playing in Russian doubles it, except a set amount or a frozen due.
+ * Playing in Russian doubles it, except a set amount or a frozen due. A frozen due priced for another game count is
+ * ignored (re-priced with the frozen status) and warned about.
  */
 export function chargeFor(o: { date: string; games: number; player: string; cfg: PaymentsConfig; eventType: EventType | null; eventPrice?: number; mark?: Mark }): Charge {
   const { cfg, mark = {} } = o;
   const status = mark.status ?? cfg.statuses[o.player] ?? FULL;
   if (mark.amount !== undefined) return { amount: mark.amount, status, notes: ['сума вручну'] };
-  if (mark.due !== undefined) return { amount: mark.due, status, notes: ['зафіксовано'] };
+  const gamesChanged = mark.due !== undefined && mark.games !== undefined && mark.games !== o.games;
+  if (mark.due !== undefined && !gamesChanged) return { amount: mark.due, status, notes: ['зафіксовано'] };
   const weekdayPrice = cfg.prices.weekday[String(weekday(o.date))] ?? 0;
   const notes: string[] = [];
   let amount: number;
@@ -91,6 +95,7 @@ export function chargeFor(o: { date: string; games: number; player: string; cfg:
     }
   }
   if (mark.russian) { amount *= 2; notes.push('російською ×2'); }
+  if (gamesChanged) warning = [warning, `кількість ігор змінилась (було ${mark.games}) — перевір і збережи`].filter(Boolean).join('; ');
   return { amount, status, notes, ...(warning ? { warning } : {}) };
 }
 
@@ -264,7 +269,7 @@ export function snapshotFromDoc(d: Record<string, unknown>): DebtSnapshot {
 }
 
 /**
- * A day's document from the edited table. Every row's status and due are written from its charge, so the price stays frozen.
+ * A day's document from the edited table. Every row's status, due and game count are written from its charge, so the price stays frozen.
  * [view] must be built with the edits applied, so the frozen values come from the edited marks. Undefined fields are dropped
  * (Firestore rejects them).
  */
@@ -273,7 +278,7 @@ export function dayToDoc(view: DayView, edits: Record<string, Mark>, head: { eve
   for (const r of view.rows) {
     const mark = edits[r.player] ?? r.mark ?? {};
     const defined = Object.fromEntries(Object.entries(mark).filter(([, v]) => v !== undefined)) as Mark;
-    marks[r.player] = { ...defined, status: r.charge.status, due: r.charge.amount };
+    marks[r.player] = { ...defined, status: r.charge.status, due: r.charge.amount, games: r.games };
   }
   return {
     date: view.date, eventType: head.eventType,
@@ -287,16 +292,29 @@ export function dayToDoc(view: DayView, edits: Record<string, Mark>, head: { eve
  * An edited row's mark with what stays frozen from the stored one. [next] is the mark read from the table; it has a
  * status only when one was picked by hand (that status wins, unfrozen). Otherwise the stored status is kept (dropped on
  * [recompute]) and the stored due is kept only if nothing that prices the row changed: the evening's type/price
- * ([headChanged]), «×2» or the custom amount.
+ * ([headChanged]), «×2» or the custom amount; the stored game count goes with it.
  */
 export function carryFrozen(prev: Mark | undefined, next: Mark, o: { headChanged: boolean; recompute: boolean }): Mark {
   const out: Mark = { ...next };
   delete out.due;
+  delete out.games;
   if (next.status !== undefined || !prev || o.recompute) return out;
   if (prev.status !== undefined) out.status = prev.status;
-  if (prev.due !== undefined && !o.headChanged && !!prev.russian === !!next.russian && prev.amount === next.amount) out.due = prev.due;
+  if (prev.due !== undefined && !o.headChanged && !!prev.russian === !!next.russian && prev.amount === next.amount) {
+    out.due = prev.due;
+    if (prev.games !== undefined) out.games = prev.games;
+  }
   return out;
 }
+
+/** Who took a row's money: stored explicitly whenever the row has cash or card, so a later organizer change does not move it. */
+export function markReceiver(picked: string, organizer: string, money: { cash?: number; card?: number }): string | undefined {
+  if (!((money.cash ?? 0) > 0 || (money.card ?? 0) > 0)) return undefined;
+  return picked || organizer || undefined;
+}
+
+/** Player snapshots go out only after cutover: until fromDate is set the ledger is not the club's yet. */
+export const snapshotsEnabled = (cfg: PaymentsConfig): boolean => cfg.fromDate !== '';
 
 /** JSON with sorted object keys, so equal snapshots compare equal as strings. */
 export function stableJson(v: unknown): string {

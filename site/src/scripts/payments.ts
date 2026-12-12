@@ -1,8 +1,9 @@
 // /payments/ («Фінанси»): finance users mark who paid for each evening, see debts, pay off old debt, edit prices.
-// After every load and save the page rewrites the players' playerDebts snapshots that changed («Мої борги» on /account/).
+// After every load and save the page rewrites the players' playerDebts snapshots that changed («Мої борги» on /account/),
+// but only once config.fromDate is set (cutover done).
 import { onClubUser, signIn, signOutUser, type ClubAdmin } from '../lib/club/store';
 import {
-  buildLedger, carryFrozen, dayToDoc, FULL, isEventType, kyivToday, parseOpening, snapshotWrites, stableJson,
+  buildLedger, carryFrozen, dayToDoc, FULL, isEventType, kyivToday, markReceiver, parseOpening, snapshotsEnabled, snapshotWrites, stableJson,
   type DayDoc, type DayView, type EventType, type Mark, type PaymentsConfig,
 } from '../lib/payments/payments';
 import { configForm, dayBlock, debtTable, kpis } from '../lib/payments/render';
@@ -53,6 +54,11 @@ async function refresh() {
   }
   render();
   if (!data) return;
+  if (!snapshotsEnabled(data.cfg)) {
+    synced = 'Задай дату початку в налаштуваннях — профілі гравців поки не оновлюються';
+    renderState();
+    return;
+  }
   try {
     synced = `оновлено профілів: ${await syncSnapshots(u)}`;
   } catch (e) {
@@ -169,7 +175,8 @@ function readDay(f: HTMLFormElement, view: DayView, recompute: boolean): DayDoc 
     const free = q<HTMLInputElement>('free')?.value.trim() ?? '';
     if (free) m.free = free;
     const receiver = q<HTMLSelectElement>('receiver')?.value ?? '';
-    if (receiver && receiver !== organizer) m.receiver = receiver;
+    const to = markReceiver(receiver, organizer, m);
+    if (to) m.receiver = to;
     const status = q<HTMLSelectElement>('status')?.value ?? row.charge.status;
     if (status !== row.charge.status) m.status = status; // picked by hand
     edits[player] = carryFrozen(row.mark, m, { headChanged, recompute });

@@ -46,6 +46,7 @@ function toMark(v: unknown): Mark | null {
   if (typeof o.status === 'string' && o.status) m.status = o.status;
   if (nonNeg(o.amount)) m.amount = o.amount;
   if (nonNeg(o.due)) m.due = o.due;
+  if (nonNeg(o.games)) m.games = o.games;
   return Object.keys(m).length ? m : null;
 }
 
