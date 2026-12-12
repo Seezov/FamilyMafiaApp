@@ -283,6 +283,21 @@ export function dayToDoc(view: DayView, edits: Record<string, Mark>, head: { eve
   };
 }
 
+/**
+ * An edited row's mark with what stays frozen from the stored one. [next] is the mark read from the table; it has a
+ * status only when one was picked by hand (that status wins, unfrozen). Otherwise the stored status is kept (dropped on
+ * [recompute]) and the stored due is kept only if nothing that prices the row changed: the evening's type/price
+ * ([headChanged]), «×2» or the custom amount.
+ */
+export function carryFrozen(prev: Mark | undefined, next: Mark, o: { headChanged: boolean; recompute: boolean }): Mark {
+  const out: Mark = { ...next };
+  delete out.due;
+  if (next.status !== undefined || !prev || o.recompute) return out;
+  if (prev.status !== undefined) out.status = prev.status;
+  if (prev.due !== undefined && !o.headChanged && !!prev.russian === !!next.russian && prev.amount === next.amount) out.due = prev.due;
+  return out;
+}
+
 /** JSON with sorted object keys, so equal snapshots compare equal as strings. */
 export function stableJson(v: unknown): string {
   const sort = (x: unknown): unknown => Array.isArray(x) ? x.map(sort)

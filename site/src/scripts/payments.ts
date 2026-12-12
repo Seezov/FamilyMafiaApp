@@ -2,7 +2,7 @@
 // After every load and save the page rewrites the players' playerDebts snapshots that changed («Мої борги» on /account/).
 import { onClubUser, signIn, signOutUser, type ClubAdmin } from '../lib/club/store';
 import {
-  buildLedger, dayToDoc, FULL, isEventType, kyivToday, parseOpening, snapshotWrites, stableJson,
+  buildLedger, carryFrozen, dayToDoc, FULL, isEventType, kyivToday, parseOpening, snapshotWrites, stableJson,
   type DayDoc, type DayView, type EventType, type Mark, type PaymentsConfig,
 } from '../lib/payments/payments';
 import { configForm, dayBlock, debtTable, kpis } from '../lib/payments/render';
@@ -85,8 +85,12 @@ function renderDebts() {
   lockButtons();
 }
 
+/** Disables every button while saving; afterwards re-enables only the ones it disabled (not those rendered disabled). */
 function lockButtons() {
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#content button')) b.disabled = busy;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#content button')) {
+    if (busy && !b.disabled) { b.disabled = true; b.dataset.locked = '1'; }
+    else if (!busy && b.dataset.locked) { b.disabled = false; delete b.dataset.locked; }
+  }
 }
 
 function render() {
@@ -134,9 +138,8 @@ function numberOf(el: HTMLInputElement | null, label: string, errors: string[]):
 }
 
 /**
- * The evening's document from its form. Rows keep their frozen status/due unless [recompute], the evening's type or
- * price changed, the row's «×2» changed or its status was picked anew. The view is rebuilt with the edits applied, so
- * what gets frozen comes from the edited marks.
+ * The evening's document from its form. What stays frozen per row is carryFrozen's call. The view is rebuilt with the
+ * edits applied, so what gets frozen comes from the edited marks.
  */
 function readDay(f: HTMLFormElement, view: DayView, recompute: boolean): DayDoc | string {
   const d = data!;
@@ -153,7 +156,6 @@ function readDay(f: HTMLFormElement, view: DayView, recompute: boolean): DayDoc 
     const player = tr.dataset.p!;
     const row = view.rows.find((r) => r.player === player);
     if (!row) continue;
-    const prev = row.mark ?? {};
     const q = <T extends Element>(n: string) => tr.querySelector<T>(`[name="${n}"]`);
     const m: Mark = {};
     const cash = numberOf(q('cash'), `${player}, готівка`, errors);
@@ -169,12 +171,8 @@ function readDay(f: HTMLFormElement, view: DayView, recompute: boolean): DayDoc 
     const receiver = q<HTMLSelectElement>('receiver')?.value ?? '';
     if (receiver && receiver !== organizer) m.receiver = receiver;
     const status = q<HTMLSelectElement>('status')?.value ?? row.charge.status;
-    if (status !== row.charge.status) m.status = status;
-    else if (!recompute && !headChanged) {
-      if (prev.status !== undefined) m.status = prev.status;
-      if (prev.due !== undefined && !!prev.russian === !!m.russian) m.due = prev.due;
-    }
-    edits[player] = m;
+    if (status !== row.charge.status) m.status = status; // picked by hand
+    edits[player] = carryFrozen(row.mark, m, { headChanged, recompute });
   }
   if (errors.length) return errors.join('; ');
   const head = { eventType, ...(eventPrice !== undefined ? { eventPrice } : {}), organizer };

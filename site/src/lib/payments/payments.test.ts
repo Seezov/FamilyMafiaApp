@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playerKey } from '../profiles/core';
-import { buildLedger, chargeFor, dayToDoc, snapshotFromDoc, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, nameResolver, orgPay, parseOpening, settle, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, type PaymentsConfig } from './payments';
+import { buildLedger, carryFrozen, chargeFor, dayToDoc, snapshotFromDoc, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, nameResolver, orgPay, parseOpening, settle, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, type PaymentsConfig } from './payments';
 import { cfg as eveCfg, day, games } from './fixtures/2026-04-30';
 
 const cfg: PaymentsConfig = { ...DEFAULT_CONFIG, statuses: { Студ: 'С/Ш', Орг: 'Організатор', Пер: 'Переселенець', Нов: 'С/Ш_new', Вій: 'Військовий' },
@@ -209,6 +209,32 @@ describe('snapshot round trip and dayToDoc', () => {
     expect(m.card).toBe(50);
     expect(m.due).toBe(view.rows.find((r) => r.player === 'Ростішка')!.charge.amount);
     expect(m.due).not.toBe(100);
+  });
+});
+
+describe('carryFrozen', () => {
+  const prev = { card: 100, status: 'С/Ш', due: 100 };
+  const keep = { headChanged: false, recompute: false };
+  it('an unchanged row keeps status and due', () => {
+    expect(carryFrozen(prev, { card: 100 }, keep)).toEqual({ card: 100, status: 'С/Ш', due: 100 });
+  });
+  it('a cleared or changed custom amount drops the due, keeps the status', () => {
+    expect(carryFrozen({ amount: 0, status: 'Повна', due: 0 }, {}, keep)).toEqual({ status: 'Повна' });
+    expect(carryFrozen({ amount: 0, status: 'Повна', due: 0 }, { amount: 70 }, keep)).toEqual({ amount: 70, status: 'Повна' });
+  });
+  it('a type or price change keeps the status, drops the due', () => {
+    expect(carryFrozen(prev, { card: 100 }, { headChanged: true, recompute: false })).toEqual({ card: 100, status: 'С/Ш' });
+  });
+  it('toggling ×2 drops the due, keeps the status', () => {
+    expect(carryFrozen(prev, { russian: true }, keep)).toEqual({ russian: true, status: 'С/Ш' });
+  });
+  it('recompute strips both, but keeps a status picked by hand', () => {
+    expect(carryFrozen(prev, { card: 100 }, { headChanged: false, recompute: true })).toEqual({ card: 100 });
+    expect(carryFrozen(prev, { status: 'Військовий' }, { headChanged: false, recompute: true })).toEqual({ status: 'Військовий' });
+    expect(carryFrozen(prev, { status: 'Військовий' }, keep)).toEqual({ status: 'Військовий' });
+  });
+  it('a row with no stored mark gets nothing frozen', () => {
+    expect(carryFrozen(undefined, { cash: 50 }, keep)).toEqual({ cash: 50 });
   });
 });
 
