@@ -58,6 +58,11 @@ const data = JSON.stringify({ players, base: href('') }).replace(/</g, '\\u003c'
     <div id="appeal-games" class="list"></div>
   </section>
 
+  <section id="my-debts" class="box" hidden>
+    <h2 class="label">Мої борги</h2>
+    <div id="my-debts-body"></div>
+  </section>
+
   <p class="tools"><a id="admin-link" href={href('account/admin/')} hidden>Заявки гравців (адмін)</a>
     <button class="btn sm" id="sign-out" type="button" hidden>Вийти</button></p>
   <script type="application/json" id="account-data" set:html={data} />
@@ -88,6 +93,20 @@ const data = JSON.stringify({ players, base: href('') }).replace(/</g, '\\u003c'
   #appeals .list { display: grid; gap: 6px; }
   #appeals .item { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
   #appeals .item .grow { flex: 1 1 220px; }
+  #my-debts[hidden] { display: none; }
+  #my-debts .muted { color: var(--muted); } #my-debts .neg { color: var(--city); } #my-debts .pos { color: var(--good); }
+  #my-debts .fin-kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 16px; }
+  #my-debts .fin-kpi { background: var(--panel); border-top: 4px solid var(--text); padding: 14px 18px; min-width: 0; }
+  #my-debts .fin-kpi.t-city { border-top-color: var(--city); }
+  #my-debts .fin-kpi .label { font-weight: 600; font-size: 12px; letter-spacing: .02em; }
+  #my-debts .fin-kpi .value { font-size: 40px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  #my-debts .fin-kpi.t-city .value { color: var(--city); }
+  #my-debts .fin-scroll { overflow-x: auto; }
+  #my-debts .fin-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #my-debts .fin-table th, #my-debts .fin-table td { padding: 0 8px; height: 44px; white-space: nowrap; text-align: left; border-bottom: 1px solid var(--line); }
+  #my-debts .fin-table th { background: var(--panel-2); font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase;
+    letter-spacing: .04em; height: 38px; border-bottom-color: var(--border); }
+  #my-debts .fin-table .num { text-align: right; }
   .ap-form, .ap-note { flex-basis: 100%; }
   #ap-text, #ap-req { background: var(--panel-2); border: 1px solid var(--border); border-radius: 0; color: var(--text);
     padding: 6px 10px; font: inherit; width: min(520px, 100%); box-sizing: border-box; }
