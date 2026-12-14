@@ -61,7 +61,7 @@ async function refreshList() {
   const season = form.season ?? page.defaultSeason;
   games = season ? await listSeasonGames(season) : [];
   const visible = games
-    .filter((g) => user!.admin || g.createdBy === user!.uid || g.date === today())
+    .filter((g) => user!.admin || g.createdBy === user!.uid || g.host === user!.name || g.date === today())
     .sort((a, b) => b.date.localeCompare(a.date) || a.table - b.table || b.gameNumber - a.gameNumber);
   const label = { city: 'Місто', mafia: 'Мафія', unrated: 'Не рейтинг' } as const;
   $('games').innerHTML = visible.length
