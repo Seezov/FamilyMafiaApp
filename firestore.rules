@@ -63,8 +63,11 @@ service cloud.firestore {
       allow create: if isHost() && id.matches('^[A-Za-z0-9]{20}$') && validGame(request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
+      // The host named in the game edits it too (a game entered from a shared club account), but keeps the name.
       allow update: if isHost()
-        && (resource.data.createdBy == request.auth.uid || isAdmin())
+        && (resource.data.createdBy == request.auth.uid || isAdmin()
+          || (get(/databases/$(database)/documents/hosts/$(email())).data.get('name', '') == resource.data.host
+            && request.resource.data.host == resource.data.host))
         && validGame(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt;

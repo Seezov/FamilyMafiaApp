@@ -46,7 +46,7 @@ const seasonReady = loadClubSeasons().then((list) => {
   page.defaultSeason = d;
   form.season = followDefault(form.season, old, d, formOpened);
 }).catch(() => { /* keep the build's default */ });
-let editing: { id: string; updatedAtMillis: number; createdBy?: string } | null = null;
+let editing: { id: string; updatedAtMillis: number; createdBy?: string; host?: string } | null = null;
 
 function show(view: 'signed-out' | 'not-host' | 'list-view' | 'game-form' | 'series-view') {
   for (const id of ['signed-out', 'not-host', 'list-view', 'game-form', 'series-view']) $(id).hidden = id !== view;
@@ -333,7 +333,7 @@ function openNew() {
 
 function openExisting(g: GameDoc & { id: string }) {
   formOpened = true;
-  editing = { id: g.id, updatedAtMillis: millis(g.updatedAt), createdBy: g.createdBy };
+  editing = { id: g.id, updatedAtMillis: millis(g.updatedAt), createdBy: g.createdBy, host: g.host };
   const draft = loadDraft(g.id, editing.updatedAtMillis);
   const stale = !draft && store.get(draftKey(g.id)) !== null;
   if (stale) store.set(draftKey(g.id), null);

@@ -10,6 +10,7 @@ const HOST = { uid: 'u-host', email: 'host@x.com' };
 const OTHER = { uid: 'u-other', email: 'other@x.com' };
 const ADMIN = { uid: 'u-admin', email: 'admin@x.com' };
 const STRANGER = { uid: 'u-stranger', email: 'stranger@x.com' };
+const NAMED = { uid: 'u-named', email: 'named@x.com' }; // hosts name = the game's «Ведучий»
 type User = typeof HOST;
 
 const seat = (player: string, role: string) => ({ player, role, fouls: 0, additional: 0, penalty: 0, protocolAdditional: 0, protocolPenalty: 0 });
@@ -37,6 +38,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'hosts', HOST.email), { name: 'Host', admin: false });
     await setDoc(doc(db, 'hosts', OTHER.email), { name: 'Other', admin: false });
     await setDoc(doc(db, 'hosts', ADMIN.email), { name: 'Admin', admin: true });
+    await setDoc(doc(db, 'hosts', NAMED.email), { name: 'Серпень', admin: false });
   });
 });
 
@@ -118,6 +120,13 @@ describe('games', () => {
     it('the author can edit', async () => { await assertSucceeds(edit(HOST)); });
     it('another host cannot edit', async () => { await assertFails(edit(OTHER)); });
     it('an admin can edit', async () => { await assertSucceeds(edit(ADMIN)); });
+    it('the host named in the game can edit', async () => { await assertSucceeds(edit(NAMED)); });
+    it('the named host cannot rename the host', async () => {
+      await assertFails(updateDoc(doc(as(NAMED), 'games', G1), { host: 'Інший', updatedBy: NAMED.uid, updatedAt: serverTimestamp() }));
+    });
+    it('another host cannot take a game by renaming the host to self', async () => {
+      await assertFails(updateDoc(doc(as(OTHER), 'games', G1), { host: 'Other', updatedBy: OTHER.uid, updatedAt: serverTimestamp() }));
+    });
     it('nobody can rewrite createdBy', async () => {
       await assertFails(updateDoc(doc(as(ADMIN), 'games', G1), { createdBy: ADMIN.uid, updatedBy: ADMIN.uid, updatedAt: serverTimestamp() }));
     });

@@ -57,13 +57,17 @@ export async function saveGame(
 }
 
 /** Why saving a game was refused: the rules only say «permission-denied», so name the likely cause. */
-export function explainSaveError(e: unknown, user: HostUser, editing: { createdBy?: string } | null): string {
+export function explainSaveError(e: unknown, user: HostUser, editing: { createdBy?: string; host?: string } | null): string {
   if ((e as { code?: string }).code !== 'permission-denied') return explainError(e);
   console.error('Game save refused by Firestore', e, { as: user.email, admin: user.admin, editing });
   const now = auth.currentUser?.email;
   if (!now) return 'Сесія входу закінчилась — увійди ще раз і збережи.';
   if (now !== user.email) return `Зараз увійдено як ${now}, а форма відкрита для ${user.email}. Перезавантаж сторінку.`;
-  if (editing && editing.createdBy !== user.uid && !user.admin) return 'Цю гру вніс інший ведучий: змінити її може лише він або адмін.';
+  if (editing && editing.createdBy !== user.uid && !user.admin) {
+    return editing.host === user.name
+      ? `Цю гру вніс інший акаунт. Ти можеш її змінити як ведучий, але поле «Ведучий» має лишитись «${user.name}».`
+      : `Змінити цю гру може акаунт, який її вніс, ведучий гри (${editing.host ?? '—'}) або адмін.`;
+  }
   return `База не прийняла гру (акаунт ${now}). Чернетка збережена; надішли скрін адміну.`;
 }
 
