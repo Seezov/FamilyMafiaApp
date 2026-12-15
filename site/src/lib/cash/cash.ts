@@ -1,6 +1,6 @@
 // Cash flow (/payments/cash/): balance and journal from the manual entries, the saved evenings and old-debt repayments.
 import { isPayMethod, type DayView, type PayMethod, type PaymentRecord } from '../payments/payments';
-import { EVENING_CATEGORY, REPAYMENT_CATEGORY } from './categories';
+import { EVENING_CATEGORY, REPAYMENT_CATEGORY, TRANSFER_CATEGORY } from './categories';
 
 export type EntryKind = 'income' | 'expense' | 'transfer';
 const KINDS: readonly EntryKind[] = ['income', 'expense', 'transfer'];
@@ -102,4 +102,24 @@ export function entryFromDoc(id: string, d: Record<string, unknown>): CashEntry 
   if (!KINDS.includes(d.kind as EntryKind) || !isPayMethod(d.method) || typeof d.amount !== 'number' || typeof d.date !== 'string') return null;
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
   return { id, date: d.date, kind: d.kind as EntryKind, amount: d.amount, method: d.method, category: str(d.category), note: str(d.note), byEmail: str(d.createdByEmail) };
+}
+
+export type EntryInput = Omit<CashEntry, 'id' | 'byEmail'>;
+
+/** Entry form values → entry, or an error text. Entries before fromDate (or while it is unset) are refused: the journal
+ * would never show them, so they could not be edited or deleted. */
+export function readEntry(f: { kind: string; date: string; amount: string; method: string; category: string; note: string }, fromDate: string): EntryInput | string {
+  if (!fromDate) return 'Спершу задай дату початку на сторінці Вечори.';
+  const kind = f.kind as EntryKind;
+  if (!KINDS.includes(kind)) return 'Невідомий тип запису.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return 'Вкажи дату.';
+  if (f.date < fromDate) return `Дата не може бути раніше за ${fromDate.split('-').reverse().join('.')} (дата початку).`;
+  const amount = cents(Number(f.amount));
+  if (!(amount > 0 && amount <= 1_000_000)) return 'Сума має бути більшою за 0 і не більшою за 1 000 000.';
+  if (!isPayMethod(f.method)) return kind === 'transfer' ? 'Вибери, звідки переміщуєш.' : 'Вибери: готівка чи карта.';
+  const category = kind === 'transfer' ? TRANSFER_CATEGORY : f.category.trim();
+  if (!category || category.length > 60) return 'Вибери статтю.';
+  const note = f.note.trim();
+  if (note.length > 200) return 'Коментар — до 200 символів.';
+  return { date: f.date, kind, amount, method: f.method, category, note };
 }

@@ -3,10 +3,10 @@ import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, s
 import { db } from '../firebase';
 import type { ClubAdmin } from '../club/store';
 import { loadPayments, type PaymentsData } from '../payments/store';
-import { cashConfigFromDoc, entryFromDoc, type CashConfig, type CashEntry } from './cash';
+import { cashConfigFromDoc, entryFromDoc, type CashConfig, type CashEntry, type EntryInput } from './cash';
 
 export interface CashData { payments: PaymentsData; config: CashConfig; entries: CashEntry[] }
-export type EntryInput = Omit<CashEntry, 'id' | 'byEmail'>;
+export type { EntryInput };
 
 const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
 const fields = (e: EntryInput) =>

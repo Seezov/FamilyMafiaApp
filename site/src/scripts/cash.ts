@@ -3,10 +3,9 @@
 import { onClubUser, signIn, signOutUser, type ClubAdmin } from '../lib/club/store';
 import { buildLedger, isPayMethod, kyivToday } from '../lib/payments/payments';
 import { explainError, setRecordMethod } from '../lib/payments/store';
-import { buildCash, months, type CashAccount, type CashView, type EntryKind } from '../lib/cash/cash';
-import { TRANSFER_CATEGORY } from '../lib/cash/categories';
+import { buildCash, months, readEntry, type CashAccount, type CashView, type EntryKind } from '../lib/cash/cash';
 import { balanceBox, cashSettings, entryForm, journal, noMethodList } from '../lib/cash/render';
-import { addEntry, deleteEntry, loadCash, saveCashConfig, updateEntry, type CashData, type EntryInput } from '../lib/cash/store';
+import { addEntry, deleteEntry, loadCash, saveCashConfig, updateEntry, type CashData } from '../lib/cash/store';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -69,6 +68,7 @@ function render() {
   if (!data || !view) { $('state').textContent = ''; return; }
   $('state').textContent = view.fromDate ? `з ${view.fromDate.split('-').reverse().join('.')} · записів: ${data.entries.length}` : '';
   $('balance').innerHTML = balanceBox(view);
+  $('journal-box').hidden = !view.fromDate;
   $('no-method').innerHTML = noMethodList(view.noMethod);
   renderEntry();
   renderJournal();
@@ -129,22 +129,6 @@ document.addEventListener('change', (ev) => {
 
 const field = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement | RadioNodeList | null)?.value.trim() ?? '';
 
-/** Entry form → entry, or an error text. */
-function readEntry(f: HTMLFormElement): EntryInput | string {
-  const kind = f.dataset.kind as EntryKind;
-  const date = field(f, 'date');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Вкажи дату.';
-  const amount = Math.round(Number(field(f, 'amount')) * 100) / 100;
-  if (!(amount > 0 && amount <= 1_000_000)) return 'Сума має бути більшою за 0 і не більшою за 1 000 000.';
-  const method = field(f, 'method');
-  if (!isPayMethod(method)) return kind === 'transfer' ? 'Вибери, звідки переміщуєш.' : 'Вибери: готівка чи карта.';
-  const category = kind === 'transfer' ? TRANSFER_CATEGORY : field(f, 'category');
-  if (!category || category.length > 60) return 'Вибери статтю.';
-  const note = field(f, 'note');
-  if (note.length > 200) return 'Коментар — до 200 символів.';
-  return { date, kind, amount, method, category, note };
-}
-
 /** Settings form → cash config, or an error text. */
 function readSettings(f: HTMLFormElement) {
   const num = (v: string) => (v === '' ? 0 : Number(v));
@@ -170,7 +154,8 @@ document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   if (busy) return;
   if (f.classList.contains('cash-entry')) {
-    const e = readEntry(f);
+    const e = readEntry({ kind: f.dataset.kind ?? '', date: field(f, 'date'), amount: field(f, 'amount'), method: field(f, 'method'),
+      category: field(f, 'category'), note: field(f, 'note') }, view?.fromDate ?? '');
     if (typeof e === 'string') return say(e, true);
     const id = f.dataset.id;
     month = e.date.slice(0, 7);

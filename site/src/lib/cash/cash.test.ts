@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DayView, PaymentRecord } from '../payments/payments';
-import { buildCash, cashConfigFromDoc, entryFromDoc, EMPTY_CASH, monthTotals, months, type CashConfig, type CashEntry } from './cash';
+import { buildCash, cashConfigFromDoc, readEntry, entryFromDoc, EMPTY_CASH, monthTotals, months, type CashConfig, type CashEntry } from './cash';
 
 const FROM = '2026-12-01';
 const dayv = (date: string, cash: number, card: number, o: { saved?: boolean; rows?: number } = {}) => ({
@@ -104,5 +104,22 @@ describe('parsing', () => {
     expect(entryFromDoc('E', { ...d, method: 'btc' })).toBe(null);
     expect(entryFromDoc('E', { ...d, kind: 'gift' })).toBe(null);
     expect(entryFromDoc('E', { ...d, amount: '5' })).toBe(null);
+  });
+});
+
+describe('readEntry', () => {
+  const ok = { kind: 'expense', date: '2026-12-05', amount: '8000', method: 'cash', category: 'Оренда', note: ' грудень ' };
+  it('accepts a valid entry, trims and rounds', () => {
+    expect(readEntry({ ...ok, amount: '10.005' }, FROM)).toEqual({ kind: 'expense', date: '2026-12-05', amount: 10.01, method: 'cash', category: 'Оренда', note: 'грудень' });
+    expect(readEntry({ ...ok, kind: 'transfer', category: '' }, FROM)).toMatchObject({ category: 'Переміщення' });
+  });
+  it('refuses a date before the start date, or any entry while it is not set', () => {
+    expect(readEntry({ ...ok, date: '2026-11-30' }, FROM)).toMatch(/01\.12\.2026/);
+    expect(typeof readEntry(ok, '')).toBe('string');
+    expect(readEntry({ ...ok, date: FROM }, FROM)).not.toBeTypeOf('string');
+  });
+  it('refuses bad amounts, methods and categories', () => {
+    for (const bad of [{ amount: '0' }, { amount: '1000001' }, { amount: 'x' }, { method: '' }, { category: '' }, { date: '' }, { note: 'x'.repeat(201) }])
+      expect(readEntry({ ...ok, ...bad }, FROM)).toBeTypeOf('string');
   });
 });

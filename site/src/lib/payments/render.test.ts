@@ -68,6 +68,7 @@ describe('debtTable', () => {
     for (const r of rows) {
       expect(r).toMatch(/data-act="pay" data-p="[^"]+">Оплата</);
       expect(r).toMatch(/data-act="debt" data-p="[^"]+">\+ Борг</);
+      expect(r).toContain('<td><div class="fin-acts">');
     }
   });
   it('the pay form asks for cash or card, nothing preselected', () => {

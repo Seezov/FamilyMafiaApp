@@ -145,7 +145,7 @@ export function debtTable(players: PlayerLedger[], o: {
     const p = esc(l.player);
     let html = `<tr><td><button type="button" class="fin-link" data-act="open" data-p="${p}" aria-expanded="${o.open === l.player}">${p}</button></td>
       ${cell(l.debt, 'unpaid')}${cell(l.opening)}${cell(l.unpaid, 'unpaid')}${cell(l.paid, 'paid')}
-      <td class="fin-acts"><button type="button" class="btn sm" data-act="pay" data-p="${p}">Оплата</button><button type="button" class="btn sm" data-act="debt" data-p="${p}">+ Борг</button></td></tr>`;
+      <td><div class="fin-acts"><button type="button" class="btn sm" data-act="pay" data-p="${p}">Оплата</button><button type="button" class="btn sm" data-act="debt" data-p="${p}">+ Борг</button></div></td></tr>`;
     if (o.debtFor === l.player) {
       html += `<tr class="fin-sub"><td colspan="6"><form class="fin-debt" data-p="${p}">
         <label>Борг ${p} на початок <input name="amount" type="number" step="any" required value="${l.opening}"></label>
