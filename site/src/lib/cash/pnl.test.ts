@@ -63,6 +63,12 @@ describe('buildPnl', () => {
     expect(v.freeOrganizers).toMatchObject({ byMonth: { '2026-12': 200 }, total: 200 });
     expect(v.unsavedEvenings).toBe(1);
   });
+  it('a month after today still gets its column; a start date in the future shows its month', () => {
+    const v = buildPnl({ fromDate: FROM, today: '2026-12-15', days: [], records: [], entries: [ent('2027-02-01', 'expense', 50, 'Вода')] });
+    expect(v.months).toEqual(['2027-02', '2027-01', '2026-12']);
+    expect(v.expenseTotal.total).toBe(Object.values(v.expenseTotal.byMonth).reduce((s, x) => s + x, 0));
+    expect(buildPnl({ fromDate: '2027-03-01', today: '2026-12-15', days: [], records: [], entries: [] }).months).toEqual(['2027-03']);
+  });
   it('rounds to cents', () => {
     const v = buildPnl({ fromDate: FROM, today: '2026-12-15', records: [],
       days: [dayv('2026-12-05', 0, 149.25)], entries: [ent('2026-12-06', 'income', 0.1, 'Суборенда')] });

@@ -82,8 +82,12 @@ export function buildPnl(input: { fromDate: string; today: string; entries: Cash
   const expenseRows = ordered(expense, EXPENSE_CATEGORIES);
   const incomeTotal = combine('Доходи', incomeRows), expenseTotal = combine('Витрати', expenseRows);
   const named = (key: string, name: string) => ({ ...extra.row(key), name });
+  // Every month from fromDate's to the latest of today's and any month with data (an entry dated ahead), newest first.
+  const dataMonths = [incomeTotal, expenseTotal].flatMap((r) => Object.keys(r.byMonth));
+  const last = [input.today.slice(0, 7), fromDate.slice(0, 7), ...dataMonths].sort().at(-1)!;
+  const months = fromDate ? monthsBetween(fromDate, last) : [];
   return {
-    months: fromDate ? monthsBetween(fromDate, input.today) : [],
+    months,
     income: incomeRows, expense: expenseRows, incomeTotal, expenseTotal,
     result: combine('Фінансовий результат', [incomeTotal, expenseTotal], (i) => (i === 0 ? 1 : -1)),
     freePlayers: named('free', 'Гравці'), freeOrganizers: named('org', 'Організатори'),
