@@ -1,0 +1,37 @@
+---
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/forms.css';
+import '../../../styles/finance.css';
+import FinanceTabs from '../../../components/FinanceTabs.astro';
+---
+<Base title="Абонементи" description="Абонементи й безкоштовні вечори гравців (лише для фінансистів)." active="payments">
+  <div class="pagehead"><h1 class="display">Фінанси</h1><span class="label" id="state"></span></div>
+  <FinanceTabs active="subs" />
+
+  <section class="box fin-access">
+    <span class="label">Доступ</span> <span id="who">Не увійшов</span>
+    <button type="button" id="sign-in" class="btn primary">Увійти через Google</button>
+    <button type="button" id="sign-out" class="btn" hidden>Вийти</button>
+    <p class="hint">Лише для фінансистів клубу. Зіграні вечори рахуються самі: галочка «Абон.» у вечорі, або «з банку» в «Безкошт.».</p>
+  </section>
+  <p id="msg" class="msg" role="status"></p>
+
+  <div id="content" class="fin" hidden>
+    <h2 class="h-section fin-h">Абонементи</h2>
+    <section class="box">
+      <button type="button" class="btn primary" data-act="sub-new">+ Абонемент</button>
+      <div id="sub-edit"></div>
+      <div id="subs"></div>
+    </section>
+    <h2 class="h-section fin-h">Безкоштовні вечори</h2>
+    <section class="box">
+      <button type="button" class="btn primary" data-act="grant-new">+ Видати</button>
+      <div id="grant-edit"></div>
+      <div id="grants"></div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../../../scripts/subs';
+</script>
