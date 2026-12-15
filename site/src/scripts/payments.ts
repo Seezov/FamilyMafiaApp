@@ -11,12 +11,16 @@ import { esc } from '../lib/appeals/render';
 import {
   addRecord, deleteRecord, explainError, loadPayments, saveConfig, saveDay, setOpening, setRecordMethod, writeSnapshots, type PaymentsData,
 } from '../lib/payments/store';
+import { BANK_REASON, buildSubs, type SubsView } from '../lib/subs/subs';
+import { loadSubs } from '../lib/subs/store';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 let user: ClubAdmin | null | 'not-host' = null;
 let data: PaymentsData | null = null;
 let ledger: ReturnType<typeof buildLedger> | null = null;
+/** Subscriptions and the bank for the hints; undefined when they could not be loaded (the evenings still work). */
+let subsView: SubsView | undefined;
 let open: string | null = null;
 let paying: string | null = null;
 let debtFor: string | null = null;
@@ -45,8 +49,10 @@ async function refresh() {
   if (!u) { data = null; ledger = null; render(); return; }
   $('state').textContent = 'Завантаження…';
   try {
-    data = await loadPayments();
+    const [d, subs] = await Promise.all([loadPayments(), loadSubs().catch(() => null)]);
+    data = d;
     ledger = buildLedger(data);
+    subsView = subs ? buildSubs({ ...subs, days: ledger.days, today: kyivToday() }) : undefined;
     if (firstLoad && ledger.days[0]) openDays.add(ledger.days[0].date);
     firstLoad = false;
   } catch (e) {
@@ -77,6 +83,7 @@ function renderState() {
 
 const dayOpts = (date: string) => ({
   open: openDays.has(date), organizers: data?.cfg.organizers ?? [], statuses: [FULL, ...Object.keys(data?.cfg.prices.statuses ?? {})],
+  subs: subsView,
 });
 
 function renderDay(date: string) {
@@ -212,11 +219,13 @@ document.addEventListener('click', (ev) => {
       renderDay(date);
       return;
     }
-    case 'judge-free': {
+    case 'judge-free':
+    case 'bank-free': {
       const tr = [...document.querySelectorAll<HTMLTableRowElement>(`form.fin-day[data-date="${b.dataset.date}"] tbody tr[data-p]`)]
         .find((x) => x.dataset.p === p);
       const input = tr?.querySelector<HTMLInputElement>('[name="free"]');
-      if (input) { input.value = 'суддя'; (b as HTMLButtonElement).disabled = true; say(`${p}: безкоштовно (суддя) — натисни «Зберегти».`); }
+      const reason = b.dataset.act === 'bank-free' ? BANK_REASON : 'суддя';
+      if (input) { input.value = reason; (b as HTMLButtonElement).disabled = true; say(`${p}: безкоштовно (${reason}) — натисни «Зберегти».`); }
       return;
     }
     case 'recompute':

@@ -1,5 +1,6 @@
 // HTML for /payments/ («Фінанси»). Every name, note and reason is escaped. Tables show bare numbers (zero/empty = muted «–»);
 // only the headline tiles carry «₴».
+import type { SubsView } from '../subs/subs';
 import { esc } from '../appeals/render';
 import { EVENT_TYPES, FULL, type DayView, type EventType, type Mark, type PaymentsConfig, type PlayerLedger, type buildLedger } from './payments';
 
@@ -56,7 +57,8 @@ const numInput = (name: string, v: number | undefined, label: string, placeholde
   `<input name="${name}" type="number" min="0" step="1" inputmode="numeric" value="${v ?? ''}" placeholder="${esc(placeholder)}" aria-label="${esc(label)}">`;
 
 /** One evening as in the treasurer's sheet: header, judge hints, the payment table (inputs when open) and totals. */
-export function dayBlock(d: DayView, o: { open: boolean; organizers: string[]; statuses: string[] }): string {
+/** subs: what each player has on subscription / in the bank, and the marks with nothing behind them (/payments/subs/). */
+export function dayBlock(d: DayView, o: { open: boolean; organizers: string[]; statuses: string[]; subs?: SubsView }): string {
   const debtors = d.rows.filter((r) => r.pay.unpaid > 0).length;
   const state = debtors ? `<span class="fin-state neg">борги ${debtors}</span>` : '<span class="fin-state pos">розрахований</span>';
   const orgs = withExtra(o.organizers, d.organizer, ...d.rows.map((r) => r.receiver));
@@ -86,14 +88,23 @@ export function dayBlock(d: DayView, o: { open: boolean; organizers: string[]; s
       <button type="button" class="btn sm" data-act="judge-free" data-date="${d.date}" data-p="${esc(h.host)}"${row.pay.free ? ' disabled' : ''}>Безкоштовно: суддя</button></p>`;
   }).join('');
   const warnings = [...new Set(d.rows.map((r) => r.charge.warning).filter((w): w is string => !!w))]
-    .map((w) => `<p class="fin-hint warn">⚠ ${esc(w)}</p>`).join('');
+    .map((w) => `<p class="fin-hint warn">⚠ ${esc(w)}</p>`).join('')
+    + (o.subs?.unbacked ?? []).filter((u) => u.date === d.date && players.has(u.player)).map((u) =>
+      `<p class="fin-hint warn">⚠ ${esc(u.player)}: ${u.kind === 'sub' ? 'абонемент не знайдено (немає дійсного на цю дату)' : 'у банку немає вечорів на цю дату'}</p>`).join('');
 
+  const subsNote = (p: string) => {
+    const st = o.subs?.status.get(p);
+    if (!st) return '';
+    const sub = st.subLeft !== null ? `<span class="fin-subs">абонемент: лишилось ${st.subLeft}</span>` : '';
+    const bank = st.bankLeft ? `<span class="fin-subs">банк: ${st.bankLeft} <button type="button" class="btn sm" data-act="bank-free" data-date="${d.date}" data-p="${esc(p)}">З банку</button></span>` : '';
+    return sub + bank;
+  };
   const rows = d.rows.map((r) => {
     const m: Mark = r.mark ?? {};
     const statuses = withExtra(o.statuses, r.charge.status);
     const notes = r.charge.notes.filter((n) => n !== r.charge.status);
     return `<tr data-p="${esc(r.player)}">
-      <td>${esc(r.player)}</td>
+      <td>${esc(r.player)}${subsNote(r.player)}</td>
       <td class="num">${r.games}</td>
       <td><select name="status" aria-label="Статус">${options(statuses, r.charge.status)}</select></td>
       <td class="num"><span class="fin-due">${fmt(r.pay.due)}</span>

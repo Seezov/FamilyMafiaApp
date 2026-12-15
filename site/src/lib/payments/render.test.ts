@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildLedger, DEFAULT_CONFIG, DEFAULT_STATUSES, type DayDoc } from './payments';
 import { configForm, dayBlock, dayTitle, debtTable, kpis } from './render';
 import { cfg, day, games } from './fixtures/2026-04-30';
+import type { SubsView } from '../subs/subs';
 
 const run = (days: DayDoc[] = [day], g = games) => buildLedger({ games: g, cfg, days, records: [], auto: new Map() });
 const opts = { open: true, organizers: ['Серпень', 'Луна'], statuses: ['Повна', ...Object.keys(DEFAULT_STATUSES)] };
@@ -126,5 +127,33 @@ describe('kpis and config', () => {
   });
   it('labels days', () => {
     expect(dayTitle('2026-12-05')).toBe('Сб, 05.12.2026');
+  });
+});
+
+describe('dayBlock: subscriptions and the bank', () => {
+  const subsView = (unbacked: SubsView['unbacked'] = []): SubsView => ({
+    subs: [], grants: [], unbacked,
+    status: new Map([['Скай', { subLeft: 6, bankLeft: 0 }], ['Флекс', { subLeft: null, bankLeft: 2 }], ['Луна', { subLeft: null, bankLeft: 0 }]]),
+  });
+  const rowOf = (html: string, p: string) => html.split('<tr data-p=').find((r) => r.startsWith(`"${p}"`)) ?? '';
+
+  it('shows what a player has left and offers «З банку»', () => {
+    const html = dayBlock(run().days[0], { ...opts, subs: subsView() });
+    expect(rowOf(html, 'Скай')).toContain('абонемент: лишилось 6');
+    expect(rowOf(html, 'Флекс')).toContain('банк: 2');
+    expect(rowOf(html, 'Флекс')).toMatch(/data-act="bank-free" data-date="2026-04-30" data-p="Флекс"/);
+    expect(rowOf(html, 'Скай')).not.toContain('bank-free');
+  });
+  it('warns about marks with nothing behind them on this date only', () => {
+    const html = dayBlock(run().days[0], { ...opts, subs: subsView([
+      { date: '2026-04-30', player: 'Скай', kind: 'sub' }, { date: '2026-04-30', player: 'Флекс', kind: 'bank' },
+      { date: '2026-05-01', player: 'Луна', kind: 'sub' },
+    ]) });
+    expect(html).toContain('⚠ Скай: абонемент не знайдено (немає дійсного на цю дату)');
+    expect(html).toContain('⚠ Флекс: у банку немає вечорів на цю дату');
+    expect(html).not.toContain('⚠ Луна');
+  });
+  it('without subscriptions nothing changes', () => {
+    expect(dayBlock(run().days[0], opts)).not.toMatch(/абонемент: |банк: |bank-free/);
   });
 });
