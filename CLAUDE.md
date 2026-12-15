@@ -214,6 +214,14 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   evenings), repayments with a method, manual `cashEntries` by category; result = income − expenses; «Недоотриманий дохід»
   (free rows' due + organizers × 100) and the computed organizer pay are shown outside the result. Logic
   `site/src/lib/cash/pnl.ts`, spec `docs/superpowers/specs/2026-12-15-finance-pnl-design.md`.
+  **Абонементи** `/payments/subs/` (fourth tab): Firestore `subscriptions` (player, type, bought, price, evenings, days,
+  method, receiver, freeze, before = evenings played before the site) and `freeGrants` (banked free evenings: count, reason,
+  given, until), finance-only. Types/prices in `SUB_TYPES` (`site/src/lib/subs/subs.ts`); end = bought + days, a freeze
+  pauses 7 days. Played evenings are not typed: saved evenings with «Абон.» go to the player's earliest-bought subscription
+  covering the date with evenings left; «Безкошт.» = `з банку` goes to the grant expiring first. Unmatched marks are
+  warnings in the evening block, which also shows «абонемент: лишилось N» / «банк: N» and a «З банку» button. Sales
+  (price > 0, from `fromDate`) are automatic «Абонементи» income in «Рух коштів» and P&L (no longer a manual category).
+  Spec `docs/superpowers/specs/2026-12-15-finance-subscriptions-design.md`.
 - Running the prefetch locally leaves a ~650 KB snapshot in `assets/prefetched/`
   that also goes into local release APKs (no secrets, just data). Before a
   release APK: `rm assets/prefetched/season*.json assets/prefetched/remote_config.json`.
