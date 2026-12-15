@@ -1,0 +1,27 @@
+---
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/forms.css';
+import '../../../styles/finance.css';
+import FinanceTabs from '../../../components/FinanceTabs.astro';
+---
+<Base title="P&L" description="Доходи й витрати клубу за місяцями (лише для фінансистів)." active="payments">
+  <div class="pagehead"><h1 class="display">Фінанси</h1><span class="label" id="state"></span></div>
+  <FinanceTabs active="pnl" />
+
+  <section class="box fin-access">
+    <span class="label">Доступ</span> <span id="who">Не увійшов</span>
+    <button type="button" id="sign-in" class="btn primary">Увійти через Google</button>
+    <button type="button" id="sign-out" class="btn" hidden>Вийти</button>
+    <p class="hint">Лише для фінансистів клубу. P&amp;L рахується сам із вечорів і «Руху коштів» — тут нічого не вносиш.</p>
+  </section>
+  <p id="msg" class="msg" role="status"></p>
+
+  <div id="content" class="fin" hidden>
+    <div id="note"></div>
+    <section class="box" id="pnl"></section>
+  </div>
+</Base>
+
+<script>
+  import '../../../scripts/pnl';
+</script>

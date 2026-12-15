@@ -1,10 +1,11 @@
 ---
-// Switch between the finance pages: evenings and debts (/payments/) and the cash flow (/payments/cash/).
+// Switch between the finance pages: evenings and debts (/payments/), cash flow (/payments/cash/), P&L (/payments/pnl/).
 import { href } from '../lib/url';
-interface Props { active: 'evenings' | 'cash' }
+interface Props { active: 'evenings' | 'cash' | 'pnl' }
 const { active } = Astro.props;
 ---
 <nav class="fin-tabs" aria-label="Фінанси">
   <a href={href('payments/')} aria-current={active === 'evenings' ? 'page' : undefined}>Вечори</a>
   <a href={href('payments/cash/')} aria-current={active === 'cash' ? 'page' : undefined}>Рух коштів</a>
+  <a href={href('payments/pnl/')} aria-current={active === 'pnl' ? 'page' : undefined}>P&amp;L</a>
 </nav>

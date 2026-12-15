@@ -112,3 +112,12 @@
 .cash-journal tfoot b { color: var(--text); }
 .fin-config .cash-acc input[name=accName] { width: 220px; }
 .fin-config .cash-acc input[name=accAmount] { width: 120px; }
+
+/* P&L (/payments/pnl/). */
+.pnl td:first-child { white-space: normal; min-width: 180px; }
+.pnl .pnl-section td { background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .04em; height: 30px; }
+.pnl .pnl-total td { font-weight: 700; border-top: 1px solid var(--border); }
+.pnl .result td { font-size: 16px; }
+.pnl .ref td { color: var(--muted); font-style: italic; }
+.pnl .neg { color: var(--city); } .pnl .pos { color: var(--good); }

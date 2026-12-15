@@ -7,7 +7,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './categories';
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
 const METHOD = { cash: 'Готівка', card: 'Карта' } as const;
 const MONTHS = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
-const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1] ?? m} ${m.slice(0, 4)}`;
+export const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1] ?? m} ${m.slice(0, 4)}`;
 const dmy = (d: string) => d.split('-').reverse().join('.');
 
 export function balanceBox(v: CashView): string {
