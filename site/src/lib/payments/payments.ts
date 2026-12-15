@@ -54,7 +54,10 @@ export interface Mark {
 }
 /** eventType: null = take it from the tournament list, 'none' = an ordinary evening. */
 export interface DayDoc { date: string; eventType: EventType | 'none' | null; eventPrice?: number; organizer?: string; marks: Record<string, Mark> }
-export interface PaymentRecord { id: string; player: string; amount: number; date: string; note: string; byEmail: string }
+export type PayMethod = 'cash' | 'card';
+export const isPayMethod = (v: unknown): v is PayMethod => v === 'cash' || v === 'card';
+/** An old-debt repayment. `method` is absent on records made before stage 2a (they stay out of the cash balance). */
+export interface PaymentRecord { id: string; player: string; amount: number; date: string; note: string; byEmail: string; method?: PayMethod }
 /** One rated game; player names are already resolved to roster names. */
 export interface PlayedGame { season: number; date: string; host: string; players: string[] }
 
@@ -241,7 +244,7 @@ export function buildLedger(input: { games: PlayedGame[]; cfg: PaymentsConfig; d
 }
 
 /** What a player sees on their profile: debt and the evenings behind it. Stored in Firestore, one doc per player. */
-export interface DebtSnapshot { player: string; debt: number; opening: number; evenings: Evening[]; records: { date: string; amount: number; note: string }[] }
+export interface DebtSnapshot { player: string; debt: number; opening: number; evenings: Evening[]; records: { date: string; amount: number; note: string; method?: PayMethod }[] }
 
 export function toSnapshot(l: PlayerLedger): DebtSnapshot {
   return {
@@ -249,7 +252,7 @@ export function toSnapshot(l: PlayerLedger): DebtSnapshot {
     evenings: [...l.evenings].sort((a, b) => b.date.localeCompare(a.date)),
     // by date then id: the snapshot must not depend on the order Firestore returned the records in
     records: [...l.records].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
-      .map((r) => ({ date: r.date, amount: r.amount, note: r.note })),
+      .map((r) => ({ date: r.date, amount: r.amount, note: r.note, ...(r.method ? { method: r.method } : {}) })),
   };
 }
 
@@ -266,7 +269,7 @@ export function snapshotFromDoc(d: Record<string, unknown>): DebtSnapshot {
       ...(typeof e.free === 'string' && e.free ? { free: e.free } : {}),
       unpaid: num(e.unpaid), notes: Array.isArray(e.notes) ? e.notes.filter((n): n is string => typeof n === 'string') : [],
     })),
-    records: list(d.records).map((r) => ({ date: str(r.date), amount: num(r.amount), note: str(r.note) })),
+    records: list(d.records).map((r) => ({ date: str(r.date), amount: num(r.amount), note: str(r.note), ...(isPayMethod(r.method) ? { method: r.method } : {}) })),
   };
 }
 

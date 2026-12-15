@@ -187,6 +187,15 @@ describe('snapshot round trip and dayToDoc', () => {
     }
     expect(players.some((l) => l.evenings.some((e) => e.free))).toBe(true); // covers the optional field
   });
+  it('toSnapshot keeps a record\'s method', () => {
+    const recs = [{ ...rec('a', '2026-05-01'), method: 'cash' as const }, rec('b', '2026-05-02')];
+    const l = run({ records: recs }).players.find((p) => p.player === 'Скай')!;
+    const s = toSnapshot(l);
+    expect(s.records[0]).toEqual({ date: '2026-05-01', amount: 10, note: '', method: 'cash' });
+    expect('method' in s.records[1]).toBe(false);
+    expect(stableJson(snapshotFromDoc({ ...s, updatedAt: 'x' }))).toBe(stableJson(s));
+    expect(snapshotFromDoc({ records: [{ date: 'd', amount: 1, note: '', method: 'btc' }] }).records[0]).toEqual({ date: 'd', amount: 1, note: '' });
+  });
   it('snapshot records do not depend on query order', () => {
     const a = [rec('a', '2026-05-02'), rec('b', '2026-05-02'), rec('c', '2026-05-01')];
     const snap = (rs: typeof a) => stableJson(toSnapshot(run({ records: rs }).players.find((p) => p.player === 'Скай')!));
