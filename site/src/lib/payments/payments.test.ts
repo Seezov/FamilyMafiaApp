@@ -21,7 +21,10 @@ describe('chargeFor', () => {
     expect(charge({ player: 'Студ', date: SAT })).toMatchObject({ amount: 100, status: 'С/Ш' });
     expect(charge({ player: 'Пер' }).amount).toBe(50);
     for (const p of ['Орг', 'Нов', 'Вій']) expect(charge({ player: p }).amount).toBe(0);
-    expect(charge({ player: 'Нов', games: 1 }).amount).toBe(50); // 1 game beats status, as in the sheet
+    for (const p of ['Орг', 'Нов', 'Вій']) expect(charge({ player: p, games: 1 }).amount).toBe(0); // free statuses stay free
+    expect(charge({ player: 'Студ', games: 1 })).toMatchObject({ amount: 50, notes: ['1 гра'] });
+    expect(charge({ player: 'Пер', games: 1 }).amount).toBe(50);
+    expect(charge({ games: 1 }).amount).toBe(50);
   });
   it('special evenings', () => {
     expect(charge({ eventType: 'marathon', player: 'Орг', games: 1 }).amount).toBe(300);

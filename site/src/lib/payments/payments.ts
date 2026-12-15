@@ -68,7 +68,7 @@ export function weekday(date: string): number {
 
 /**
  * One player's due for one evening, first rule wins: a set amount; a frozen due; a special evening
- * with a price (no discounts); one game = the single price; the status price («Повна» = weekday).
+ * with a price (no discounts); one game = the single price unless the status price is lower; the status price («Повна» = weekday).
  * Playing in Russian doubles it, except a set amount or a frozen due. A frozen due priced for another game count is
  * ignored (re-priced with the frozen status) and warned about.
  */
@@ -88,9 +88,11 @@ export function chargeFor(o: { date: string; games: number; player: string; cfg:
     notes.push(EVENT_TYPES[o.eventType]);
   } else {
     if (o.eventType) warning = `ціну «${EVENT_TYPES[o.eventType]}» не задано — рахую як звичайний вечір`;
-    if (o.games === 1) { amount = cfg.prices.single; notes.push('1 гра'); }
+    const statusPrice = status === FULL ? weekdayPrice : cfg.prices.statuses[status] ?? weekdayPrice;
+    // One game never costs more than the status's evening (Організатор / С/Ш_new / Військовий stay 0).
+    if (o.games === 1 && cfg.prices.single < statusPrice) { amount = cfg.prices.single; notes.push('1 гра'); }
     else {
-      amount = status === FULL ? weekdayPrice : cfg.prices.statuses[status] ?? weekdayPrice;
+      amount = statusPrice;
       if (status !== FULL) notes.push(status);
     }
   }

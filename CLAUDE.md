@@ -191,7 +191,7 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   console (admins are not implicitly finance). One block per evening from the Firestore games (seasons 32+): a player is
   charged once per game day by status (`payments/config.statuses` maps player → status; status prices live in
   `payments/config.prices.statuses`: С/Ш 100, Переселенець 50, Організатор/Військовий 0; «Повна» = weekday price, Saturday
-  200; 1 game = 50; special evenings by event type/price). Status, due and game count are frozen in `paymentDays/{date}` on
+  200; 1 game = 50, or the status price if lower (Організатор/С/Ш_new/Військовий pay 0); special evenings by event type/price). Status, due and game count are frozen in `paymentDays/{date}` on
   save (a changed game count un-freezes the due with a warning); «Перерахувати» re-prices. Payment columns: cash, card,
   subscription, free; a row with money stores its receiver. Organizer pay = `orgPerPlayer` × players with 2+ games + half
   of it per 1-game player, players with status «Організатор» excluded. Opening balances (`config.opening`) +
