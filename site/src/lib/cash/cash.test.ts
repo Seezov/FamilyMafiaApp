@@ -123,3 +123,15 @@ describe('readEntry', () => {
       expect(readEntry({ ...ok, ...bad }, FROM)).toBeTypeOf('string');
   });
 });
+
+describe('buildCash: subscription sales', () => {
+  const sub = (id: string, bought: string, price: number, method: 'cash' | 'card') => ({
+    id, player: 'Скай', type: 'Стандарт', bought, price, evenings: 17, days: 30, method, receiver: 'Луна', freeze: '', before: 0, note: '',
+  });
+  it('a sale is income on the bought date by its method; free ones and ones before the start are not', () => {
+    const v = build({ config: conf(100, 0), subs: [sub('A', '2026-12-03', 1850, 'card'), sub('B', '2026-12-04', 0, 'cash'), sub('C', '2026-11-20', 2000, 'cash')] });
+    expect(v.balance).toEqual({ cash: 100, card: 1850, total: 1950 });
+    expect(v.rows).toEqual([{ id: 'sub-A', date: '2026-12-03', kind: 'income', amount: 1850, method: 'card', category: 'Абонементи',
+      note: 'Скай · Стандарт', auto: 'subscription', ref: 'Скай' }]);
+  });
+});

@@ -3,6 +3,7 @@
 import { ORGANIZER, type DayView, type PaymentRecord } from '../payments/payments';
 import type { CashEntry } from './cash';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './categories';
+import { SUBSCRIPTION_CATEGORY, type Subscription } from '../subs/subs';
 
 /** What one organizer's free evening is worth in «Недоотриманий дохід» (the sheet's constant). */
 export const ORGANIZER_FREE_VALUE = 100;
@@ -55,7 +56,7 @@ function monthsBetween(from: string, to: string): string[] {
   return out.reverse();
 }
 
-export function buildPnl(input: { fromDate: string; today: string; entries: CashEntry[]; days: DayView[]; records: PaymentRecord[] }): PnlView {
+export function buildPnl(input: { fromDate: string; today: string; entries: CashEntry[]; days: DayView[]; records: PaymentRecord[]; subs?: Subscription[] }): PnlView {
   const { fromDate } = input;
   const inRange = (d: string) => fromDate !== '' && d >= fromDate;
   const income = new Sums(), expense = new Sums(), extra = new Sums();
@@ -69,6 +70,7 @@ export function buildPnl(input: { fromDate: string; today: string; entries: Cash
     extra.add('orgPay', d.date, d.org.amount);
   }
   for (const r of input.records) if (inRange(r.date) && r.method) income.add(REPAYMENTS_ROW, r.date, r.amount);
+  for (const s of input.subs ?? []) if (inRange(s.bought) && s.price > 0) income.add(SUBSCRIPTION_CATEGORY, s.bought, s.price);
   for (const e of input.entries) {
     if (!inRange(e.date)) continue;
     if (e.kind === 'income') income.add(e.category, e.date, e.amount);
@@ -78,7 +80,7 @@ export function buildPnl(input: { fromDate: string; today: string; entries: Cash
   const ordered = (s: Sums, list: readonly string[], always: string[] = []) =>
     [...always, ...list.filter((c) => s.has(c) && !always.includes(c)), ...s.names().filter((c) => !list.includes(c) && !always.includes(c))]
       .map((c) => s.row(c));
-  const incomeRows = ordered(income, INCOME_CATEGORIES, [EVENINGS_ROW, REPAYMENTS_ROW]);
+  const incomeRows = ordered(income, [SUBSCRIPTION_CATEGORY, ...INCOME_CATEGORIES], [EVENINGS_ROW, REPAYMENTS_ROW]);
   const expenseRows = ordered(expense, EXPENSE_CATEGORIES);
   const incomeTotal = combine('Доходи', incomeRows), expenseTotal = combine('Витрати', expenseRows);
   const named = (key: string, name: string) => ({ ...extra.row(key), name });

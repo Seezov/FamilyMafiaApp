@@ -76,3 +76,16 @@ describe('buildPnl', () => {
     expect(v.incomeTotal.byMonth['2026-12']).toBe(149.35);
   });
 });
+
+describe('buildPnl: subscriptions', () => {
+  it('sales by the month bought, right after repayments, merged with old manual entries', () => {
+    const sub = (bought: string, price: number) => ({
+      id: bought, player: 'Скай', type: 'Стандарт', bought, price, evenings: 17, days: 30, method: 'card' as const, receiver: '', freeze: '', before: 0, note: '',
+    });
+    const v = buildPnl({ fromDate: FROM, today: '2027-01-10', days: [dayv('2026-12-05', 300, 0)], records: [rec('2026-12-07', 200, 'card')],
+      entries: [ent('2026-12-09', 'income', 1000, 'Корпоративи'), ent('2026-12-10', 'income', 150, 'Абонементи')],
+      subs: [sub('2026-12-03', 1850), sub('2027-01-02', 2000), sub('2026-11-02', 2000)] });
+    expect(v.income.map((r) => r.name)).toEqual([EVENINGS_ROW, REPAYMENTS_ROW, 'Абонементи', 'Корпоративи']);
+    expect(row(v.income, 'Абонементи')).toEqual({ name: 'Абонементи', byMonth: { '2026-12': 2000, '2027-01': 2000 }, total: 4000 });
+  });
+});

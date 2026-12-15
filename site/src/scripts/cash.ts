@@ -29,7 +29,7 @@ async function refresh() {
   try {
     data = await loadCash();
     const ledger = buildLedger(data.payments);
-    view = buildCash({ fromDate: data.payments.cfg.fromDate, config: data.config, entries: data.entries, days: ledger.days, records: data.payments.records });
+    view = buildCash({ fromDate: data.payments.cfg.fromDate, config: data.config, entries: data.entries, days: ledger.days, records: data.payments.records, subs: data.subs });
   } catch (e) {
     data = null; view = null;
     say(explainError(e), true);

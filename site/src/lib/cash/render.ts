@@ -19,7 +19,7 @@ export function balanceBox(v: CashView): string {
     : `<span class="cash-check bad">Перевірка: ${fmt(v.accounts.check)} (карта ${fmt(v.balance.card)} − банки ${fmt(v.accounts.inCard)})</span>`;
   return `<div class="fin-kpis">${tile('Готівка', v.balance.cash)}${tile('Карта', v.balance.card)}${tile('Разом', v.balance.total)}</div>
     <p class="cash-line">Банки в карті: <b>${fmt(v.accounts.inCard)}</b> · ${check}${v.accounts.outside ? ` · Поза картою (банки): <b>${fmt(v.accounts.outside)}</b>` : ''}</p>
-    <p class="hint">Від ${dmy(v.fromDate)}: залишок на початок + вечори + погашення боргів + доходи − витрати.</p>
+    <p class="hint">Від ${dmy(v.fromDate)}: залишок на початок + вечори + погашення боргів + абонементи + доходи − витрати.</p>
     ${v.unsavedEvenings ? `<p class="msg-warn">Не збережено вечорів: ${v.unsavedEvenings} — їхні гроші ще не в залишку (збережи їх на сторінці Вечори).</p>` : ''}`;
 }
 

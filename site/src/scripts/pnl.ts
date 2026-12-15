@@ -31,7 +31,7 @@ async function refresh() {
   try {
     const data = await loadCash();
     const fromDate = data.payments.cfg.fromDate;
-    const v = buildPnl({ fromDate, today: kyivToday(), entries: data.entries, days: buildLedger(data.payments).days, records: data.payments.records });
+    const v = buildPnl({ fromDate, today: kyivToday(), entries: data.entries, days: buildLedger(data.payments).days, records: data.payments.records, subs: data.subs });
     $('note').innerHTML = pnlNote(v, fromDate);
     $('pnl').innerHTML = v.months.length ? pnlTable(v) : '';
     $('pnl').hidden = !v.months.length;

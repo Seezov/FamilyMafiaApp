@@ -1,10 +1,11 @@
 // Categories of the cash journal, copied from the treasurer sheet's «Data» tab. Rules only check the size, so changing
 // these lists needs no rules publish.
 
-/** Manual income. «Ігрові вечори» is not here: evenings come in automatically from /payments/. */
+/** Manual income. «Ігрові вечори» and «Абонементи» are not here: they come in automatically from /payments/ and
+ * /payments/subs/ (old manual «Абонементи» entries still count). */
 export const INCOME_CATEGORIES: readonly string[] = [
   'Внутрішні події FMC', 'Турніри EG', 'Подарункові сертифікати', 'Підвішений вечір', 'Корпоративи', 'Суборенда',
-  'Інші доходи', 'Абонементи',
+  'Інші доходи',
 ];
 export const EXPENSE_CATEGORIES: readonly string[] = [
   'Оренда', 'Прибирання', 'Реклама', 'Інтернет', 'Придбання основних засобів', 'Прикраси до свят', 'Комісія банку', 'Вода',

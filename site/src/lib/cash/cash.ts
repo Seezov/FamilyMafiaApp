@@ -1,6 +1,7 @@
 // Cash flow (/payments/cash/): balance and journal from the manual entries, the saved evenings and old-debt repayments.
 import { isPayMethod, type DayView, type PayMethod, type PaymentRecord } from '../payments/payments';
 import { EVENING_CATEGORY, REPAYMENT_CATEGORY, TRANSFER_CATEGORY } from './categories';
+import { SUBSCRIPTION_CATEGORY, type Subscription } from '../subs/subs';
 
 export type EntryKind = 'income' | 'expense' | 'transfer';
 const KINDS: readonly EntryKind[] = ['income', 'expense', 'transfer'];
@@ -11,9 +12,10 @@ export const EMPTY_CASH: CashConfig = { opening: { cash: 0, card: 0 }, accounts:
 
 export interface CashRow {
   id: string; date: string; kind: EntryKind; amount: number; method: PayMethod; category: string; note: string;
-  /** null = a manual entry; otherwise the row comes from a saved evening or a repayment and is not editable here. */
-  auto: 'evening' | 'repayment' | null;
-  /** The evening's date or the repaying player, for linking back to /payments/. */
+  /** null = a manual entry; otherwise the row comes from a saved evening, a repayment or a sold subscription and is not
+   * editable here. */
+  auto: 'evening' | 'repayment' | 'subscription' | null;
+  /** The evening's date or the player, for linking back. */
   ref: string;
 }
 export interface CashView {
@@ -30,7 +32,7 @@ const cents = (x: number) => Math.round(x * 100) / 100;
 const other = (m: PayMethod): PayMethod => (m === 'cash' ? 'card' : 'cash');
 
 /** Everything dated on or after fromDate; nothing at all while fromDate is empty. Newest first. */
-export function buildCash(input: { fromDate: string; config: CashConfig; entries: CashEntry[]; days: DayView[]; records: PaymentRecord[] }): CashView {
+export function buildCash(input: { fromDate: string; config: CashConfig; entries: CashEntry[]; days: DayView[]; records: PaymentRecord[]; subs?: Subscription[] }): CashView {
   const { fromDate, config } = input;
   const inRange = (date: string) => fromDate !== '' && date >= fromDate;
   const rows: CashRow[] = [];
@@ -54,6 +56,11 @@ export function buildCash(input: { fromDate: string; config: CashConfig; entries
     if (!r.method) { noMethod.push(r); continue; }
     rows.push({ id: `rec-${r.id}`, date: r.date, kind: 'income', amount: r.amount, method: r.method, category: REPAYMENT_CATEGORY,
       note: r.player + (r.note ? ` · ${r.note}` : ''), auto: 'repayment', ref: r.player });
+  }
+  for (const s of input.subs ?? []) {
+    if (!inRange(s.bought) || !(s.price > 0)) continue;
+    rows.push({ id: `sub-${s.id}`, date: s.bought, kind: 'income', amount: s.price, method: s.method, category: SUBSCRIPTION_CATEGORY,
+      note: `${s.player} · ${s.type}`, auto: 'subscription', ref: s.player });
   }
   rows.sort((a, b) => b.date.localeCompare(a.date) || Number(a.auto !== null) - Number(b.auto !== null) || a.id.localeCompare(b.id));
 

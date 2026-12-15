@@ -4,8 +4,9 @@ import { db } from '../firebase';
 import type { ClubAdmin } from '../club/store';
 import { loadPayments, type PaymentsData } from '../payments/store';
 import { cashConfigFromDoc, entryFromDoc, type CashConfig, type CashEntry, type EntryInput } from './cash';
+import { subFromDoc, type Subscription } from '../subs/subs';
 
-export interface CashData { payments: PaymentsData; config: CashConfig; entries: CashEntry[] }
+export interface CashData { payments: PaymentsData; config: CashConfig; entries: CashEntry[]; subs: Subscription[] }
 export type { EntryInput };
 
 const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
@@ -13,15 +14,17 @@ const fields = (e: EntryInput) =>
   ({ date: e.date, kind: e.kind, amount: e.amount, method: e.method, category: e.category, note: e.note });
 
 export async function loadCash(): Promise<CashData> {
-  const [payments, cfg, entries] = await Promise.all([
+  const [payments, cfg, entries, subs] = await Promise.all([
     loadPayments(),
     getDoc(doc(db, 'payments', 'cash')),
     getDocs(collection(db, 'cashEntries')),
+    getDocs(collection(db, 'subscriptions')),
   ]);
   return {
     payments,
     config: cashConfigFromDoc(cfg.exists() ? cfg.data() : undefined),
     entries: entries.docs.map((d) => entryFromDoc(d.id, d.data())).filter((e): e is CashEntry => e !== null),
+    subs: subs.docs.map((d) => subFromDoc(d.id, d.data())).filter((s): s is Subscription => s !== null),
   };
 }
 
