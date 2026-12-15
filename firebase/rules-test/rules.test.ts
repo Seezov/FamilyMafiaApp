@@ -949,3 +949,59 @@ describe('playerDebts', () => {
     await assertFails(getDoc(doc(as(PLAYER), 'playerDebts', 'braun')));
   });
 });
+
+describe('subs', () => {
+  beforeEach(seedFinance);
+  const created = (u: User) => ({ createdAt: serverTimestamp(), createdBy: u.uid, createdByEmail: u.email });
+  const stampOf = (u: User) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
+  const sub = (u: User, extra: Record<string, unknown> = {}) => ({
+    player: 'Seezov', type: 'Стандарт', bought: '2026-12-01', price: 1850, evenings: 17, days: 30, method: 'card',
+    receiver: 'Луна', freeze: '', before: 0, note: '', ...created(u), ...stampOf(u), ...extra,
+  });
+  const grant = (u: User, extra: Record<string, unknown> = {}) => ({
+    player: 'Floppy', count: 68, reason: 'Переплата', given: '2026-12-01', until: '2026-12-31', ...created(u), ...stampOf(u), ...extra,
+  });
+
+  it('only finance reads and writes subscriptions', async () => {
+    const ref = (u: User) => doc(as(u), 'subscriptions', 'S1');
+    await assertSucceeds(setDoc(ref(FIN), sub(FIN)));
+    await assertSucceeds(getDoc(ref(FIN)));
+    await assertFails(getDoc(ref(ADMIN)));
+    await assertFails(getDoc(ref(HOST)));
+    await assertFails(setDoc(doc(as(ADMIN), 'subscriptions', 'S2'), sub(ADMIN)));
+    await assertSucceeds(updateDoc(ref(FIN), { freeze: '2026-12-10', ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(FIN), { freeze: '2026-12-11' }));
+    await assertFails(updateDoc(ref(FIN), { createdBy: 'x', ...stampOf(FIN) }));
+    await assertFails(deleteDoc(ref(ADMIN)));
+    await assertSucceeds(deleteDoc(ref(FIN)));
+  });
+  it('subscription shape', async () => {
+    let n = 0;
+    const put = (extra: Record<string, unknown>) => setDoc(doc(as(FIN), 'subscriptions', `T${++n}`), sub(FIN, extra));
+    await assertSucceeds(put({ type: 'Винагорода', price: 0, method: 'cash', freeze: '2026-12-05', before: 3, note: 'x'.repeat(200) }));
+    await assertFails(put({ method: 'x' }));
+    await assertFails(put({ price: -1 }));
+    await assertFails(put({ evenings: 0 }));
+    await assertFails(put({ evenings: 1.5 }));
+    await assertFails(put({ before: -1 }));
+    await assertFails(put({ freeze: '10.12' }));
+    await assertFails(put({ bought: '' }));
+    await assertFails(put({ player: '' }));
+    await assertFails(put({ x: 1 }));
+    await assertFails(put({ createdBy: 'someone' }));
+  });
+  it('free-evening grants', async () => {
+    const ref = (u: User) => doc(as(u), 'freeGrants', 'G1');
+    await assertSucceeds(setDoc(ref(FIN), grant(FIN)));
+    await assertSucceeds(getDoc(ref(FIN)));
+    await assertFails(getDoc(ref(HOST)));
+    await assertFails(setDoc(doc(as(ADMIN), 'freeGrants', 'G2'), grant(ADMIN)));
+    await assertFails(setDoc(doc(as(FIN), 'freeGrants', 'G3'), grant(FIN, { count: 0 })));
+    await assertFails(setDoc(doc(as(FIN), 'freeGrants', 'G4'), grant(FIN, { until: '' })));
+    await assertFails(setDoc(doc(as(FIN), 'freeGrants', 'G5'), grant(FIN, { reason: 'x'.repeat(101) })));
+    await assertFails(setDoc(doc(as(FIN), 'freeGrants', 'G6'), grant(FIN, { x: 1 })));
+    await assertSucceeds(updateDoc(ref(FIN), { count: 5, ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(FIN), { createdBy: 'x', ...stampOf(FIN) }));
+    await assertSucceeds(deleteDoc(ref(FIN)));
+  });
+});
