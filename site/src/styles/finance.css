@@ -92,3 +92,23 @@
 .fin-method legend { font-size: 12px; color: var(--muted); float: left; margin-right: 6px; }
 .fin-method label { display: inline-flex; gap: 4px; align-items: center; color: var(--text); font-size: 14px; }
 
+
+/* Cash flow (/payments/cash/). */
+.cash-line { margin: 12px 0 0; }
+.cash-check.ok { color: var(--good); font-weight: 700; }
+.cash-check.bad { color: var(--city); font-weight: 700; }
+.cash-entry { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; padding: 12px; background: var(--panel-2); }
+.cash-entry h3 { flex-basis: 100%; margin: 0; }
+.cash-entry label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.cash-entry .grow { flex: 1 1 200px; }
+.cash-entry input[type=number] { width: 120px; }
+.cash-month { display: inline-flex; gap: 6px; align-items: center; margin: 12px 0 8px; color: var(--muted); font-size: 13px; }
+.cash-journal tr.auto td { color: var(--muted); }
+.cash-journal tr.income .num { color: var(--good); }
+.cash-journal tr.expense .num { color: var(--city); }
+.cash-journal tr.editing td { background: var(--panel-2); }
+.cash-journal .cash-note { white-space: normal; min-width: 160px; }
+.cash-journal tfoot td { font-weight: 400; color: var(--muted); }
+.cash-journal tfoot b { color: var(--text); }
+.fin-config .cash-acc input[name=accName] { width: 220px; }
+.fin-config .cash-acc input[name=accAmount] { width: 120px; }

@@ -1,0 +1,43 @@
+---
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/forms.css';
+import '../../../styles/finance.css';
+import FinanceTabs from '../../../components/FinanceTabs.astro';
+---
+<Base title="Рух коштів" description="Залишок готівки й карти, доходи й витрати клубу (лише для фінансистів)." active="payments">
+  <div class="pagehead"><h1 class="display">Фінанси</h1><span class="label" id="state"></span></div>
+  <FinanceTabs active="cash" />
+
+  <section class="box fin-access">
+    <span class="label">Доступ</span> <span id="who">Не увійшов</span>
+    <button type="button" id="sign-in" class="btn primary">Увійти через Google</button>
+    <button type="button" id="sign-out" class="btn" hidden>Вийти</button>
+    <p class="hint">Лише для фінансистів клубу. Гроші за вечори й погашення старих боргів приходять сюди самі зі сторінки Вечори;
+      інші доходи, витрати й переміщення між готівкою і карткою вносиш тут.</p>
+  </section>
+  <p id="msg" class="msg" role="status"></p>
+
+  <div id="content" class="fin" hidden>
+    <h2 class="h-section fin-h">Залишок</h2>
+    <section class="box" id="balance"></section>
+    <div id="no-method"></div>
+
+    <h2 class="h-section fin-h">Рух коштів</h2>
+    <section class="box">
+      <div class="fin-actions">
+        <button type="button" class="btn" data-act="new" data-kind="income">+ Дохід</button>
+        <button type="button" class="btn" data-act="new" data-kind="expense">+ Витрата</button>
+        <button type="button" class="btn" data-act="new" data-kind="transfer">Переміщення</button>
+      </div>
+      <div id="entry"></div>
+      <div id="journal"></div>
+    </section>
+
+    <h2 class="h-section fin-h">Налаштування</h2>
+    <form id="cash-config" class="box fin-config"></form>
+  </div>
+</Base>
+
+<script>
+  import '../../../scripts/cash';
+</script>
