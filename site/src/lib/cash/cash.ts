@@ -26,6 +26,8 @@ export interface CashView {
   rows: CashRow[];
   unsavedEvenings: number;
   noMethod: PaymentRecord[];
+  /** Manual «Абонементи» entries from fromDate: sales now come in from /payments/subs/, so one may be counted twice. */
+  manualSubs: number;
 }
 
 const cents = (x: number) => Math.round(x * 100) / 100;
@@ -77,6 +79,7 @@ export function buildCash(input: { fromDate: string; config: CashConfig; entries
     fromDate, balance: { cash, card, total: cents(cash + card) },
     accounts: { inCard, check: cents(card - inCard), outside },
     rows, unsavedEvenings, noMethod,
+    manualSubs: rows.filter((r) => r.auto === null && r.category === SUBSCRIPTION_CATEGORY).length,
   };
 }
 

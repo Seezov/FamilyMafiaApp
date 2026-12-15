@@ -135,3 +135,10 @@ describe('buildCash: subscription sales', () => {
       note: 'Скай · Стандарт', auto: 'subscription', ref: 'Скай' }]);
   });
 });
+
+describe('buildCash: manual «Абонементи»', () => {
+  it('counts manual entries in that category from the start date', () => {
+    expect(build({ entries: [ent('2026-12-05', 'income', 150, 'cash', 'Абонементи'), ent('2026-11-05', 'income', 150, 'cash', 'Абонементи'),
+      ent('2026-12-05', 'income', 150, 'cash', 'Корпоративи')] }).manualSubs).toBe(1);
+  });
+});

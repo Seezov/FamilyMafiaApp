@@ -5,7 +5,7 @@ import { balanceBox, cashSettings, entryForm, journal, noMethodList } from './re
 
 const view = (o: Partial<CashView> = {}): CashView => ({
   fromDate: '2026-12-01', balance: { cash: 27550, card: 6413.66, total: 33963.66 },
-  accounts: { inCard: 6413.66, check: 0, outside: 13645 }, rows: [], unsavedEvenings: 0, noMethod: [], ...o,
+  accounts: { inCard: 6413.66, check: 0, outside: 13645 }, rows: [], unsavedEvenings: 0, noMethod: [], manualSubs: 0, ...o,
 });
 const row = (o: Partial<CashRow>): CashRow => ({
   id: 'e1', date: '2026-12-05', kind: 'expense', amount: 8000, method: 'cash', category: 'Оренда', note: '', auto: null, ref: '', ...o,
@@ -121,5 +121,17 @@ describe('cashSettings and noMethodList', () => {
     expect(html).toContain('data-act="set-method" data-id="r1" data-method="cash"');
     expect(html).toContain('data-act="set-method" data-id="r1" data-method="card"');
     expect(noMethodList([])).toBe('');
+  });
+});
+
+describe('stage 3: manual «Абонементи»', () => {
+  it('editing an old entry keeps its category', () => {
+    const html = entryForm({ kind: 'income', today: '2026-12-15',
+      entry: { id: 'e1', date: '2026-12-10', kind: 'income', amount: 150, method: 'cash', category: 'Абонементи', note: '', byEmail: '' } });
+    expect(html).toMatch(/<option value="Абонементи" selected>/);
+  });
+  it('warns that sales now come in by themselves', () => {
+    expect(balanceBox(view({ manualSubs: 2 }))).toContain('Ручних записів «Абонементи»: 2');
+    expect(balanceBox(view())).not.toContain('Ручних записів');
   });
 });

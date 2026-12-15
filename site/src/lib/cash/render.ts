@@ -20,6 +20,7 @@ export function balanceBox(v: CashView): string {
   return `<div class="fin-kpis">${tile('Готівка', v.balance.cash)}${tile('Карта', v.balance.card)}${tile('Разом', v.balance.total)}</div>
     <p class="cash-line">Банки в карті: <b>${fmt(v.accounts.inCard)}</b> · ${check}${v.accounts.outside ? ` · Поза картою (банки): <b>${fmt(v.accounts.outside)}</b>` : ''}</p>
     <p class="hint">Від ${dmy(v.fromDate)}: залишок на початок + вечори + погашення боргів + абонементи + доходи − витрати.</p>
+    ${v.manualSubs ? `<p class="msg-warn">Ручних записів «Абонементи»: ${v.manualSubs}. Продажі абонементів тепер рахуються самі з вкладки Абонементи — якщо такий продаж там є, видали ручний запис, інакше він порахується двічі.</p>` : ''}
     ${v.unsavedEvenings ? `<p class="msg-warn">Не збережено вечорів: ${v.unsavedEvenings} — їхні гроші ще не в залишку (збережи їх на сторінці Вечори).</p>` : ''}`;
 }
 
@@ -51,7 +52,9 @@ export function entryForm(o: { kind: EntryKind; entry?: CashEntry; today: string
   const method = e?.method ?? 'cash';
   const radios = (['cash', 'card'] as const).map((m) =>
     `<label><input type="radio" name="method" value="${m}" required${m === method ? ' checked' : ''}> ${METHOD[m]}</label>`).join('');
-  const list = o.kind === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const base = o.kind === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  // A category no longer in the list (an old «Абонементи» entry) stays selected, so saving does not move the entry.
+  const list = e?.category && !base.includes(e.category) ? [...base, e.category] : base;
   const category = o.kind === 'transfer' ? ''
     : `<label>Стаття <select name="category" required>${list.map((c) =>
       `<option value="${esc(c)}"${c === e?.category ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
