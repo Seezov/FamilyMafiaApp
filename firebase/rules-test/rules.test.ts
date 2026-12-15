@@ -815,6 +815,84 @@ describe('payments', () => {
   });
 });
 
+describe('cash', () => {
+  beforeEach(seedFinance);
+  const entry = (u: User, extra: Record<string, unknown> = {}) => ({
+    date: '2026-12-05', kind: 'expense', amount: 8000, method: 'cash', category: 'Оренда', note: '',
+    createdAt: serverTimestamp(), createdBy: u.uid, createdByEmail: u.email,
+    updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email, ...extra,
+  });
+  const stampOf = (u: User) => ({ updatedAt: serverTimestamp(), updatedBy: u.uid, updatedByEmail: u.email });
+  const rec = (u: User, extra: Record<string, unknown> = {}) => ({
+    player: 'A', amount: 150, date: '2026-12-01', note: '', createdAt: serverTimestamp(), createdBy: u.uid, createdByEmail: u.email, ...extra,
+  });
+  const cashCfg = (u: User, extra: Record<string, unknown> = {}) => ({
+    opening: { cash: 100, card: 50.5 }, accounts: [{ name: 'Монобанк', amount: 10, inCard: true }], ...stampOf(u), ...extra,
+  });
+
+  it('only finance reads and writes cash entries', async () => {
+    const ref = (u: User) => doc(as(u), 'cashEntries', 'E1');
+    await assertSucceeds(setDoc(ref(FIN), entry(FIN)));
+    await assertSucceeds(getDoc(ref(FIN)));
+    await assertFails(getDoc(ref(ADMIN)));
+    await assertFails(getDoc(ref(HOST)));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'cashEntries', 'E1')));
+    await assertFails(setDoc(doc(as(ADMIN), 'cashEntries', 'E2'), entry(ADMIN)));
+    await assertFails(setDoc(doc(as(HOST), 'cashEntries', 'E2'), entry(HOST)));
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'cashEntries', 'E2'), entry(FIN)));
+    await assertSucceeds(updateDoc(ref(FIN), { amount: 200, ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(FIN), { amount: 300 }));
+    await assertFails(updateDoc(ref(FIN), { createdBy: 'x', ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(ADMIN), { amount: 300, ...stampOf(ADMIN) }));
+    await assertFails(deleteDoc(ref(ADMIN)));
+    await assertSucceeds(deleteDoc(ref(FIN)));
+  });
+  it('entry shape', async () => {
+    let n = 0;
+    const put = (extra: Record<string, unknown>) => setDoc(doc(as(FIN), 'cashEntries', `S${++n}`), entry(FIN, extra));
+    await assertSucceeds(put({ kind: 'transfer', method: 'card', amount: 0.5, category: 'Переміщення', note: 'x'.repeat(200) }));
+    await assertSucceeds(put({ kind: 'income', amount: 1000000 }));
+    await assertFails(put({ kind: 'gift' }));
+    await assertFails(put({ method: 'crypto' }));
+    await assertFails(put({ amount: 0 }));
+    await assertFails(put({ amount: 1000001 }));
+    await assertFails(put({ amount: '100' }));
+    await assertFails(put({ date: '15.12.2026' }));
+    await assertFails(put({ note: 'x'.repeat(201) }));
+    await assertFails(put({ category: '' }));
+    await assertFails(put({ category: 'x'.repeat(61) }));
+    await assertFails(put({ x: 1 }));
+    await assertFails(put({ createdBy: 'someone' }));
+  });
+  it('cash config', async () => {
+    const ref = (u: User) => doc(as(u), 'payments', 'cash');
+    await assertSucceeds(setDoc(ref(FIN), cashCfg(FIN)));
+    await assertSucceeds(getDoc(ref(FIN)));
+    await assertSucceeds(setDoc(ref(FIN), cashCfg(FIN, { opening: { cash: -20, card: 0 }, accounts: [] })));
+    await assertFails(getDoc(ref(ADMIN)));
+    await assertFails(setDoc(ref(ADMIN), cashCfg(ADMIN)));
+    await assertFails(setDoc(ref(FIN), cashCfg(FIN, { x: 1 })));
+    await assertFails(setDoc(ref(FIN), cashCfg(FIN, { opening: 5 })));
+    await assertFails(setDoc(ref(FIN), cashCfg(FIN, { opening: { cash: '5', card: 0 } })));
+    await assertFails(setDoc(ref(FIN), cashCfg(FIN, { opening: { cash: 5, card: 0, eur: 1 } })));
+    await assertFails(setDoc(ref(FIN), cashCfg(FIN, { accounts: Array(31).fill({ name: 'a', amount: 1, inCard: false }) })));
+    await assertFails(setDoc(ref(FIN), cashCfg(FIN, { updatedBy: 'x' })));
+    await assertFails(deleteDoc(ref(FIN)));
+  });
+  it('repayment method', async () => {
+    const id = 'R0000000000000000009';
+    const ref = (u: User) => doc(as(u), 'paymentRecords', id);
+    await assertSucceeds(setDoc(ref(FIN), rec(FIN, { method: 'card' })));
+    await assertFails(setDoc(doc(as(FIN), 'paymentRecords', 'R10'), rec(FIN, { method: 'x' })));
+    await assertSucceeds(updateDoc(ref(FIN), { method: 'cash', ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(FIN), { method: 'x', ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(FIN), { method: 'card' }));
+    await assertFails(updateDoc(ref(FIN), { amount: 1, ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(FIN), { method: 'card', amount: 1, ...stampOf(FIN) }));
+    await assertFails(updateDoc(ref(ADMIN), { method: 'card', ...stampOf(ADMIN) }));
+  });
+});
+
 describe('playerDebts', () => {
   beforeEach(seedFinance);
   const debts = (u: User, extra: Record<string, unknown> = {}) => ({
