@@ -202,6 +202,14 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   price → save → snapshots go out (none are written while `fromDate` is empty). Code: `site/src/lib/payments/` (`payments.ts` pure,
   `store.ts`, `render.ts`, `mine.ts`), `site/src/scripts/payments.ts`; rules in `firestore.rules`; spec
   `docs/superpowers/specs/2026-12-12-finance-evenings-design.md` (supersedes `2026-10-27-payments-design.md`).
+  **Рух коштів** `/payments/cash/` (tabs «Вечори | Рух коштів», `components/FinanceTabs.astro`): balance of cash and card from
+  `config.fromDate` = `payments/cash.opening` + saved evenings' cash/card + repayments with a `method` + manual `cashEntries`
+  (income / expense / cash↔card transfer, fixed categories in `site/src/lib/cash/categories.ts`) − expenses; bank and jar
+  amounts are typed into `payments/cash.accounts` (`inCard` ones must equal the card balance: «Перевірка»). Unsaved evenings
+  and repayments without a method are listed, not counted. Organizer/judge pay and bank commission are manual expenses.
+  On «Боржники» each row has «Оплата» (repayment, method required; old records get the method set later — the only update
+  the rules allow) and «+ Борг» (sets `config.opening[player]`). Code `site/src/lib/cash/` (`cash.ts` pure, `store.ts`,
+  `render.ts`), `site/src/scripts/cash.ts`; spec `docs/superpowers/specs/2026-12-15-finance-cash-flow-design.md`.
 - Running the prefetch locally leaves a ~650 KB snapshot in `assets/prefetched/`
   that also goes into local release APKs (no secrets, just data). Before a
   release APK: `rm assets/prefetched/season*.json assets/prefetched/remote_config.json`.
