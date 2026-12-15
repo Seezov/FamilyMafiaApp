@@ -3,7 +3,7 @@
 // but only once config.fromDate is set (cutover done).
 import { onClubUser, signIn, signOutUser, type ClubAdmin } from '../lib/club/store';
 import {
-  buildLedger, carryFrozen, dayToDoc, FULL, isEventType, kyivToday, markReceiver, parseOpening, snapshotsEnabled, snapshotWrites, stableJson,
+  buildLedger, carryFrozen, dayToDoc, FULL, isEventType, isPayMethod, kyivToday, markReceiver, parseOpening, snapshotsEnabled, snapshotWrites, stableJson,
   type DayDoc, type DayView, type EventType, type Mark, type PaymentsConfig,
 } from '../lib/payments/payments';
 import { configForm, dayBlock, debtTable, kpis } from '../lib/payments/render';
@@ -304,8 +304,10 @@ document.addEventListener('submit', (ev) => {
     const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
     const amount = Number(v('amount'));
     if (!(amount > 0)) return say('Сума має бути більшою за 0.', true);
+    const method = v('method');
+    if (!isPayMethod(method)) return say('Обери, як заплатили: готівка чи карта.', true);
     const player = f.dataset.p!;
-    void run(async (u) => { await addRecord({ player, amount, date: v('date'), note: v('note') }, u); paying = null; },
+    void run(async (u) => { await addRecord({ player, amount, date: v('date'), note: v('note'), method }, u); paying = null; },
       `Оплату ${amount} ₴ від ${player} збережено.`);
   } else if (f.id === 'config') {
     const cfg = readConfig(f);

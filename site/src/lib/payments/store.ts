@@ -3,13 +3,14 @@
 // by finance and read by finance or by the approved player they belong to; games, config/players and
 // config/club are public reads.
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch,
+  addDoc, collection, deleteDoc, deleteField, doc, FieldPath, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { ClubAdmin } from '../club/store';
 import {
-  eventDates, isEventType, nameResolver, snapshotFromDoc, stableJson, toConfig,
-  type DayDoc, type DebtSnapshot, type EventType, type Mark, type PaymentRecord, type PaymentsConfig, type PlayedGame,
+  eventDates, isEventType, isPayMethod, nameResolver, snapshotFromDoc, stableJson, toConfig,
+  type DayDoc, type DebtSnapshot, type EventType, type Mark, type PaymentRecord, type PaymentsConfig, type PayMethod, type PlayedGame,
 } from './payments';
 
 export { dayToDoc } from './payments';
@@ -88,7 +89,8 @@ export async function loadPayments(): Promise<PaymentsData> {
     }),
     records: records.docs.map((d) => {
       const x = d.data();
-      return { id: d.id, player: String(x.player), amount: Number(x.amount), date: String(x.date), note: String(x.note ?? ''), byEmail: String(x.createdByEmail ?? '') };
+      return { id: d.id, player: String(x.player), amount: Number(x.amount), date: String(x.date), note: String(x.note ?? ''), byEmail: String(x.createdByEmail ?? ''),
+        ...(isPayMethod(x.method) ? { method: x.method } : {}) };
     }),
     auto: eventDates(club.exists() ? club.data().tournaments ?? [] : [], START_SEASON),
     roster: rosterList.map((p) => p.name),
@@ -111,10 +113,19 @@ export const saveDay = (d: DayDoc, u: ClubAdmin) =>
     ...stamp(u),
   });
 
-export const addRecord = (r: Omit<PaymentRecord, 'id' | 'byEmail'>, u: ClubAdmin) =>
+export const addRecord = (r: Omit<PaymentRecord, 'id' | 'byEmail'> & { method: PayMethod }, u: ClubAdmin) =>
   addDoc(collection(db, 'paymentRecords'), { ...r, createdAt: serverTimestamp(), createdBy: u.uid, createdByEmail: u.email });
 
 export const deleteRecord = (id: string) => deleteDoc(doc(db, 'paymentRecords', id));
+
+/** Sets how an old repayment was paid (the only change the rules allow on a record). */
+export const setRecordMethod = (id: string, method: PayMethod, u: ClubAdmin) =>
+  updateDoc(doc(db, 'paymentRecords', id), { method, ...stamp(u) });
+
+/** Sets one player's opening balance (the same field the settings textarea writes); 0 removes it. */
+export const setOpening = (player: string, amount: number, u: ClubAdmin) =>
+  updateDoc(doc(db, 'payments', 'config'), new FieldPath('opening', player), amount === 0 ? deleteField() : amount,
+    'updatedAt', serverTimestamp(), 'updatedBy', u.uid, 'updatedByEmail', u.email);
 
 /** Writes the changed playerDebts snapshots (doc id = playerKey), 400 per batch. Returns how many were written. */
 export async function writeSnapshots(writes: Map<string, DebtSnapshot>, u: ClubAdmin): Promise<number> {
