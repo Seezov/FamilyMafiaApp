@@ -210,6 +210,10 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   On «Боржники» each row has «Оплата» (repayment, method required; old records get the method set later — the only update
   the rules allow) and «+ Борг» (sets `config.opening[player]`). Code `site/src/lib/cash/` (`cash.ts` pure, `store.ts`,
   `render.ts`), `site/src/scripts/cash.ts`; spec `docs/superpowers/specs/2026-12-15-finance-cash-flow-design.md`.
+  **P&L** `/payments/pnl/` (third tab, read-only): per category per month from `fromDate` — evenings (cash+card of saved
+  evenings), repayments with a method, manual `cashEntries` by category; result = income − expenses; «Недоотриманий дохід»
+  (free rows' due + organizers × 100) and the computed organizer pay are shown outside the result. Logic
+  `site/src/lib/cash/pnl.ts`, spec `docs/superpowers/specs/2026-12-15-finance-pnl-design.md`.
 - Running the prefetch locally leaves a ~650 KB snapshot in `assets/prefetched/`
   that also goes into local release APKs (no secrets, just data). Before a
   release APK: `rm assets/prefetched/season*.json assets/prefetched/remote_config.json`.
