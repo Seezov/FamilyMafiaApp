@@ -34,6 +34,10 @@ describe('myDebtsHtml', () => {
     expect(html).toContain('Оплата боргу');
     expect(html).toContain('&lt;i&gt;n&lt;/i&gt;');
   });
+  it('shows how a repayment was paid', () => {
+    expect(myDebtsHtml(snap({ records: [{ date: '2026-12-05', amount: 100, note: '', method: 'card' }] }), '2026-12-12')).toContain('карта');
+    expect(myDebtsHtml(snap({ records: [{ date: '2026-12-05', amount: 100, note: '' }] }), '2026-12-12')).not.toMatch(/карта|готівка/);
+  });
   it('leaves the unpaid evening of today out of the tile', () => {
     const only = myDebtsHtml(snap({ debt: 150, evenings: [ev('2026-12-12')] }), '2026-12-12');
     expect(only).toContain('Боргів немає');

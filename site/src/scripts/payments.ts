@@ -9,7 +9,7 @@ import {
 import { configForm, dayBlock, debtTable, kpis } from '../lib/payments/render';
 import { esc } from '../lib/appeals/render';
 import {
-  addRecord, deleteRecord, explainError, loadPayments, saveConfig, saveDay, writeSnapshots, type PaymentsData,
+  addRecord, deleteRecord, explainError, loadPayments, saveConfig, saveDay, setOpening, setRecordMethod, writeSnapshots, type PaymentsData,
 } from '../lib/payments/store';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -19,6 +19,7 @@ let data: PaymentsData | null = null;
 let ledger: ReturnType<typeof buildLedger> | null = null;
 let open: string | null = null;
 let paying: string | null = null;
+let debtFor: string | null = null;
 const openDays = new Set<string>();
 let firstLoad = true;
 let busy = false;
@@ -87,7 +88,9 @@ function renderDay(date: string) {
 
 function renderDebts() {
   if (!ledger) return;
-  $('debts').innerHTML = debtTable(ledger.players, { onlyDebtors: $<HTMLInputElement>('only-debtors').checked, open, paying, today: kyivToday() });
+  $('debts').innerHTML = debtTable(ledger.players, {
+    onlyDebtors: $<HTMLInputElement>('only-debtors').checked, open, paying, today: kyivToday(), debtFor, roster: data?.roster ?? [],
+  });
   lockButtons();
 }
 
@@ -220,7 +223,14 @@ document.addEventListener('click', (ev) => {
       if (confirm('Перерахувати вечір за поточними цінами і статусами та зберегти?')) saveEvening(b.dataset.date!, true);
       return;
     case 'open': open = open === p ? null : p; paying = null; break;
-    case 'pay': paying = p; break;
+    case 'pay': open = p; paying = p; break;
+    case 'debt': debtFor = debtFor === p ? null : p; break;
+    case 'debt-cancel': debtFor = null; break;
+    case 'set-method': {
+      const method = b.dataset.method;
+      if (isPayMethod(method)) void run((u) => setRecordMethod(b.dataset.id!, method, u), 'Спосіб оплати збережено.');
+      return;
+    }
     case 'pay-cancel': paying = null; break;
     case 'del-record':
       if (confirm('Видалити цю оплату?')) void run(() => deleteRecord(b.dataset.id!), 'Оплату видалено.');
@@ -305,10 +315,19 @@ document.addEventListener('submit', (ev) => {
     const amount = Number(v('amount'));
     if (!(amount > 0)) return say('Сума має бути більшою за 0.', true);
     const method = v('method');
-    if (!isPayMethod(method)) return say('Обери, як заплатили: готівка чи карта.', true);
+    if (!isPayMethod(method)) return say('Вибери: готівка чи карта.', true);
     const player = f.dataset.p!;
     void run(async (u) => { await addRecord({ player, amount, date: v('date'), note: v('note'), method }, u); paying = null; },
       `Оплату ${amount} ₴ від ${player} збережено.`);
+  } else if (f.classList.contains('fin-debt') || f.classList.contains('fin-debt-new')) {
+    const v = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
+    const amount = Number(v('amount'));
+    if (v('amount') === '' || !Number.isFinite(amount)) return say('Вкажи суму боргу числом.', true);
+    const raw = f.dataset.p ?? v('player');
+    const player = data ? data.resolve(raw) : raw;
+    if (!data?.roster.includes(player)) return say(`«${raw}» немає в ростері.`, true);
+    void run(async (u) => { await setOpening(player, amount, u); delete $('config').dataset.filled; debtFor = null; },
+      amount ? `Борг ${player} на початок: ${amount} ₴.` : `Борг ${player} на початок прибрано.`);
   } else if (f.id === 'config') {
     const cfg = readConfig(f);
     configErrors(Array.isArray(cfg) ? cfg : []);

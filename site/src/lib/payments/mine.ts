@@ -39,8 +39,9 @@ export function myDebtsHtml(s: DebtSnapshot, today: string): string {
     rows.push(`<tr><td>${dayTitle(e.date)}</td><td>${kind} · ${e.games} гр.</td>${cell(e.due)}<td>${how ? esc(how) : dash}</td>${cell(e.unpaid, e.unpaid > 0 ? ' neg' : '')}</tr>`);
   }
   for (const r of [...s.records].sort((a, b) => b.date.localeCompare(a.date))) {
+    const how = r.method === 'cash' ? 'готівка ' : r.method === 'card' ? 'карта ' : '';
     rows.push(`<tr><td colspan="2">Оплата боргу ${esc(r.date ? dayTitle(r.date) : '')}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ''}</td>`
-      + `<td class="num muted">–</td>${cell(r.amount, ' pos')}<td class="num muted">–</td></tr>`);
+      + `<td class="num muted">–</td><td class="num pos">${how}${fmt(r.amount)}</td><td class="num muted">–</td></tr>`);
   }
   const table = rows.length
     ? `<div class="fin-scroll"><table class="fin-table"><thead><tr><th>Дата</th><th>Вечір</th><th class="num">До сплати</th><th>Сплачено</th><th class="num">Не сплачено</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`

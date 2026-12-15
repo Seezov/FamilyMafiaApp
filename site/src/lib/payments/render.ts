@@ -126,37 +126,65 @@ export function dayBlock(d: DayView, o: { open: boolean; organizers: string[]; s
 }
 
 /** Debts per player; a row opens its evenings, old-debt payments (newest first) and the payment form. */
-export function debtTable(players: PlayerLedger[], o: { onlyDebtors: boolean; open: string | null; paying: string | null; today: string }): string {
+const METHOD_LABEL = { cash: 'готівка', card: 'карта' } as const;
+
+/** Debtors with «Оплата» / «+ Борг» per row; the name opens the evenings and old-debt repayments. `debtFor` = player whose
+ * «+ Борг» form (opening balance) is open; the form above the table sets it for any roster name. */
+export function debtTable(players: PlayerLedger[], o: {
+  onlyDebtors: boolean; open: string | null; paying: string | null; today: string; debtFor: string | null; roster: string[];
+}): string {
+  const addForm = `<form class="fin-debt-new">
+      <label>Гравець <input name="player" list="fin-roster" required autocomplete="off"></label>
+      <label>Борг на початок <input name="amount" type="number" step="any" required></label>
+      <button type="submit" class="btn">+ Борг</button>
+      <datalist id="fin-roster">${o.roster.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></form>`;
   const shown = o.onlyDebtors ? players.filter((l) => l.debt !== 0) : players;
-  const head = '<thead><tr><th>Гравець</th><th class="num">Борг</th><th class="num">Сальдо</th><th class="num">Не сплачено</th><th class="num">Сплачено старого боргу</th></tr></thead>';
-  if (!shown.length) return `<p class="muted">${o.onlyDebtors ? 'Боржників немає.' : 'Ще немає вечорів.'}</p>`;
+  const head = '<thead><tr><th>Гравець</th><th class="num">Борг</th><th class="num">Сальдо</th><th class="num">Не сплачено</th><th class="num">Сплачено старого боргу</th><th></th></tr></thead>';
+  if (!shown.length) return `${addForm}<p class="muted">${o.onlyDebtors ? 'Боржників немає.' : 'Ще немає вечорів.'}</p>`;
   const body = shown.map((l) => {
     const p = esc(l.player);
     let html = `<tr><td><button type="button" class="fin-link" data-act="open" data-p="${p}" aria-expanded="${o.open === l.player}">${p}</button></td>
-      ${cell(l.debt, 'unpaid')}${cell(l.opening)}${cell(l.unpaid, 'unpaid')}${cell(l.paid, 'paid')}</tr>`;
+      ${cell(l.debt, 'unpaid')}${cell(l.opening)}${cell(l.unpaid, 'unpaid')}${cell(l.paid, 'paid')}
+      <td class="fin-acts"><button type="button" class="btn sm" data-act="pay" data-p="${p}">Оплата</button><button type="button" class="btn sm" data-act="debt" data-p="${p}">+ Борг</button></td></tr>`;
+    if (o.debtFor === l.player) {
+      html += `<tr class="fin-sub"><td colspan="6"><form class="fin-debt" data-p="${p}">
+        <label>Борг ${p} на початок <input name="amount" type="number" step="any" required value="${l.opening}"></label>
+        <button type="submit" class="btn primary">Зберегти</button>
+        <button type="button" class="btn" data-act="debt-cancel">Скасувати</button>
+        <span class="hint">Замінює суму в «Сальдо на початок»; 0 — прибрати.</span></form></td></tr>`;
+    }
     if (o.open !== l.player) return html;
     const evenings = [...l.evenings].sort((a, b) => b.date.localeCompare(a.date)).map((e) => {
       const how = [e.cash ? `готівка ${fmt(e.cash)}` : '', e.card ? `карта ${fmt(e.card)}` : '', e.subscription ? 'абонемент' : '', e.free ? `безкоштовно: ${e.free}` : '']
         .filter(Boolean).join(', ');
       return `<tr><td>${dayTitle(e.date)} · ${e.games} ${gamesWord(e.games)}</td>${cell(e.due)}<td>${esc(how) || '<span class="muted">–</span>'}</td>${cell(e.unpaid, 'unpaid')}</tr>`;
     }).join('');
-    const records = l.records.map((r) => `<tr><td>${esc(r.date)}</td>${cell(r.amount, 'paid')}<td>${esc(r.note) || '<span class="muted">–</span>'} <span class="muted">${esc(r.byEmail)}</span></td>
-      <td><button type="button" class="btn sm" data-act="del-record" data-id="${esc(r.id)}">Видалити</button></td></tr>`).join('');
+    const records = l.records.map((r) => {
+      const id = esc(r.id);
+      const method = r.method ? `<span>${METHOD_LABEL[r.method]}</span>`
+        : `<span class="msg-warn">як оплачено?</span> <button type="button" class="btn sm" data-act="set-method" data-id="${id}" data-method="cash">Готівка</button>`
+          + `<button type="button" class="btn sm" data-act="set-method" data-id="${id}" data-method="card">Карта</button>`;
+      return `<tr><td>${esc(r.date)}</td>${cell(r.amount, 'paid')}<td>${method}</td><td>${esc(r.note) || '<span class="muted">–</span>'} <span class="muted">${esc(r.byEmail)}</span></td>
+      <td><button type="button" class="btn sm" data-act="del-record" data-id="${id}">Видалити</button></td></tr>`;
+    }).join('');
     const form = o.paying === l.player
       ? `<form class="fin-pay" data-p="${p}">
           <label>Сума <input name="amount" type="number" min="1" step="1" required value="${Math.max(l.debt, 0) || ''}"></label>
           <label>Дата <input name="date" type="date" required value="${esc(o.today)}"></label>
-          <label class="grow">Примітка <input name="note" maxlength="200" placeholder="готівка / карта…"></label>
+          <fieldset class="fin-method"><legend>Як</legend>
+            <label><input type="radio" name="method" value="cash" required> Готівка</label>
+            <label><input type="radio" name="method" value="card" required> Карта</label></fieldset>
+          <label class="grow">Примітка <input name="note" maxlength="200"></label>
           <button type="submit" class="btn primary">Зберегти оплату</button>
           <button type="button" class="btn" data-act="pay-cancel">Скасувати</button></form>`
-      : `<button type="button" class="btn" data-act="pay" data-p="${p}">Оплата старого боргу</button>`;
-    html += `<tr class="fin-sub"><td colspan="5"><div class="fin-detail">
+      : '';
+    html += `<tr class="fin-sub"><td colspan="6"><div class="fin-detail">
       <div><h3 class="label">Вечори</h3>${evenings ? `<table class="fin-table compact"><tbody>${evenings}</tbody></table>` : '<p class="muted">–</p>'}</div>
       <div><h3 class="label">Оплата старого боргу</h3>${records ? `<table class="fin-table compact"><tbody>${records}</tbody></table>` : '<p class="muted">–</p>'}${form}</div>
     </div></td></tr>`;
     return html;
   }).join('');
-  return `<div class="fin-scroll"><table class="fin-table">${head}<tbody>${body}</tbody></table></div>`;
+  return `${addForm}<div class="fin-scroll"><table class="fin-table">${head}<tbody>${body}</tbody></table></div>`;
 }
 
 const lines = (rec: Record<string, string | number>) => Object.entries(rec).map(([k, v]) => `${k}\t${v}`).join('\n');

@@ -44,7 +44,7 @@ describe('dayBlock', () => {
   it('escapes user text', () => {
     const g = games.map((x) => ({ ...x, players: [...x.players, '<b>X</b>'] }));
     const v = run([{ ...day, marks: { ...day.marks, '<b>X</b>': { free: 'a "b"' } } }], g);
-    const html = dayBlock(v.days[0], opts) + debtTable(v.players, { onlyDebtors: false, open: '<b>X</b>', paying: '<b>X</b>', today: '2026-05-01' });
+    const html = dayBlock(v.days[0], opts) + debtTable(v.players, { onlyDebtors: false, open: '<b>X</b>', paying: '<b>X</b>', today: '2026-05-01', debtFor: '<b>X</b>', roster: ['<b>X</b>'] });
     expect(html).not.toContain('<b>X');
     expect(html).toContain('&lt;b&gt;X&lt;/b&gt;');
     expect(html).toContain('a &quot;b&quot;');
@@ -60,8 +60,46 @@ describe('debtTable', () => {
     ],
     auto: new Map(),
   });
+  const o = { onlyDebtors: true, open: null, paying: null, today: '2026-05-04', debtFor: null, roster: ['Braun', 'Скай', 'Новий'] };
+  const rowsOf = (html: string) => html.split('<tbody>')[1].split(/(?=<tr)/).filter((r) => r.startsWith('<tr>'));
+  it('every debtor row has «Оплата» and «+ Борг»', () => {
+    const rows = rowsOf(debtTable(l.players, o));
+    expect(rows.length).toBeGreaterThan(1);
+    for (const r of rows) {
+      expect(r).toMatch(/data-act="pay" data-p="[^"]+">Оплата</);
+      expect(r).toMatch(/data-act="debt" data-p="[^"]+">\+ Борг</);
+    }
+  });
+  it('the pay form asks for cash or card, nothing preselected', () => {
+    const form = debtTable(l.players, { ...o, open: 'Braun', paying: 'Braun' }).match(/<form class="fin-pay"[\s\S]*?<\/form>/)![0];
+    const radios = form.match(/<input[^>]*name="method"[^>]*>/g)!;
+    expect(radios).toHaveLength(2);
+    expect(radios[0]).toContain('value="cash"');
+    expect(radios[1]).toContain('value="card"');
+    for (const r of radios) { expect(r).toContain('type="radio"'); expect(r).toContain('required'); expect(r).not.toContain('checked'); }
+  });
+  it('a record without a method offers to set it; one with a method shows it', () => {
+    const m = buildLedger({
+      games, cfg: { ...cfg, opening: { Braun: 300 } }, days: [day], auto: new Map(),
+      records: [{ id: 'r1', player: 'Braun', amount: 50, date: '2026-05-01', note: '', byEmail: 'a@x' },
+        { id: 'r2', player: 'Braun', amount: 70, date: '2026-05-03', note: '', byEmail: 'a@x', method: 'card' }],
+    });
+    const html = debtTable(m.players, { ...o, open: 'Braun' });
+    const set = [...html.matchAll(/data-act="set-method" data-id="([^"]+)" data-method="([^"]+)"/g)].map((x) => [x[1], x[2]]);
+    expect(set).toEqual([['r1', 'cash'], ['r1', 'card']]);
+    expect(html).toMatch(/>карта</);
+  });
+  it('«+ Борг» form holds the current opening; a form for any roster name sits above the table', () => {
+    const html = debtTable(l.players, { ...o, debtFor: 'Braun' });
+    expect(html).toMatch(/<form class="fin-debt" data-p="Braun">[\s\S]*?name="amount"[^>]*value="300"/);
+    expect(html.startsWith('<form class="fin-debt-new"')).toBe(true);
+    const add = html.match(/<form class="fin-debt-new"[\s\S]*?<\/form>/)![0];
+    expect(add).toMatch(/name="player"[^>]*list="fin-roster"/);
+    expect(add).toContain('name="amount"');
+    expect([...html.matchAll(/<option value="([^"]+)">/g)].map((x) => x[1])).toEqual(['Braun', 'Скай', 'Новий']);
+  });
   it('lists debtors only when asked, with the old-debt payments newest first', () => {
-    const html = debtTable(l.players, { onlyDebtors: true, open: 'Braun', paying: 'Braun', today: '2026-05-04' });
+    const html = debtTable(l.players, { ...o, onlyDebtors: true, open: 'Braun', paying: 'Braun' });
     expect(html).toContain('>Скай<');
     expect(html).not.toContain('>Фрау<');
     expect(html.indexOf('друга')).toBeLessThan(html.indexOf('перша'));
