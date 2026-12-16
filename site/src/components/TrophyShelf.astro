@@ -1,0 +1,101 @@
+---
+import type { AwardCard } from '../lib/types';
+
+/** Award groups as shelves of trophies: one trophy per award kind, tap it for the seasons. */
+interface Props { shelves: { title: string; items: { card: AwardCard; sub?: string; small?: boolean }[] }[] }
+const { shelves } = Astro.props;
+
+// viewBox 0 0 64 88. Classes: m = award colour, s = shade, h = highlight, p = plinth.
+const plinth = '<rect class="p" x="12" y="76" width="40" height="12" rx="1"/><rect class="m" x="24" y="80" width="16" height="4" opacity=".7"/>';
+const column = '<rect class="p" x="20" y="48" width="24" height="5" rx="1"/><rect class="p" x="24" y="53" width="16" height="23"/><rect class="s" x="32" y="53" width="8" height="23"/>';
+const star = (cx: number, cy: number, R: number, r: number) => Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r : R;
+  return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
+}).join(' ');
+const art: Record<string, string> = {
+  gold: `<path class="m" d="M18 14H46V26C46 40 39 48 32 48S18 40 18 26Z"/>
+    <path class="m" d="M18 18H10v6c0 7 5 11 10 12M46 18h8v6c0 7-5 11-10 12" fill="none" stroke-width="4" style="stroke:var(--c)"/>
+    <path class="s" d="M32 14H46V26C46 40 39 48 32 48Z"/><path class="h" d="M23 19v8c0 7 3 12 6 15" fill="none" stroke-width="2.5"/>
+    <rect class="m" x="29" y="48" width="6" height="13"/><rect class="m" x="22" y="60" width="20" height="5" rx="1"/>
+    <rect class="m" x="18" y="65" width="28" height="11"/><rect class="s" x="32" y="65" width="14" height="11"/>${plinth}`,
+  silver: `<rect class="m" x="20" y="10" width="24" height="4" rx="1"/><path class="m" d="M22 14H42L40 30C39 40 36 46 32 46S25 40 24 30Z"/>
+    <path class="s" d="M32 14H42L40 30C39 40 36 46 32 46Z"/><path class="h" d="M26 18l1 12c.5 5 2 9 4 11" fill="none" stroke-width="2"/>
+    <rect class="m" x="30" y="46" width="4" height="14"/><ellipse class="m" cx="32" cy="61" rx="7" ry="2.5"/>
+    <path class="m" d="M24 64H40L45 76H19Z"/><path class="s" d="M32 64H40L45 76H32Z"/>${plinth}`,
+  bronze: `<rect class="m" x="12" y="28" width="40" height="4" rx="1"/><path class="m" d="M14 32H50C50 43 42 49 32 49S14 43 14 32Z"/>
+    <path class="s" d="M32 32H50C50 43 42 49 32 49Z"/><path class="h" d="M19 35c1 5 4 8 8 10" fill="none" stroke-width="2"/>
+    <path class="m" d="M29 49H35L37 64H27Z"/><rect class="m" x="20" y="64" width="24" height="12"/><rect class="s" x="32" y="64" width="12" height="12"/>${plinth}`,
+  mvp: `<polygon class="m" points="${star(32, 26, 21, 9)}"/><polygon class="s" points="32,5 32,35.5 44.3,43 41.7,29.1 52,19.5 37.4,18.3"/>${column}${plinth}`,
+  sheriff: `<path class="m" d="M32 6L50 12V26C50 36 42 42 32 47C22 42 14 36 14 26V12Z"/><path class="s" d="M32 6L50 12V26C50 36 42 42 32 47Z"/>
+    <polygon class="h" points="${star(32, 26, 9, 4)}"/>${column}${plinth}`,
+  civilian: `<circle class="m" cx="32" cy="18" r="9"/><path class="m" d="M16 47C16 35 23 30 32 30S48 35 48 47Z"/>
+    <path class="s" d="M32 9a9 9 0 0 1 0 18ZM32 30C41 30 48 35 48 47H32Z"/>${column}${plinth}`,
+  mafia: `<path class="m" d="M20 38C20 20 24 14 32 14S44 20 44 38Z"/><path class="s" d="M32 14C40 14 44 20 44 38H32Z"/>
+    <path d="M27 16c2 4 8 4 10 0" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>
+    <rect x="20" y="31" width="24" height="5" fill="rgba(0,0,0,.35)"/><ellipse class="m" cx="32" cy="40" rx="22" ry="5"/>${column}${plinth}`,
+  don: `<circle cx="32" cy="31" r="13" fill="none" stroke-width="5" style="stroke:var(--c)"/>
+    <path class="m" d="M32 6L40 13L32 21L24 13Z"/><path class="h" d="M32 6L24 13H32Z"/>${column}${plinth}`,
+  killed: `<path class="m" d="M19 48V22C19 12 25 7 32 7S45 12 45 22V48Z"/><path class="s" d="M32 7C39 7 45 12 45 22V48H32Z"/>
+    <path class="h" d="M32 15V36M25 22H39" fill="none" stroke-width="3"/>${column}${plinth}`,
+};
+---
+<div class="shelves">
+  {shelves.map((s) => (
+    <section>
+      <h3 class="label">{s.title}</h3>
+      <div class="shelf">
+        {s.items.map(({ card: c, sub, small }) => (
+          <details class:list={[`trophy tone-${c.tone}`, { small }]} name="trophy">
+            <summary>
+              <span class="fig">
+                <svg viewBox="0 0 64 88" aria-hidden="true" set:html={art[c.tone] ?? art.gold} />
+              </span>
+              <span class="count display">×{c.count}</span>
+              <span class="name">{c.label}{sub && <small>{sub}</small>}</span>
+            </summary>
+            <ul class="where"><li class="what">{c.label}{sub && ` · ${sub}`}</li>{c.where.map((w) => <li>{w}</li>)}</ul>
+          </details>
+        ))}
+      </div>
+    </section>
+  ))}
+</div>
+
+<style>
+  .shelves { display: grid; gap: 22px; }
+  h3 { margin: 0 0 6px; font-weight: 700; }
+  .shelf { position: relative; display: flex; flex-wrap: wrap; row-gap: 14px; }
+
+  .tone-gold { --c: var(--gold); } .tone-silver { --c: var(--silver); } .tone-bronze { --c: var(--bronze); }
+  .tone-mvp { --c: var(--award-mvp); } .tone-sheriff { --c: var(--sheriff); } .tone-civilian { --c: var(--award-civilian); }
+  .tone-mafia { --c: var(--mafia); } .tone-don { --c: var(--don); } .tone-killed { --c: var(--city); }
+
+  .trophy { width: 116px; }
+  summary { list-style: none; cursor: pointer; display: grid; justify-items: center; gap: 4px; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  /* Each trophy carries its own piece of the board, so a wrapped row gets its own shelf. */
+  .fig { position: relative; width: 100%; height: 100px; display: flex; justify-content: center; align-items: flex-end;
+    border-bottom: 10px solid color-mix(in srgb, var(--text) 22%, var(--panel)); }
+  .fig::after { content: ''; position: absolute; left: 0; right: 0; bottom: -16px; height: 6px;
+    background: linear-gradient(rgba(0, 0, 0, .18), transparent); }
+  .fig svg { height: 88px; transform-origin: 50% 100%; transition: transform .15s; }
+  .small .fig svg { transform: scale(.8); }
+  summary:hover .fig svg, .trophy[open] .fig svg { transform: translateY(-3px); }
+  .small summary:hover .fig svg, .small[open] .fig svg { transform: translateY(-3px) scale(.8); }
+  .fig :global(.m) { fill: var(--c); }
+  .fig :global(.s) { fill: rgba(0, 0, 0, .16); }
+  .fig :global(.h) { fill: rgba(255, 255, 255, .55); stroke: rgba(255, 255, 255, .55); }
+  .fig :global(.p) { fill: color-mix(in srgb, var(--text) 70%, var(--panel)); }
+  .count { margin-top: 6px; font-size: 22px; line-height: 1; color: var(--c); }
+  .name { display: grid; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.25; padding: 0 4px; }
+  .name small { font-size: 11px; font-weight: 400; color: var(--muted); }
+
+  /* Opens under the whole shelf, so it never runs off the screen edge. */
+  .where { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; max-width: 100%; margin: 0; padding: 8px; list-style: none;
+    display: flex; flex-wrap: wrap; gap: 4px; background: var(--panel); border: 1px solid var(--border);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .25); font-size: 12px; color: var(--muted); }
+  .where li { padding: 1px 7px; background: var(--panel-2); }
+  .where .what { background: none; padding-left: 0; font-weight: 700; color: var(--c); }
+  @media (max-width: 639px) { .trophy { width: 33.33%; } }
+</style>

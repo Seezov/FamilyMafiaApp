@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import AwardCards from '../../components/AwardCards.astro';
+import TrophyShelf from '../../components/TrophyShelf.astro';
 import Bars from '../../components/Bars.astro';
 import GamesBySeasonChart from '../../components/GamesBySeasonChart.astro';
 import Kpi from '../../components/Kpi.astro';
@@ -21,6 +22,13 @@ const shown = prof?.nick ?? p.name;
 const ADMIN_GROUPS = new Set(['Призові місця на турнірах']);
 const groups = p.accomplishments.groups.map((g) => ({ ...g, adminOnly: ADMIN_GROUPS.has(g.title) }));
 const a = { groups, total: groups.filter((g) => !g.adminOnly).reduce((n, g) => n + g.cards.reduce((m, c) => m + c.count, 0), 0) };
+// League places and season awards stand on shelves; the rest stay cards.
+const league = groups.filter((g) => g.title === 'Вища ліга' || g.title === 'Мала ліга');
+const shelves = [
+  { title: 'Призові місця', items: league.flatMap((g) => g.cards.map((card) => ({ card, sub: g.title, small: g.title === 'Мала ліга' }))) },
+  { title: 'Номінації', items: groups.filter((g) => g.title === 'Нагороди сезону').flatMap((g) => g.cards.map((card) => ({ card }))) },
+].filter((s) => s.items.length);
+const cardGroups = groups.filter((g) => !['Вища ліга', 'Мала ліга', 'Нагороди сезону'].includes(g.title));
 const onlyAdmin = groups.length > 0 && groups.every((g) => g.adminOnly); // nothing public to show
 const roleColor = { civilian: 'var(--civilian)', sheriff: 'var(--sheriff)', mafia: 'var(--mafia)', don: 'var(--don)' } as const;
 const bm = p.bestMoves;
@@ -49,7 +57,8 @@ const chase = p.timeline.find((t) => t.needed);
   {a.groups.length > 0 && (
     <div class:list={{ 'admin-only': onlyAdmin }} hidden={onlyAdmin}>
       <Panel title="Досягнення" note={`усього ${a.total}`} class="awards">
-        <AwardCards groups={a.groups} />
+        {shelves.length > 0 && <TrophyShelf shelves={shelves} />}
+        {cardGroups.length > 0 && <div class:list={{ more: shelves.length > 0 }}><AwardCards groups={cardGroups} /></div>}
       </Panel>
     </div>
   )}
@@ -106,6 +115,7 @@ const chase = p.timeline.find((t) => t.needed);
   .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
   @media (max-width: 599px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis > :last-child { grid-column: span 2; } }
   .awards { margin-bottom: 16px; }
+  .more { margin-top: 22px; }
   .duo :global(.kpi) { background: var(--panel-2); }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
 </style>
