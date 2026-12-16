@@ -30,11 +30,13 @@ const art: Record<string, string> = {
     <polygon class="h" points="${star(32, 26, 9, 4)}"/>${column}${plinth}`,
   civilian: `<circle class="m" cx="32" cy="18" r="9"/><path class="m" d="M16 47C16 35 23 30 32 30S48 35 48 47Z"/>
     <path class="s" d="M32 9a9 9 0 0 1 0 18ZM32 30C41 30 48 35 48 47H32Z"/>${column}${plinth}`,
-  mafia: `<path class="m" d="M20 38C20 20 24 14 32 14S44 20 44 38Z"/><path class="s" d="M32 14C40 14 44 20 44 38H32Z"/>
+  mafia: `<rect class="m" x="12" y="12" width="3" height="4"/><rect class="m" x="45" y="12" width="3" height="4"/>
+    <path class="m" d="M9 16H51V29H9Z"/><rect class="s" x="9" y="24" width="42" height="5"/><path class="h" d="M12 19H47" fill="none" stroke-width="1.5"/>
+    <path class="m" d="M37 29H51L54 46H41Z"/><path class="s" d="M44 29H51L54 46H47Z"/>
+    <path d="M26 29V33C26 37 30 38 35 37L38 35" fill="none" stroke-width="2.5" style="stroke:var(--c)"/><path class="m" d="M31 29h3l-1 5h-2Z"/>${column}${plinth}`,
+  don: `<path class="m" d="M20 38C20 20 24 14 32 14S44 20 44 38Z"/><path class="s" d="M32 14C40 14 44 20 44 38H32Z"/>
     <path d="M27 16c2 4 8 4 10 0" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>
     <rect x="20" y="31" width="24" height="5" fill="rgba(0,0,0,.35)"/><ellipse class="m" cx="32" cy="40" rx="22" ry="5"/>${column}${plinth}`,
-  don: `<circle cx="32" cy="31" r="13" fill="none" stroke-width="5" style="stroke:var(--c)"/>
-    <path class="m" d="M32 6L40 13L32 21L24 13Z"/><path class="h" d="M32 6L24 13H32Z"/>${column}${plinth}`,
   killed: `<path class="m" d="M19 48V22C19 12 25 7 32 7S45 12 45 22V48Z"/><path class="s" d="M32 7C39 7 45 12 45 22V48H32Z"/>
     <path class="h" d="M32 15V36M25 22H39" fill="none" stroke-width="3"/>${column}${plinth}`,
 };
