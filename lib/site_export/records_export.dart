@@ -3,6 +3,7 @@ import 'package:family_mafia_app/enums/role.dart';
 import 'package:family_mafia_app/screens/players/players_providers.dart';
 import 'package:family_mafia_app/screens/records/records_providers.dart';
 import 'package:family_mafia_app/services/stats/host_stats.dart';
+import 'package:family_mafia_app/services/stats/peak_year.dart';
 import 'package:family_mafia_app/services/stats/points_period.dart';
 import 'package:family_mafia_app/services/stats/records.dart';
 import 'package:family_mafia_app/services/stats/win_streaks.dart';
@@ -180,6 +181,21 @@ Map<String, Object?> recordsJson(ExportContext x) {
       ]
   ]));
 
+  String day(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+  add('peak', 'Усі гравці · рейтингові ігри · вікно 365 днів', _table(const [
+    SiteColumn('Гравець', numeric: false),
+    SiteColumn('Ігри'),
+    SiteColumn('Період', numeric: false),
+  ], [
+    for (final r in peakYears(input.games, input.resolver))
+      [
+        x.name(r.player),
+        SiteCell('${r.games}', s: r.games),
+        SiteCell('${day(r.from)} – ${day(r.to)}', s: r.from.millisecondsSinceEpoch ~/ 86400000),
+      ]
+  ]));
+
   // Season prize places: top 3 of each league, as on the player profiles.
   for (final league in ['main', 'small']) {
     final rows = <List<SiteCell>>[];
@@ -269,6 +285,7 @@ Map<String, Object?> recordsJson(ExportContext x) {
         'group': 'За весь час',
       },
       {'slug': 'games', 'label': 'Ігри', 'filters': ['scope'], 'group': 'За весь час'},
+      {'slug': 'peak', 'label': 'Пік за рік', 'filters': <String>[], 'group': 'За весь час'},
       {'slug': 'hosts', 'label': 'Ведучі', 'filters': ['scope'], 'group': 'За весь час'},
       {'slug': 'pu', 'label': 'ПУ', 'filters': <String>[], 'group': 'За весь час'},
       {
