@@ -47,10 +47,11 @@ export function substitute(rounds: string[][], players: string[], outgoing: stri
 
 const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** Games × seats table, used on /host/ and /marathons/. */
-export const seatingTable = (rounds: string[][]) => `<table class="s-table"><thead><tr><th>Гра</th>${
-  Array.from({ length: SEATS }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${
-  rounds.map((r, g) => `<tr><th>${g + 1}</th>${r.map((p) => `<td data-p="${escHtml(p)}">${escHtml(p)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+/** Seats × games table (a row per seat, a column per game), used on /host/ and /marathons/. */
+export const seatingTable = (rounds: string[][]) => `<table class="s-table"><thead><tr><th>Місце</th>${
+  rounds.map((_, g) => `<th>Гра ${g + 1}</th>`).join('')}</tr></thead><tbody>${
+  Array.from({ length: SEATS }, (_, s) => `<tr><th>${s + 1}</th>${
+    rounds.map((r) => `<td data-p="${escHtml(r[s])}">${escHtml(r[s])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
 export interface PublicSeries { type: SeriesType; date: string; players: string[]; rounds: string[][]; subs: Sub[] }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSeriesRest, seating, seriesGameLabel, substitute } from './seating';
+import { parseSeriesRest, seating, seatingTable, seriesGameLabel, substitute } from './seating';
 
 const P = Array.from({ length: 10 }, (_, i) => `P${i + 1}`);
 // Deterministic rand so a failure reproduces.
@@ -55,5 +55,14 @@ describe('parseSeriesRest', () => {
       { type: 'marathon', date: '2026-12-19', players: ['A'], rounds: [['A', 'B']], subs: [{ out: 'B', in: 'C', from: 5 }] },
     ]);
     expect(parseSeriesRest({})).toEqual([]);
+  });
+});
+
+describe('seatingTable', () => {
+  it('puts seats in rows and games in columns', () => {
+    const rounds = [Array.from({ length: 10 }, (_, i) => `a${i + 1}`), Array.from({ length: 10 }, (_, i) => `b${i + 1}`)];
+    const html = seatingTable(rounds);
+    expect(html).toContain('<th>Гра 2</th>');
+    expect(html).toContain('<tr><th>3</th><td data-p="a3">a3</td><td data-p="b3">b3</td></tr>');
   });
 });
