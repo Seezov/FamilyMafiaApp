@@ -75,7 +75,8 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
 
 <style>
   #seatings { display: grid; gap: 16px; margin-bottom: 16px; }
-  #seatings :global(.seat-box) { display: grid; gap: 10px; padding: 16px 20px; }
+  #seatings :global(.seat-box) { display: grid; gap: 10px; padding: 16px 20px; background: var(--panel); }
+  #seatings :global(.seat-box label) { display: flex; gap: 8px; align-items: center; }
   #seatings :global(h2) { margin: 0; font-size: 20px; text-transform: uppercase; }
   #seatings :global(.s-wrap) { overflow-x: auto; }
   #seatings :global(.s-table) { border-collapse: collapse; font-size: 13px; }
