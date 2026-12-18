@@ -44,3 +44,34 @@ export function substitute(rounds: string[][], players: string[], outgoing: stri
     players: players.map((p) => (p === outgoing ? incoming : p)),
   };
 }
+
+const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** Games × seats table, used on /host/ and /marathons/. */
+export const seatingTable = (rounds: string[][]) => `<table class="s-table"><thead><tr><th>Гра</th>${
+  Array.from({ length: SEATS }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${
+  rounds.map((r, g) => `<tr><th>${g + 1}</th>${r.map((p) => `<td data-p="${escHtml(p)}">${escHtml(p)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+export interface PublicSeries { type: SeriesType; date: string; players: string[]; rounds: string[][]; subs: Sub[] }
+
+type RestValue = { stringValue?: string; integerValue?: string; arrayValue?: { values?: RestValue[] }; mapValue?: { fields?: Record<string, RestValue> } };
+const arr = (v?: RestValue) => v?.arrayValue?.values ?? [];
+const str = (v?: RestValue) => v?.stringValue ?? '';
+
+/** Saved seatings from the Firestore REST list (public read), for /marathons/. */
+export function parseSeriesRest(json: unknown): PublicSeries[] {
+  const docs = (json as { documents?: { fields?: Record<string, RestValue> }[] })?.documents ?? [];
+  return docs.flatMap(({ fields: f = {} }): PublicSeries[] => {
+    const type = str(f.type);
+    if (type !== 'marathon' && type !== 'series') return [];
+    return [{
+      type, date: str(f.date),
+      players: arr(f.players).map(str),
+      rounds: arr(f.rounds).map((r) => arr(r.mapValue?.fields?.seats).map(str)),
+      subs: arr(f.subs).map((s) => {
+        const x = s.mapValue?.fields ?? {};
+        return { out: str(x.out), in: str(x.in), from: Number(x.from?.integerValue ?? 0) };
+      }),
+    }];
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}

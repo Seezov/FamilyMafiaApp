@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seating, seriesGameLabel, substitute } from './seating';
+import { parseSeriesRest, seating, seriesGameLabel, substitute } from './seating';
 
 const P = Array.from({ length: 10 }, (_, i) => `P${i + 1}`);
 // Deterministic rand so a failure reproduces.
@@ -36,5 +36,24 @@ describe('substitute', () => {
     expect(() => substitute(r, P, 'P3', 'p4', 1)).toThrow('уже грає');
     expect(() => substitute(r, P, 'P3', ' ', 1)).toThrow();
     expect(() => substitute(r, P, 'P3', 'Z', 5)).toThrow();
+  });
+});
+
+describe('parseSeriesRest', () => {
+  it('reads a Firestore REST list, skips foreign docs, sorts by date', () => {
+    const s = (v: string) => ({ stringValue: v });
+    const list = (vs: object[]) => ({ arrayValue: { values: vs } });
+    const json = { documents: [
+      { fields: { type: s('marathon'), date: s('2026-12-19'), players: list([s('A')]),
+        rounds: list([{ mapValue: { fields: { seats: list([s('A'), s('B')]) } } }]),
+        subs: list([{ mapValue: { fields: { out: s('B'), in: s('C'), from: { integerValue: '5' } } } }]) } },
+      { fields: { type: s('cup') } },
+      { fields: { type: s('series'), date: s('2026-12-01') } },
+    ] };
+    expect(parseSeriesRest(json)).toEqual([
+      { type: 'series', date: '2026-12-01', players: [], rounds: [], subs: [] },
+      { type: 'marathon', date: '2026-12-19', players: ['A'], rounds: [['A', 'B']], subs: [{ out: 'B', in: 'C', from: 5 }] },
+    ]);
+    expect(parseSeriesRest({})).toEqual([]);
   });
 });

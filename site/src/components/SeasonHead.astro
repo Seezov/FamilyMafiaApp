@@ -17,6 +17,7 @@ const quickIds = new Set(quick.map((x) => x.id));
 const short = (x: { id: number; title: string }) => (/^\D*\d+$/.test(x.title) ? `S${x.id}` : x.title);
 // Month span from the dated games, e.g. «вересень — листопад 2026».
 let span = '';
+// The newest season always links there: a saved seating shows on /marathons/ before any game is played.
 let hasMarathons = false;
 try {
   const g = loadGames(id);
@@ -28,7 +29,7 @@ const tabs = [
   { key: 'small', label: 'Мала ліга', url: seasonHref(id, true) },
   { key: 'games', label: 'Ігри', url: gamesHref(id), count: season.summary?.games },
   { key: 'attendance', label: 'Відвідуваність', url: attendanceHref(id) },
-  ...(hasMarathons ? [{ key: 'marathons', label: 'Марафони', url: href('marathons/') }] : []),
+  ...(hasMarathons || pos === 0 ? [{ key: 'marathons', label: 'Марафони', url: href('marathons/') }] : []),
 ];
 ---
 <div class="band">

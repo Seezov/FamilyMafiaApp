@@ -16,6 +16,7 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
 ---
 <Base title="Марафони і серії" description="Рейтинг кожного марафону та серії клубу." active="season">
   <div class="pagehead"><div><div class="eyebrow">Клуб</div><h1 class="display">Марафони і серії</h1></div></div>
+  <section id="seatings" hidden></section>
   {events.length === 0 && <Panel><p class="label">Ще не було жодного марафону чи серії.</p></Panel>}
   {events.map((m) => (
     <Panel title={`${m.kind} · ${fmt(m.date)}`} note={`${m.games} ігор · сезон ${m.season}`} class="ev">
@@ -41,7 +42,47 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
   <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Номінацій немає.</p>
 </Base>
 
+<script>
+  import { SERIES_LABEL, seatingTable, parseSeriesRest } from '../lib/hosting/seating';
+  import { firebaseConfig } from '../lib/hosting/firebase-config';
+
+  // Seatings live in Firestore, so a saved one shows here at once, without a site rebuild.
+  const box = document.getElementById('seatings')!;
+  const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+  const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/series?pageSize=100`)
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((json) => {
+      const list = parseSeriesRest(json).filter((s) => s.date >= today);
+      if (!list.length) return;
+      box.innerHTML = list.map((s) => `
+        <div class="panel seat-box">
+          <h2 class="display">Розсадка · ${esc(SERIES_LABEL[s.type])} · ${esc(fmt(s.date))}</h2>
+          <label class="label">Знайти себе <select data-find><option value="">—</option>${
+            [...new Set(s.rounds.flat())].sort((a, b) => a.localeCompare(b, 'uk')).map((p) => `<option>${esc(p)}</option>`).join('')}</select></label>
+          ${s.subs.length ? `<p class="label">Заміни: ${s.subs.map((x) => `з гри ${esc(x.from)} ${esc(x.out)} → ${esc(x.in)}`).join(' · ')}</p>` : ''}
+          <div class="s-wrap">${seatingTable(s.rounds)}</div>
+        </div>`).join('');
+      box.hidden = false;
+      box.addEventListener('change', (e) => {
+        const sel = e.target as HTMLSelectElement;
+        sel.closest('.seat-box')!.querySelectorAll<HTMLElement>('td[data-p]').forEach((td) => td.classList.toggle('me', !!sel.value && td.dataset.p === sel.value));
+      });
+    })
+    .catch(() => { /* offline or rules not published: the page still shows the results */ });
+</script>
+
 <style>
+  #seatings { display: grid; gap: 16px; margin-bottom: 16px; }
+  #seatings :global(.seat-box) { display: grid; gap: 10px; padding: 16px 20px; }
+  #seatings :global(h2) { margin: 0; font-size: 20px; text-transform: uppercase; }
+  #seatings :global(.s-wrap) { overflow-x: auto; }
+  #seatings :global(.s-table) { border-collapse: collapse; font-size: 13px; }
+  #seatings :global(.s-table th), #seatings :global(.s-table td) { border: 1px solid var(--border); padding: 4px 6px; white-space: nowrap; }
+  #seatings :global(.s-table th) { color: var(--muted); font-weight: 600; }
+  #seatings :global(td.me) { background: var(--city); color: #fff; font-weight: 700; }
+
   :global(.ev) + :global(.ev) { margin-top: 16px; }
   .scroll { overflow-x: auto; }
   .t { width: 100%; border-collapse: collapse; font-size: 14px; }

@@ -2,7 +2,7 @@
 import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, wrapDraft } from '../lib/hosting/form';
 import { supportFivePoints } from '../lib/hosting/points';
 import { deleteSeries, updateSeries, explainError, explainSaveError, listSeasonGames, listSeries, millis, onUser, saveGame, saveSeries, signIn, signOutUser, type HostUser, type Series } from '../lib/hosting/store';
-import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, seating, seriesGameLabel, substitute, type SeriesType } from '../lib/hosting/seating';
+import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, seating, seatingTable, seriesGameLabel, substitute, type SeriesType } from '../lib/hosting/seating';
 import { type FormState, type GameDoc, type Role } from '../lib/hosting/types';
 import { GUEST, isGuest, validate } from '../lib/hosting/validate';
 import { loadRoster } from '../lib/roster/store';
@@ -394,10 +394,6 @@ async function refreshSeries() {
     </div>`).join('') : '<p class="label">Ще немає.</p>';
   fillSeriesPicker();
 }
-
-const seatingTable = (rounds: string[][]) => `<table class="s-table"><thead><tr><th>Гра</th>${
-  Array.from({ length: SEATS }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${
-  rounds.map((r, g) => `<tr><th>${g + 1}</th>${r.map((p) => `<td>${esc(p)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
 function openSeries() {
   $<HTMLInputElement>('s-date').value = $<HTMLInputElement>('s-date').value || today();

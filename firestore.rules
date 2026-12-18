@@ -77,7 +77,8 @@ service cloud.firestore {
     // Marathons / series on /host/: 10 players and their seats per game (site/src/lib/hosting/seating.ts).
     // Lists cannot be looped over: the sizes are checked, the names are rendered escaped.
     match /series/{id} {
-      allow read: if isHost();
+      // Public: players see their seats on /marathons/ (names and seats only, like the games).
+      allow read: if true;
       allow create: if isHost() && id.matches('^[A-Za-z0-9]{20}$')
         && request.resource.data.keys().hasOnly(['type', 'date', 'players', 'rounds', 'createdBy', 'createdAt'])
         && request.resource.data.type in ['marathon', 'series']

@@ -145,9 +145,11 @@ describe('series (marathons)', () => {
     await assertSucceeds(setDoc(doc(as(HOST), 'series', S1), series(HOST)));
     await assertSucceeds(getDoc(doc(as(OTHER), 'series', S1)));
   });
-  it('a non-host can neither create nor read', async () => {
+  it('a non-host cannot create, but anyone reads (the seating is public on /marathons/)', async () => {
     await assertFails(setDoc(doc(as(STRANGER), 'series', S1), series(STRANGER)));
-    await assertFails(getDoc(doc(as(STRANGER), 'series', S1)));
+    await assertSucceeds(setDoc(doc(as(HOST), 'series', S1), series(HOST)));
+    await assertSucceeds(getDoc(doc(as(STRANGER), 'series', S1)));
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'series', S1)));
   });
   it('rejects 9 players, a wrong type, 21 games or someone else as author', async () => {
     await assertFails(setDoc(doc(as(HOST), 'series', S1), series(HOST, { players: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] })));
