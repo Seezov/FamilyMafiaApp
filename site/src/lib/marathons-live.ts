@@ -32,7 +32,9 @@ interface Doc { season: number; date: string; table: number; gameNumber: number;
 export function liveSeasons(json: unknown, slugOf: Map<string, string>, autoLabel: string): GamesData[] {
   const docs = ((json as { document?: { fields?: Record<string, RestValue> } }[]) ?? [])
     .flatMap((r) => (r?.document ? [value({ mapValue: { fields: r.document.fields } }) as Doc] : []))
-    .filter((d) => Array.isArray(d.seats) && d.seats.length === 10 && typeof d.date === 'string' && d.label)
+    // Rendered into HTML: the same shape the Firestore rules enforce, checked again here.
+    .filter((d) => Array.isArray(d.seats) && d.seats.length === 10 && /^\d{4}-\d{2}-\d{2}$/.test(String(d.date)) && d.label
+      && [d.season, d.table, d.gameNumber].every(Number.isInteger) && d.seats.every((s) => typeof s?.player === 'string'))
     .sort((a, b) => a.date.localeCompare(b.date) || a.table - b.table || a.gameNumber - b.gameNumber);
   const bySeason = new Map<number, Map<string, GameEntry[]>>();
   for (const [i, d] of docs.entries()) {
@@ -69,10 +71,10 @@ export function marathonHtml(m: Marathon, who: (slug: string | undefined, name: 
   const rows = m.standings.map((r, i) => `<tr${i < 3 ? ' class="top"' : ''}><td class="n">${i + 1}</td><td>${who(r.slug, r.name)}</td>${
     [r.games, r.wins, pts(r.add), pts(r.bm), pts(r.pr), pts(r.minus), r.firstKilled, pts(r.ci)].map((v) => `<td class="n">${v}</td>`).join('')
   }<td class="n strong">${pts(r.total)}</td></tr>`).join('');
-  return `<section class="panel ev" data-ev="${eventId(m)}"><header><h2>${esc(m.kind)} · ${esc(fmt(m.date))}</h2>
+  return `<section class="panel ev" data-ev="${esc(eventId(m))}"><header><h2>${esc(m.kind)} · ${esc(fmt(m.date))}</h2>
 <span class="note">${m.games} ігор · сезон ${m.season}</span><div class="actions"><a href="${esc(gamesUrl)}">Ігри сезону</a></div></header>
 <div class="body"><h3 class="label prize-h">Призові місця</h3><ol class="prizes">${prizes}</ol>
-<div class="scroll" id="${eventId(m)}"><table class="t"><thead><tr><th class="n">#</th><th>Гравець</th><th class="n">Ігри</th><th class="n">Перемоги</th>
+<div class="scroll" id="${esc(eventId(m))}"><table class="t"><thead><tr><th class="n">#</th><th>Гравець</th><th class="n">Ігри</th><th class="n">Перемоги</th>
 <th class="n" title="Додаткові бали від ведучого + автоматичні (АД)">Доп</th>
 <th class="n" title="${esc(m.autoLabel)} — бали першого вбитого">${esc(m.autoLabel)}</th>
 <th class="n" title="Додаткові бали за протокол">Протокол</th>
