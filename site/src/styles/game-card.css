@@ -1,0 +1,74 @@
+/* Game cards and day sections on /season/N/games/ (lib/game-card.ts); global, as live days are rendered in the browser. */
+.game + .game { border-top: 1px solid var(--line); }
+  .game summary { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 12px 20px; cursor: pointer; list-style: none; }
+  .game summary::-webkit-details-marker { display: none; }
+  .game summary:hover { background: var(--panel-2); }
+  .game .n { width: 44px; font-size: 22px; color: var(--muted); }
+  .game .res { width: 100px; padding: 5px 0; text-align: center; font-weight: 700; font-size: 12px; text-transform: uppercase; color: #fff; }
+  .game .r-city { background: var(--role-civilian-bg); } .game .r-mafia { background: var(--role-mafia-bg); } .game .r-unrated { background: var(--muted); }
+  .game .col { display: flex; flex-direction: column; line-height: 1.35; }
+  .game .host { flex: 1; min-width: 120px; }
+  .game .best { text-align: right; }
+  .game .cap { font-size: 12px; color: var(--muted); }
+  .game .strong { font-weight: 700; }
+  .game .muted { color: var(--muted); }
+  .game .tag { font-size: 12px; font-weight: 600; padding: 3px 8px; background: var(--bg); color: var(--muted); }
+  .game .pick[hidden] { display: none; }
+  .game .pick { font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; background: var(--bg); }
+  .game .dot { width: 8px; height: 8px; display: inline-block; }
+  .game .d-civilian { background: var(--role-civilian-bg); } .game .d-sheriff { background: var(--role-sheriff-bg); }
+  .game .d-mafia { background: var(--role-mafia-bg); } .game .d-don { background: var(--role-don-bg); }
+  .game .chev svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; transition: transform .15s; display: block; }
+  .game[open] .chev svg { transform: rotate(180deg); }
+  .game[open] summary { background: var(--panel-2); }
+  .game .body { padding: 16px 20px 18px; border-top: 1px solid var(--line); }
+  .game .scroll { overflow-x: auto; }
+  .game table { border-collapse: collapse; min-width: 100%; font-variant-numeric: tabular-nums; }
+  .game th, .game td { padding: 0 10px; height: 36px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  .game th { background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; height: 32px; }
+  .game th.num, .game td.num { text-align: center; }
+  .game td.seat { color: var(--muted); font-family: var(--font-display); font-weight: 700; width: 40px; }
+  .game td.player { font-weight: 600; }
+  .game tr.won td.player { font-weight: 800; }
+  .game td.total { font-weight: 800; background: var(--panel-2); }
+  .game .role { display: inline-block; min-width: 72px; padding: 2px 8px; font-size: 12px; font-weight: 700; color: #fff; text-align: center; }
+  .game .role.r-civilian { background: var(--role-civilian-bg); } .game .role.r-sheriff { background: var(--role-sheriff-bg); }
+  .game .role.r-mafia { background: var(--role-mafia-bg); } .game .role.r-don { background: var(--role-don-bg); }
+  .game .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-top: 14px; }
+  .game .fact { background: var(--panel-2); padding: 10px 12px; display: grid; gap: 6px; align-content: start; }
+  .game .fact.wide { grid-column: 1 / -1; }
+  .game .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .game .chips.inline { display: inline-flex; margin-left: 8px; vertical-align: middle; }
+  .game .seatno{ display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; font-weight: 700; font-size: 12px;
+    background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .game .seatno.red { background: var(--role-civilian-bg); color: #fff; }
+  /* --mafia is light in the dark theme: the outline keeps a black chip apart from a plain seat number there. */
+  .game .seatno.black { background: var(--role-mafia-bg); color: #fff; box-shadow: inset 0 0 0 1.5px var(--mafia); }
+  .game .proto { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .game .comments { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .game .comments li { padding: 8px 12px; background: var(--panel-2); }
+  .game .comments span { white-space: pre-line; }
+  .game .copy{ margin-top: 14px; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; cursor: pointer;
+    background: none; color: var(--text); border: 1px solid var(--border); }
+  .game .copy:hover { border-color: var(--text); }
+  @media (max-width: 639px) {
+    .game summary { padding: 12px 16px; gap: 8px 12px; }
+    .game .n { width: auto; font-size: 18px; }
+    .game .res { width: 82px; }
+    .game .best { flex-basis: 100%; text-align: left; flex-direction: row; gap: 6px; }
+    .game .chev { margin-left: auto; }
+    .game .body { padding: 14px 16px; }
+  }
+.days { display: flex; flex-direction: column; gap: 20px; }
+.days .day { background: var(--panel); }
+.days .day header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.days .day h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; text-transform: uppercase; }
+.days .day header .muted { color: var(--muted); }
+.days .score { margin-left: auto; display: flex; gap: 4px; align-self: center; }
+.days .sc { font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; color: #fff; }
+.days .sc.c { background: var(--role-civilian-bg); } .days .sc.m { background: var(--role-mafia-bg); }
+.days .table-group h3 { margin: 0; padding: 8px 20px; background: var(--panel-2); font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--line); }
+.days .table-group + .table-group { border-top: 1px solid var(--border); }
+.days .live { font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; background: var(--city); color: #fff; }
+@media (max-width: 639px) { .days .day header { padding: 12px 16px; } }

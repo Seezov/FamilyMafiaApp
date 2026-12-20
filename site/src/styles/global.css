@@ -116,3 +116,12 @@ main.wrap > h2:not(.h-section) { margin: 24px 0 10px; font-family: var(--font-di
 main.wrap > .hint { color: var(--muted); }
 .btn.primary { background: var(--city); border-color: var(--city); color: #fff; }
 .btn.primary:hover:not(:disabled) { border-color: var(--city); filter: brightness(1.1); }
+
+/* Player links (PlayerName.astro, game-card.ts playerLinkHtml). */
+  /* Inline (not flex) so the line keeps the name's text baseline: a row aligned by baseline stays level.
+     Negative margins keep the 28px avatar from making the line taller. */
+  .pn { white-space: nowrap; }
+  .pn img { display: inline-block; width: 28px; height: 28px; margin: -8px 8px -6px 0; vertical-align: middle;
+    border-radius: 50%; object-fit: cover; object-position: center; }
+  .pn .ph { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -8px 8px -6px 0; vertical-align: middle;
+    border-radius: 50%; background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 700; }

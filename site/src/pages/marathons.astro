@@ -5,6 +5,7 @@ import Panel from '../components/Panel.astro';
 import { loadGames, loadIndex } from '../lib/data';
 import { marathons } from '../lib/marathons';
 import { marathonHtml } from '../lib/marathons-live';
+import { jsonScript, liveDirectory } from '../lib/live-dir';
 import { nameFor } from '../lib/profiles/site';
 import { gamesHref, playerHref } from '../lib/url';
 import type { GamesData } from '../lib/types';
@@ -13,13 +14,7 @@ const seasons: GamesData[] = loadIndex().seasons.flatMap((s) => { try { return [
 const events = marathons(seasons);
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const who = (slug: string | undefined, name: string) => (slug ? `<a href="${playerHref(slug)}">${esc(nameFor(slug, name))}</a>` : esc(name));
-// For the live update: every name seen on a site player's seat → slug, and slug → display name.
-const slugOf: Record<string, string> = {};
-const names: Record<string, string> = {};
-for (const d of seasons) for (const day of d.days) for (const g of day.games) for (const st of g.seats) {
-  if (st.slug && st.player) { slugOf[st.player.toLowerCase()] = st.slug; names[st.slug] = nameFor(st.slug, st.player); }
-}
-const live = { slugOf, names, autoLabel: seasons[0]?.autoLabel ?? 'ОП' };
+const live = liveDirectory(seasons[0]?.autoLabel ?? 'ОП');
 ---
 <Base title="Марафони і серії" description="Рейтинг кожного марафону та серії клубу." active="season">
   <div class="pagehead"><div><div class="eyebrow">Клуб</div><h1 class="display">Марафони і серії</h1></div></div>
@@ -31,13 +26,14 @@ const live = { slugOf, names, autoLabel: seasons[0]?.autoLabel ?? 'ОП' };
   <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Номінацій немає. У призових місцях гравці, що ділили одне місце через заміну, йдуть одним рядком із сумою балів.</p>
 </Base>
 
-<script type="application/json" id="live-data" set:html={JSON.stringify(live).replace(/</g, '\\u003c')} />
+<script type="application/json" id="live-data" set:html={jsonScript(live)} />
 
 <script>
   import { SERIES_LABEL, seatingTable, parseSeriesRest } from '../lib/hosting/seating';
   import { firebaseConfig } from '../lib/hosting/firebase-config';
   import { marathons } from '../lib/marathons';
-  import { liveSeasons, marathonHtml, eventId } from '../lib/marathons-live';
+  import { marathonHtml, eventId } from '../lib/marathons-live';
+  import { fetchGamesSince, kyivDate, liveSeasons, type LiveDirectory } from '../lib/live-games';
   import { gamesHref, playerHref } from '../lib/url';
 
   // Seatings live in Firestore, so a saved one shows here at once, without a site rebuild.
@@ -67,21 +63,13 @@ const live = { slugOf, names, autoLabel: seasons[0]?.autoLabel ?? 'ОП' };
     .catch(() => { /* offline or rules not published: the page still shows the results */ });
 
   // Games saved on /host/ reach the built page only at the next rebuild, so the last two days are recomputed here.
-  const live = JSON.parse(document.getElementById('live-data')!.textContent!) as
-    { slugOf: Record<string, string>; names: Record<string, string>; autoLabel: string };
-  const since = new Date(Date.now() - 86400e3).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+  const live = JSON.parse(document.getElementById('live-data')!.textContent!) as LiveDirectory;
   const list = document.getElementById('events')!;
   const who = (slug: string | undefined, name: string) =>
-    (slug ? `<a href="${playerHref(slug)}">${esc(live.names[slug] ?? name)}</a>` : esc(name));
-  fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runQuery`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'games' }],
-      where: { fieldFilter: { field: { fieldPath: 'date' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: since } } } } }),
-  })
-    .then((r) => (r.ok ? r.json() : []))
+    (slug ? `<a href="${playerHref(slug)}">${esc(live.people[slug]?.[0] ?? name)}</a>` : esc(name));
+  fetchGamesSince(firebaseConfig.projectId, kyivDate(1))
     .then((json) => {
-      const events = marathons(liveSeasons(json, new Map(Object.entries(live.slugOf)), live.autoLabel));
+      const events = marathons(liveSeasons(json, live));
       for (const m of events.reverse()) { // oldest first, so each new one goes on top
         const html = marathonHtml(m, who, gamesHref(m.season));
         const old = list.querySelector(`[data-ev="${eventId(m)}"]`);

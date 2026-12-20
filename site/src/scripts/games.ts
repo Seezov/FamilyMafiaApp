@@ -1,8 +1,9 @@
 import { filtersToSearch, initialView, matchesFilters, parseFilters, type GameFilters } from '../lib/games';
 import { GAMES, ukCount, ukWord } from '../lib/format';
+import type { LiveDirectory } from '../lib/live-games';
 
 const players: { name: string; key: string }[] = JSON.parse(document.getElementById('games-players')!.textContent!);
-const games = [...document.querySelectorAll<HTMLDetailsElement>('details.game')];
+let games = [...document.querySelectorAll<HTMLDetailsElement>('details.game')];
 const input = document.getElementById('f-player') as HTMLInputElement;
 const host = document.getElementById('f-host') as HTMLSelectElement;
 const count = document.getElementById('count')!;
@@ -62,6 +63,28 @@ if (view.open) {
   if (g) { g.open = true; g.scrollIntoView({ block: 'start' }); }
   history.replaceState(null, '', location.pathname + filtersToSearch(view.filters) + location.hash);
 }
+
+// live-games.ts adds the evenings saved after the build: filter them like the rest.
+async function addLive() {
+  const el = document.getElementById('games-live');
+  if (!el) return;
+  const { firebaseConfig } = await import('../lib/hosting/firebase-config');
+  const { fetchGamesSince, kyivDate, liveSeasons } = await import('../lib/live-games');
+  const { dayHtml, whoLive } = await import('../lib/game-card');
+  const dir = JSON.parse(el.textContent!) as LiveDirectory & { season: number };
+  const data = liveSeasons(await fetchGamesSince(firebaseConfig.projectId, kyivDate(1)), dir).find((d) => d.season === dir.season);
+  if (!data) return;
+  const list = document.querySelector('.days')!;
+  for (const d of data.days) { // oldest first, so the newest ends on top
+    const html = dayHtml(d, dir.autoLabel, whoLive(dir), true);
+    const old = list.querySelector(`.day[data-date="${d.date}"]`);
+    if (old) old.outerHTML = html;
+    else list.insertAdjacentHTML('afterbegin', html);
+  }
+  games = [...document.querySelectorAll<HTMLDetailsElement>('details.game')];
+  apply(current());
+}
+addLive().catch(() => { /* offline: the built games stay */ });
 
 document.addEventListener('click', async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button.copy');

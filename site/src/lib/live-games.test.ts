@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { liveSeasons, marathonHtml } from './marathons-live';
+import { liveSeasons } from './live-games';
+import { marathonHtml } from './marathons-live';
+import { dayHtml, gameCardHtml } from './game-card';
+import { eveningRows } from './evening';
 import { marathons } from './marathons';
 
 const sv = (v: string) => ({ stringValue: v });
@@ -14,8 +17,7 @@ const doc = (n: number, label: string | null, result: string, extra: Record<stri
   ...extra } } });
 
 describe('liveSeasons', () => {
-  const slugOf = new Map([['alpha', 'alpha'], ['p1', 'p1']]);
-  const data = liveSeasons([doc(1, 'Марафон · гра 1', 'city'), doc(2, null, 'city'), {}], slugOf, 'ОП');
+  const data = liveSeasons([doc(1, 'Марафон · гра 1', 'city'), doc(2, null, 'city'), {}], { slugOf: { alpha: 'alpha', p1: 'p1' }, autoLabel: 'ОП' });
   const [m] = marathons(data);
 
   it('keeps labelled games and counts site players only', () => {
@@ -33,6 +35,26 @@ describe('liveSeasons', () => {
   });
 
   it('renders escaped names', () => {
-    expect(marathonHtml(m, (s, n) => n.replace('<', '&lt;'), '/g/')).toContain('data-ev="marathon-2026-12-19"');
+    expect(marathonHtml(m, (_, n) => n, '/g/')).toContain('data-ev="marathon-2026-12-19"');
+  });
+
+  it('numbers games per table and day like the export', () => {
+    expect(data[0].days[0].games.map((g) => g.id)).toEqual(['g-2026-12-19-1-1', 'g-2026-12-19-1-2']);
+  });
+
+  it('sums the evening per player, unlabelled games too', () => {
+    const rows = eveningRows(data[0].days[0].games);
+    expect(rows[0]).toMatchObject({ key: 'alpha', games: 2, wins: 2, total: 3.8 });
+    expect(rows.find((r) => r.key === 'P2')).toMatchObject({ slug: undefined, games: 2, wins: 0 });
+  });
+
+  it('escapes names in the card', () => {
+    const g = structuredClone(data[0].days[0].games[0]);
+    g.seats[3].player = '<b>x</b>';
+    g.host = '"><i>';
+    const html = gameCardHtml(g, 'ОП', (slug, name) => name);
+    expect(html).not.toContain('<b>x');
+    expect(html).not.toContain('"><i>');
+    expect(dayHtml({ date: '2026-12-19', games: [g] }, 'ОП', (s) => s, true)).toContain('Наживо');
   });
 });

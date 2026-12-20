@@ -1,10 +1,11 @@
 ---
 import Base from '../../../../layouts/Base.astro';
-import GameCard from '../../../../components/GameCard.astro';
 import SeasonHead from '../../../../components/SeasonHead.astro';
 import { loadGames, loadIndex, loadSeason } from '../../../../lib/data';
-import { dayLabel, tableGroups } from '../../../../lib/games';
-import { GAMES, ukCount, ukWord } from '../../../../lib/format';
+import { GAMES, ukCount } from '../../../../lib/format';
+import { dayHtml } from '../../../../lib/game-card';
+import { jsonScript, liveDirectory, whoBuild } from '../../../../lib/live-dir';
+import '../../../../styles/game-card.css';
 
 export function getStaticPaths() {
   return loadIndex().seasons.map((s) => ({ params: { id: String(s.id) } }));
@@ -13,10 +14,8 @@ const id = Number(Astro.params.id);
 const season = loadSeason(id);
 const data = loadGames(id);
 const total = data.days.reduce((n, d) => n + d.games.length, 0);
-const tally = (games: { result: string }[]) => ({
-  city: games.filter((g) => g.result === 'city').length,
-  mafia: games.filter((g) => g.result === 'mafia').length,
-});
+// Only the newest season gets games saved after the build.
+const live = loadIndex().latestSeasonId === id ? { season: id, ...liveDirectory(data.autoLabel) } : null;
 ---
 <Base title={`${season.title} · Ігри`} description={`${season.title}: усі ігри (${total})`} active="season">
   <SeasonHead id={id} tab="games" />
@@ -32,29 +31,9 @@ const tally = (games: { result: string }[]) => ({
     </label>
     <span id="count" class="count display" aria-live="polite">{ukCount(total, GAMES)}</span>
   </div>
-  <div class="days">
-    {[...data.days].reverse().map((d) => {
-      const t = tally(d.games);
-      return (
-        <section class="day">
-          <header>
-            <h2>{dayLabel(d.date)}</h2>
-            <span class="muted"><span class="day-count">{d.games.length}</span> <span class="day-unit">{ukWord(d.games.length, GAMES)}</span></span>
-            <span class="score" title="Перемоги міста / мафії">
-              <span class="sc c">Місто <span class="n-city">{t.city}</span></span><span class="sc m">Мафія <span class="n-mafia">{t.mafia}</span></span>
-            </span>
-          </header>
-          {tableGroups(d.games).map(({ table, games }) => (
-            <div class="table-group">
-              {table !== null && <h3>Стіл {table}</h3>}
-              {games.map((g) => <GameCard game={g} autoLabel={data.autoLabel} seasonId={id} />)}
-            </div>
-          ))}
-        </section>
-      );
-    })}
-  </div>
-  <script type="application/json" id="games-players" set:html={JSON.stringify(data.players).replace(/</g, '\\u003c')} />
+  <div class="days" set:html={[...data.days].reverse().map((d) => dayHtml(d, data.autoLabel, whoBuild)).join('')} />
+  <script type="application/json" id="games-players" set:html={jsonScript(data.players)} />
+  {live && <script type="application/json" id="games-live" set:html={jsonScript(live)} />}
 </Base>
 
 <script>
@@ -70,22 +49,10 @@ const tally = (games: { result: string }[]) => ({
     color: var(--text); border: 1px solid var(--border); border-radius: 0; }
   .field input:focus, .field select:focus { border-color: var(--text); outline: none; }
   .count { margin-left: auto; font-size: 22px; text-transform: uppercase; }
-  .days { display: flex; flex-direction: column; gap: 20px; }
-  .day { background: var(--panel); }
-  .day header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
-  .day h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; text-transform: uppercase; }
-  .muted { color: var(--muted); }
-  .score { margin-left: auto; display: flex; gap: 4px; align-self: center; }
-  .sc { font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; color: #fff; }
-  .sc.c { background: var(--role-civilian-bg); } .sc.m { background: var(--role-mafia-bg); }
-  .table-group h3 { margin: 0; padding: 8px 20px; background: var(--panel-2); font-size: 12px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--line); }
-  .table-group + .table-group { border-top: 1px solid var(--border); }
   @media (max-width: 639px) {
     .toolbar { padding: 12px 16px; }
     .field { flex: 1 1 100%; }
     .field input, .field select { min-width: 0; width: 100%; }
     .count { margin-left: 0; }
-    .day header { padding: 12px 16px; }
   }
 </style>

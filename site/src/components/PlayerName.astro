@@ -13,13 +13,3 @@ const shown = nameFor(slug, name);
 <a class="pn" href={playerHref(slug)} title={prof?.nick ? name : undefined}>{avatar && (prof?.avatar
   ? <img src={href(prof.avatar)} alt="" width="28" height="28" loading="lazy" decoding="async" />
   : pad && <span class="ph" aria-hidden="true">{[...shown.trim()][0]?.toUpperCase()}</span>)}{shown}</a>
-
-<style>
-  /* Inline (not flex) so the line keeps the name's text baseline: a row aligned by baseline stays level.
-     Negative margins keep the 28px avatar from making the line taller. */
-  .pn { white-space: nowrap; }
-  .pn img { display: inline-block; width: 28px; height: 28px; margin: -8px 8px -6px 0; vertical-align: middle;
-    border-radius: 50%; object-fit: cover; object-position: center; }
-  .pn .ph { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -8px 8px -6px 0; vertical-align: middle;
-    border-radius: 50%; background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 700; }
-</style>

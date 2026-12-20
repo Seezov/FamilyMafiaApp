@@ -1,0 +1,28 @@
+/* «Останній ігровий вечір» (lib/evening.ts); global, as a live evening is rendered in the browser. */
+.evening { background: var(--panel); min-width: 0; }
+.evening header { display: flex; align-items: baseline; gap: 6px 14px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.evening h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.2;
+  text-transform: uppercase; letter-spacing: .01em; color: var(--text); }
+.evening .actions { margin-left: auto; }
+.evening .body { padding: 0 0 8px; }
+.evening .live { font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; background: var(--city); color: #fff; }
+.evening .all-link { font-weight: 700; font-size: 13px; color: var(--city); white-space: nowrap; }
+.evening .muted { color: var(--muted); }
+.evening .small { font-size: 12px; }
+.evening .strong { font-weight: 700; }
+.evening .games { list-style: none; margin: 0; padding: 0; }
+.evening .games li + li { border-top: 1px solid var(--line); }
+.evening .games a { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 20px; }
+.evening .games a:hover { background: var(--panel-2); color: inherit; }
+.evening .g-n { width: 40px; font-size: 22px; color: var(--muted); }
+.evening .g-res { width: 96px; padding: 5px 0; text-align: center; font-weight: 700; font-size: 12px; text-transform: uppercase; color: #fff; }
+.evening .r-city { background: var(--role-civilian-bg); } .evening .r-mafia { background: var(--role-mafia-bg); } .evening .r-unrated { background: var(--muted); }
+.evening .g-col { display: flex; flex-direction: column; line-height: 1.35; }
+.evening .g-host { flex: 1; }
+.evening .g-best { text-align: right; }
+.evening .pts-h { margin: 0; padding: 14px 20px 6px; border-top: 1px solid var(--border); }
+.evening .scroll { overflow-x: auto; padding: 0 20px; }
+.evening .t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.evening .t th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.evening .t td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.evening .t .n { text-align: right; font-variant-numeric: tabular-nums; width: 4em; }
