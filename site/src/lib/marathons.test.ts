@@ -30,3 +30,19 @@ describe('marathons', () => {
     expect(m.standings.map((r) => [r.key, r.total, r.wins, r.games])).toEqual([['b', 1.6, 1, 2], ['a', 1.3, 1, 2], ['c', 1, 1, 1]]);
   });
 });
+
+describe('marathon stat columns', () => {
+  it('sums Доп + АД, ОП, protocol, minuses and first-night kills per player', () => {
+    const g = (seat: Partial<GameEntry['seats'][number]>, firstKilled?: number): GameEntry => ({
+      id: 'x', n: 1, result: 'city', label: 'Марафон · гра 1', firstKilled,
+      seats: [{ n: 1, role: 'civilian', key: 'a', slug: 'a', player: 'a', ...seat }],
+    });
+    const [m] = marathons([{ season: 32, autoLabel: 'ОП', players: [], hosts: [], days: [{ date: '2026-12-19', games: [
+      g({ add: 0.3, ad: 0.2, bm: 0.4, pen: -0.5, prAdd: 0.1, prPen: -0.2 }, 1),
+      g({ add: 0.1, pen: -0.3 }, 1),
+      g({}, 5),
+    ] }] }]);
+    const r = m.standings[0];
+    expect([r.add, r.bm, r.pr, r.minus, r.firstKilled, m.autoLabel]).toEqual([0.6, 0.4, 0.1, -1, 2, 'ОП']);
+  });
+});

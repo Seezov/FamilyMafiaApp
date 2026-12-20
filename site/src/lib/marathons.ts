@@ -3,8 +3,10 @@
 // ОП, protocol, minus penalties), ties broken by wins, then by fewer games.
 import type { GamesData } from './types';
 
-export interface Standing { key: string; name: string; slug?: string; games: number; wins: number; total: number }
-export interface Marathon { season: number; date: string; kind: string; games: number; standings: Standing[] }
+/** add: Доп + АД; bm: ОП / ЛХ; pr: protocol bonus; minus: Штраф + protocol penalty (≤ 0); firstKilled: killed first night. */
+export interface Standing { key: string; name: string; slug?: string; games: number; wins: number; total: number;
+  add: number; bm: number; pr: number; minus: number; firstKilled: number }
+export interface Marathon { season: number; date: string; kind: string; games: number; autoLabel: string; standings: Standing[] }
 
 const LABEL = /^(Марафон|Серія) · гра \d+$/;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -25,16 +27,22 @@ export function marathons(seasons: GamesData[]): Marathon[] {
         for (const g of games) {
           for (const s of g.seats) {
             if (!s.key || !s.slug) continue; // guests
-            const r = rows.get(s.key) ?? { key: s.key, name: names.get(s.key) ?? s.player ?? s.key, slug: s.slug, games: 0, wins: 0, total: 0 };
+            const r = rows.get(s.key) ?? { key: s.key, name: names.get(s.key) ?? s.player ?? s.key, slug: s.slug, games: 0, wins: 0, total: 0,
+              add: 0, bm: 0, pr: 0, minus: 0, firstKilled: 0 };
             r.games++;
             if (s.won) r.wins++;
             r.total = r2(r.total + (s.total ?? 0));
+            r.add = r2(r.add + (s.add ?? 0) + (s.ad ?? 0));
+            r.bm = r2(r.bm + (s.bm ?? 0));
+            r.pr = r2(r.pr + (s.prAdd ?? 0));
+            r.minus = r2(r.minus + (s.pen ?? 0) + (s.prPen ?? 0)); // stored negative, as summed into «Разом»
+            if (g.firstKilled === s.n) r.firstKilled++;
             rows.set(s.key, r);
           }
         }
         const standings = [...rows.values()].sort((a, b) => b.total - a.total || b.wins - a.wins || a.games - b.games
           || a.name.localeCompare(b.name, 'uk'));
-        out.push({ season: data.season, date: day.date, kind, games: games.length, standings });
+        out.push({ season: data.season, date: day.date, kind, games: games.length, autoLabel: data.autoLabel, standings });
       }
     }
   }
