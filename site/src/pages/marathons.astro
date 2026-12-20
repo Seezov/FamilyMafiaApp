@@ -21,6 +21,18 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
   {events.map((m) => (
     <Panel title={`${m.kind} · ${fmt(m.date)}`} note={`${m.games} ігор · сезон ${m.season}`} class="ev">
       <a slot="actions" href={gamesHref(m.season)}>Ігри сезону</a>
+      <h3 class="label prize-h">Призові місця</h3>
+      <ol class="prizes">
+        {m.prizes.map((p, i) => (
+          <li class={`p${i + 1}`}>
+            <span class="place display">{i + 1}</span>
+            <span class="who">{p.players.map((x, j) => (
+              <>{j > 0 && ' / '}{x.slug ? <a href={playerHref(x.slug)}>{nameFor(x.slug, x.name)}</a> : x.name}</>
+            ))}</span>
+            <span class="pts display">{pts(p.total)}</span>
+          </li>
+        ))}
+      </ol>
       <div class="scroll" id={eventId(m)}>
         <table class="t">
           <thead><tr><th class="n">#</th><th>Гравець</th><th class="n">Ігри</th><th class="n">Перемоги</th>
@@ -52,7 +64,7 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
       </div>
     </Panel>
   ))}
-  <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Номінацій немає.</p>
+  <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Номінацій немає. У призових місцях гравці, що ділили одне місце через заміну, йдуть одним рядком із сумою балів.</p>
 </Base>
 
 <script>
@@ -98,6 +110,15 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
   #seatings :global(td.me) { background: var(--city); color: #fff; font-weight: 700; }
 
   :global(.ev) + :global(.ev) { margin-top: 16px; }
+  .prize-h { margin: 0 0 8px; }
+  .prizes { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .prizes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 14px;
+    background: var(--panel-2); border-top: 4px solid var(--c); }
+  .prizes .p1 { --c: var(--gold); } .prizes .p2 { --c: var(--silver); } .prizes .p3 { --c: var(--bronze); }
+  .prizes .place { font-size: 26px; color: var(--c); line-height: 1; }
+  .prizes .who { font-weight: 600; min-width: 0; }
+  .prizes .pts { font-size: 20px; }
+  @media (max-width: 639px) { .prizes { grid-template-columns: 1fr; } }
   .scroll { overflow-x: auto; }
   .t { width: 100%; border-collapse: collapse; font-size: 14px; }
   .t th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); }

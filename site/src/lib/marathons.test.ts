@@ -63,3 +63,16 @@ describe('marathon СІ', () => {
     expect(m.standings[0].ci).toBe(0.7);
   });
 });
+
+describe('marathon prize places', () => {
+  it('sums the players who shared a seat, then takes the top 3', () => {
+    const g = (seats: [string, number][]): GameEntry => ({ id: 'x', n: 1, result: 'city', label: 'Марафон · гра 1',
+      seats: seats.map(([k, total], i) => ({ n: i + 1, role: 'civilian', key: k, slug: k, player: k, total })) });
+    const [m] = marathons([{ season: 32, autoLabel: 'ОП', players: [], hosts: [], days: [{ date: '2026-12-19', games: [
+      g([['a', 2], ['b', 1.5], ['c', 0.9], ['v', 1], ['d', 1]]),
+      g([['a', 2], ['b', 1.5], ['c', 0.9], ['s', 1], ['d', 0.2]]),
+    ] }] }]);
+    expect(m.prizes.map((p) => [p.players.map((x) => x.name).join(' / '), p.total])).toEqual([['a', 4], ['b', 3], ['s / v', 2]]);
+    expect(m.standings.map((r) => r.key)).toEqual(['a', 'b', 'c', 'd', 's', 'v']);
+  });
+});
