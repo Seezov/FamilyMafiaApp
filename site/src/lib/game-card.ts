@@ -37,7 +37,7 @@ export function gameCardHtml(g: GameEntry, autoLabel: string, who: Who): string 
     { k: 'prPen', label: 'ПрШтраф', tip: 'Штраф за протокол' },
   ];
   const shown = cols.filter((c) => g.seats.some((s) => s[c.k] !== undefined));
-  const cell = (s: GameSeat, k: Col) => (k === 'won' ? (s.won ? '1' : '') : k === 'fouls' ? (s.fouls ? String(s.fouls) : '') : fmtPts(s[k]));
+  const cell = (s: GameSeat, k: Col) => (k === 'won' ? (s.won ? '1' : '') : k === 'fouls' ? (s.fouls ? esc(s.fouls) : '') : fmtPts(s[k]));
   const tone = (s: GameSeat, k: Col) => {
     const v = k === 'won' || k === 'fouls' ? undefined : s[k];
     return v === undefined || v === 0 ? '' : v > 0 ? ' tone-pos' : ' tone-neg';

@@ -39,6 +39,8 @@ export async function fetchGamesSince(projectId: string, since: string): Promise
 
 const ROLE: Record<string, string> = { 'Мирний': 'civilian', 'Шериф': 'sheriff', 'Мафія': 'mafia', 'Дон': 'don' };
 const black = (r: string) => r === 'Мафія' || r === 'Дон';
+/** Rendered into HTML: anything but a finite number counts as 0. */
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const opt = (v: number) => (v === 0 ? undefined : Math.round(v * 100) / 100);
 const colors = (signed: number[]): ColorGuess[] => signed.map((c) => ({ seat: Math.abs(c), black: c < 0 }));
 
@@ -59,7 +61,7 @@ export function liveSeasons(json: unknown, dir: Pick<LiveDirectory, 'slugOf' | '
   const counter = new Map<string, number>();
   for (const d of docs) {
     const roles = d.seats.map((s) => s.role);
-    const fk = Number.isInteger(d.firstKilled) ? d.firstKilled! : 0;
+    const fk = Number.isInteger(d.firstKilled) && d.firstKilled! >= 1 && d.firstKilled! <= 10 ? d.firstKilled! : 0;
     const bmPts = fk ? supportFivePoints(d.supportFive ?? [], roles as Role[]) : 0;
     const seats = d.seats.map((s, k): GameSeat => {
       const name = s.player.trim();
@@ -67,10 +69,11 @@ export function liveSeasons(json: unknown, dir: Pick<LiveDirectory, 'slugOf' | '
       const slug = guest ? undefined : dir.slugOf[name.toLowerCase()];
       const won = !guest && d.result !== 'unrated' && (d.result === 'mafia') === black(s.role);
       const bm = fk === k + 1 ? bmPts : 0;
-      const total = (won ? 1 : 0) + (s.additional ?? 0) + bm + (s.penalty ?? 0) + (s.protocolAdditional ?? 0) + (s.protocolPenalty ?? 0);
+      const [add, pen, prAdd, prPen] = [s.additional, s.penalty, s.protocolAdditional, s.protocolPenalty].map(num);
+      const total = (won ? 1 : 0) + add + bm + pen + prAdd + prPen;
       return { n: k + 1, player: guest ? undefined : name, slug, key: guest ? undefined : slug ?? name, role: ROLE[s.role] ?? s.role,
-        fouls: s.fouls || undefined, won: won || undefined, add: opt(s.additional ?? 0), bm: fk === k + 1 ? opt(bm) : undefined,
-        pen: opt(s.penalty ?? 0), prAdd: opt(s.protocolAdditional ?? 0), prPen: opt(s.protocolPenalty ?? 0), total: opt(total) };
+        fouls: Number.isInteger(s.fouls) && s.fouls! > 0 ? s.fouls : undefined, won: won || undefined, add: opt(add),
+        bm: fk === k + 1 ? opt(bm) : undefined, pen: opt(pen), prAdd: opt(prAdd), prPen: opt(prPen), total: opt(total) };
     });
     const tk = `${d.date}|${d.table}`;
     const n = (counter.get(tk) ?? 0) + 1;
@@ -79,7 +82,7 @@ export function liveSeasons(json: unknown, dir: Pick<LiveDirectory, 'slugOf' | '
       .map((c) => ({ seats: Number.isInteger(c.slot) && c.slot! >= 1 && c.slot! <= 10 ? [c.slot!] : [], text: c.text!.trim() }));
     const protocol = (d.protocol ?? []).filter((p) => Number.isInteger(p?.slot)).map((p) => ({
       killed: p.slot, version: Number.isInteger(p.version) ? p.version! : undefined,
-      colors: p.color && Number.isInteger(p.color.slot) ? colors([p.color.black ? -p.color.slot : p.color.slot]) : [] }));
+      colors: p.color && Number.isInteger(p.color.slot) ? colors([p.color.black === true ? -p.color.slot : p.color.slot]) : [] }));
     const support = (d.supportFive ?? []).filter(Number.isInteger);
     const game: GameEntry = {
       id: `g-${d.date}-${d.table}-${n}`, n, table: d.table, label: d.label?.trim() || undefined, host: d.host?.trim() || undefined,
