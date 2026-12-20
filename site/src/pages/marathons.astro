@@ -3,73 +3,42 @@
 import Base from '../layouts/Base.astro';
 import Panel from '../components/Panel.astro';
 import { loadGames, loadIndex } from '../lib/data';
-import { marathons, type Marathon } from '../lib/marathons';
+import { marathons } from '../lib/marathons';
+import { marathonHtml } from '../lib/marathons-live';
 import { nameFor } from '../lib/profiles/site';
 import { gamesHref, playerHref } from '../lib/url';
 import type { GamesData } from '../lib/types';
 
 const seasons: GamesData[] = loadIndex().seasons.flatMap((s) => { try { return [loadGames(s.id)]; } catch { return []; } });
 const events = marathons(seasons);
-const eventId = (m: Marathon) => `${m.kind === 'Серія' ? 'series' : 'marathon'}-${m.date}`;
-const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
+const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const who = (slug: string | undefined, name: string) => (slug ? `<a href="${playerHref(slug)}">${esc(nameFor(slug, name))}</a>` : esc(name));
+// For the live update: every name seen on a site player's seat → slug, and slug → display name.
+const slugOf: Record<string, string> = {};
+const names: Record<string, string> = {};
+for (const d of seasons) for (const day of d.days) for (const g of day.games) for (const st of g.seats) {
+  if (st.slug && st.player) { slugOf[st.player.toLowerCase()] = st.slug; names[st.slug] = nameFor(st.slug, st.player); }
+}
+const live = { slugOf, names, autoLabel: seasons[0]?.autoLabel ?? 'ОП' };
 ---
 <Base title="Марафони і серії" description="Рейтинг кожного марафону та серії клубу." active="season">
   <div class="pagehead"><div><div class="eyebrow">Клуб</div><h1 class="display">Марафони і серії</h1></div></div>
   <section id="seatings" hidden></section>
-  {events.length === 0 && <Panel><p class="label">Ще не було жодного марафону чи серії.</p></Panel>}
-  {events.map((m) => (
-    <Panel title={`${m.kind} · ${fmt(m.date)}`} note={`${m.games} ігор · сезон ${m.season}`} class="ev">
-      <a slot="actions" href={gamesHref(m.season)}>Ігри сезону</a>
-      <h3 class="label prize-h">Призові місця</h3>
-      <ol class="prizes">
-        {m.prizes.map((p, i) => (
-          <li class={`p${i + 1}`}>
-            <span class="place display">{i + 1}</span>
-            <span class="who">{p.players.map((x, j) => (
-              <>{j > 0 && ' / '}{x.slug ? <a href={playerHref(x.slug)}>{nameFor(x.slug, x.name)}</a> : x.name}</>
-            ))}</span>
-            <span class="pts display">{pts(p.total)}</span>
-          </li>
-        ))}
-      </ol>
-      <div class="scroll" id={eventId(m)}>
-        <table class="t">
-          <thead><tr><th class="n">#</th><th>Гравець</th><th class="n">Ігри</th><th class="n">Перемоги</th>
-            <th class="n" title="Додаткові бали від ведучого + автоматичні (АД)">Доп</th>
-            <th class="n" title={`${m.autoLabel} — бали першого вбитого`}>{m.autoLabel}</th>
-            <th class="n" title="Додаткові бали за протокол">Протокол</th>
-            <th class="n" title="Штрафи, разом зі штрафами за протокол">Мінус</th>
-            <th class="n" title="Скільки разів убили першим">Вбили першим</th>
-            <th class="n" title="Компенсація за перший відстріл, як у сезонному рейтингу; у «Бали» не входить">СІ</th>
-            <th class="n">Бали</th></tr></thead>
-          <tbody>
-            {m.standings.map((r, i) => (
-              <tr class:list={[{ top: i < 3 }]}>
-                <td class="n">{i + 1}</td>
-                <td>{r.slug ? <a href={playerHref(r.slug)}>{nameFor(r.slug, r.name)}</a> : r.name}</td>
-                <td class="n">{r.games}</td>
-                <td class="n">{r.wins}</td>
-                <td class="n">{pts(r.add)}</td>
-                <td class="n">{pts(r.bm)}</td>
-                <td class="n">{pts(r.pr)}</td>
-                <td class="n">{pts(r.minus)}</td>
-                <td class="n">{r.firstKilled}</td>
-                <td class="n">{pts(r.ci)}</td>
-                <td class="n strong">{pts(r.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
-  ))}
+  <div id="events">
+    {events.length === 0 && <Panel><p class="label">Ще не було жодного марафону чи серії.</p></Panel>}
+    {events.map((m) => <Fragment set:html={marathonHtml(m, who, gamesHref(m.season))} />)}
+  </div>
   <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Номінацій немає. У призових місцях гравці, що ділили одне місце через заміну, йдуть одним рядком із сумою балів.</p>
 </Base>
+
+<script type="application/json" id="live-data" set:html={JSON.stringify(live).replace(/</g, '\\u003c')} />
 
 <script>
   import { SERIES_LABEL, seatingTable, parseSeriesRest } from '../lib/hosting/seating';
   import { firebaseConfig } from '../lib/hosting/firebase-config';
+  import { marathons } from '../lib/marathons';
+  import { liveSeasons, marathonHtml, eventId } from '../lib/marathons-live';
+  import { gamesHref, playerHref } from '../lib/url';
 
   // Seatings live in Firestore, so a saved one shows here at once, without a site rebuild.
   const box = document.getElementById('seatings')!;
@@ -96,6 +65,31 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
       });
     })
     .catch(() => { /* offline or rules not published: the page still shows the results */ });
+
+  // Games saved on /host/ reach the built page only at the next rebuild, so the last two days are recomputed here.
+  const live = JSON.parse(document.getElementById('live-data')!.textContent!) as
+    { slugOf: Record<string, string>; names: Record<string, string>; autoLabel: string };
+  const since = new Date(Date.now() - 86400e3).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+  const list = document.getElementById('events')!;
+  const who = (slug: string | undefined, name: string) =>
+    (slug ? `<a href="${playerHref(slug)}">${esc(live.names[slug] ?? name)}</a>` : esc(name));
+  fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runQuery`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'games' }],
+      where: { fieldFilter: { field: { fieldPath: 'date' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: since } } } } }),
+  })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((json) => {
+      const events = marathons(liveSeasons(json, new Map(Object.entries(live.slugOf)), live.autoLabel));
+      for (const m of events.reverse()) { // oldest first, so each new one goes on top
+        const html = marathonHtml(m, who, gamesHref(m.season));
+        const old = list.querySelector(`[data-ev="${eventId(m)}"]`);
+        if (old) old.outerHTML = html;
+        else { list.querySelector(':scope > .panel:not([data-ev])')?.remove(); list.insertAdjacentHTML('afterbegin', html); }
+      }
+    })
+    .catch(() => { /* the built standings stay */ });
 </script>
 
 <style>
@@ -109,22 +103,28 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
   #seatings :global(.s-table th) { color: var(--muted); font-weight: 600; }
   #seatings :global(td.me) { background: var(--city); color: #fff; font-weight: 700; }
 
-  :global(.ev) + :global(.ev) { margin-top: 16px; }
-  .prize-h { margin: 0 0 8px; }
-  .prizes { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .prizes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 14px;
+  #events > :global(* + *) { margin-top: 16px; }
+  #events :global(.prize-h) { margin: 0 0 8px; }
+  #events :global(.prizes) { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #events :global(.prizes li) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 14px;
     background: var(--panel-2); border-top: 4px solid var(--c); }
-  .prizes .p1 { --c: var(--gold); } .prizes .p2 { --c: var(--silver); } .prizes .p3 { --c: var(--bronze); }
-  .prizes .place { font-size: 26px; color: var(--c); line-height: 1; }
-  .prizes .who { font-weight: 600; min-width: 0; }
-  .prizes .pts { font-size: 20px; }
-  @media (max-width: 639px) { .prizes { grid-template-columns: 1fr; } }
-  .scroll { overflow-x: auto; }
-  .t { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .t th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); }
-  .t td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
-  .t .n { text-align: right; font-variant-numeric: tabular-nums; width: 4em; }
-  .t .strong { font-weight: 700; }
-  .top td:first-child { color: var(--city); font-weight: 700; }
+  #events :global(.prizes .p1) { --c: var(--gold); } #events :global(.prizes .p2) { --c: var(--silver); } #events :global(.prizes .p3) { --c: var(--bronze); }
+  #events :global(.prizes .place) { font-size: 26px; color: var(--c); line-height: 1; }
+  #events :global(.prizes .who) { font-weight: 600; min-width: 0; }
+  #events :global(.prizes .pts) { font-size: 20px; }
+  @media (max-width: 639px) { #events :global(.prizes) { grid-template-columns: 1fr; } }
+  #events :global(.scroll) { overflow-x: auto; }
+  #events :global(.t) { width: 100%; border-collapse: collapse; font-size: 14px; }
+  #events :global(.t th) { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  #events :global(.t td) { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  #events :global(.t .n) { text-align: right; font-variant-numeric: tabular-nums; width: 4em; }
+  #events :global(.t .strong) { font-weight: 700; }
+  #events :global(.top td:first-child) { color: var(--city); font-weight: 700; }
+  #events :global(.panel) { background: var(--panel); min-width: 0; }
+  #events :global(.panel header) { display: flex; align-items: baseline; gap: 6px 14px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  #events :global(.panel h2) { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.2; text-transform: uppercase; letter-spacing: .01em; color: var(--text); }
+  #events :global(.note) { color: var(--muted); font-size: 13px; }
+  #events :global(.actions) { margin-left: auto; }
+  #events :global(.body) { padding: 16px 20px; }
   .foot { margin-top: 16px; }
 </style>
