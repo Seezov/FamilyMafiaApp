@@ -46,3 +46,20 @@ describe('marathon stat columns', () => {
     expect([r.add, r.bm, r.pr, r.minus, r.firstKilled, m.autoLabel]).toEqual([0.6, 0.4, 0.1, -1, 2, 'ОП']);
   });
 });
+
+describe('marathon СІ', () => {
+  it('tops each lost first-kill game up to the average of red games survived', () => {
+    const seat = (role: string, extra: Partial<GameEntry['seats'][number]>) => ({ n: 1, role, key: 'a', slug: 'a', player: 'a', ...extra });
+    const g = (s: GameEntry['seats'][number], firstKilled?: number): GameEntry =>
+      ({ id: 'x', n: 1, result: 'city', label: 'Марафон · гра 1', firstKilled, seats: [s] });
+    const [m] = marathons([{ season: 32, autoLabel: 'ОП', players: [], hosts: [], days: [{ date: '2026-12-19', games: [
+      g(seat('civilian', { add: 0.6, ad: 1 })), // red, survived: 0.6 (АД left out)
+      g(seat('sheriff', { add: 0.4, pen: -0.2 })), // red, survived: 0.2 → average 0.4
+      g(seat('civilian', { add: 0.1 }), 1), // killed first, lost: 0.4 − 0.1
+      g(seat('civilian', { pen: -0.5 }), 1), // killed first, lost, penalised: full 0.4
+      g(seat('civilian', { add: 0.9, won: true }), 1), // killed first but won: nothing
+      g(seat('mafia', { add: 0.5 })), // black: not in the average
+    ] }] }]);
+    expect(m.standings[0].ci).toBe(0.7);
+  });
+});

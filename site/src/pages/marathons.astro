@@ -29,6 +29,7 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
             <th class="n" title="Додаткові бали за протокол">Протокол</th>
             <th class="n" title="Штрафи, разом зі штрафами за протокол">Мінус</th>
             <th class="n" title="Скільки разів убили першим">Вбили першим</th>
+            <th class="n" title="Компенсація за перший відстріл, як у сезонному рейтингу; у «Бали» не входить">СІ</th>
             <th class="n">Бали</th></tr></thead>
           <tbody>
             {m.standings.map((r, i) => (
@@ -42,6 +43,7 @@ const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
                 <td class="n">{pts(r.pr)}</td>
                 <td class="n">{pts(r.minus)}</td>
                 <td class="n">{r.firstKilled}</td>
+                <td class="n">{pts(r.ci)}</td>
                 <td class="n strong">{pts(r.total)}</td>
               </tr>
             ))}
