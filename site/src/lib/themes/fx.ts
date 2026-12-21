@@ -3,11 +3,11 @@
 interface P { x: number; y: number; r: number; v: number; a: number }
 // Six-armed crystal: each arm a line with a pair of short barbs, turning slowly as it falls.
 const snow = (c: CanvasRenderingContext2D, p: P) => {
-  const len = p.r * 2.8, barb = len * 0.38;
+  const len = p.r * 2.24, barb = len * 0.38;
   c.save();
   c.translate(p.x, p.y);
   c.rotate(p.a * 0.5);
-  c.lineWidth = Math.max(0.8, p.r * 0.4);
+  c.lineWidth = Math.max(0.7, p.r * 0.32);
   c.lineCap = 'round';
   c.beginPath();
   for (let i = 0; i < 6; i++) {
