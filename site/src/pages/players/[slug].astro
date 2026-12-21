@@ -18,10 +18,8 @@ export function getStaticPaths() {
 const p = loadPlayer(Astro.params.slug!);
 const prof = profileFor(p.slug);
 const shown = prof?.nick ?? p.name;
-// Tournament prizes are for admins only for now (tournament data is not ready); the total counts what everyone sees.
-const ADMIN_GROUPS = new Set(['Призові місця на турнірах']);
-const groups = p.accomplishments.groups.map((g) => ({ ...g, adminOnly: ADMIN_GROUPS.has(g.title) }));
-const a = { groups, total: groups.filter((g) => !g.adminOnly).reduce((n, g) => n + g.cards.reduce((m, c) => m + c.count, 0), 0) };
+const groups = p.accomplishments.groups;
+const a = { groups, total: groups.reduce((n, g) => n + g.cards.reduce((m, c) => m + c.count, 0), 0) };
 // League places and season awards stand on shelves; the rest stay cards.
 const league = groups.filter((g) => g.title === 'Вища ліга' || g.title === 'Мала ліга');
 const shelves = [
@@ -29,7 +27,6 @@ const shelves = [
   { title: 'Номінації', items: groups.filter((g) => g.title === 'Нагороди сезону').flatMap((g) => g.cards.map((card) => ({ card }))) },
 ].filter((s) => s.items.length);
 const cardGroups = groups.filter((g) => !['Вища ліга', 'Мала ліга', 'Нагороди сезону'].includes(g.title));
-const onlyAdmin = groups.length > 0 && groups.every((g) => g.adminOnly); // nothing public to show
 const roleColor = { civilian: 'var(--civilian)', sheriff: 'var(--sheriff)', mafia: 'var(--mafia)', don: 'var(--don)' } as const;
 const bm = p.bestMoves;
 const fk = p.firstKill;
@@ -55,7 +52,7 @@ const chase = p.timeline.find((t) => t.needed);
   </div>
 
   {a.groups.length > 0 && (
-    <div class:list={{ 'admin-only': onlyAdmin }} hidden={onlyAdmin}>
+    <div>
       <Panel title="Досягнення" note={`усього ${a.total}`} class="awards">
         {shelves.length > 0 && <TrophyShelf shelves={shelves} />}
         {cardGroups.length > 0 && <div class:list={{ more: shelves.length > 0 }}><AwardCards groups={cardGroups} /></div>}

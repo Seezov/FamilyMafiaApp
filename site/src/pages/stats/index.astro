@@ -1,0 +1,74 @@
+---
+import Base from '../../layouts/Base.astro';
+import { loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
+import { pct, ukCount } from '../../lib/format';
+import { mostSeasons, playersIn, topRow } from '../../lib/stats-hub';
+import { nameFor } from '../../lib/profiles/site';
+import { href } from '../../lib/url';
+
+const index = loadIndex();
+const records = loadRecords();
+const players = ['гравець', 'гравці', 'гравців'] as const;
+
+// Same key the records page builds for the category's default filters.
+const streaks = records.categories.find((c) => c.slug === 'streaks');
+const streakKey = streaks && [streaks.slug, ...(['role', 'scope', 'period', 'league'] as const)
+  .filter((f) => streaks.filters.includes(f)).map((f) => records.defaults[f])].join('/');
+const streak = topRow(streakKey ? records.tables[streakKey]?.table : undefined);
+const prizes = topRow(loadTournaments().winners);
+const latestEvent = [...loadAllstars().events].sort((a, b) => b.year - a.year)[0];
+
+const timelines = loadPlayers().players.map((p) => ({ slug: p.slug, name: nameFor(p.slug, p.name), timeline: loadPlayer(p.slug).timeline }));
+const veteran = mostSeasons(timelines);
+const latest = index.seasons.find((s) => s.id === index.latestSeasonId);
+const active = playersIn(index.latestSeasonId, timelines.map((p) => p.timeline));
+
+const cards = [
+  { title: 'Рекорди', text: 'Найкращі показники за весь час у десятках категорій.', url: 'records/mvp/',
+    fact: streak && `Найдовша серія перемог: ${streak.name} — ${streak.value}`, cats: true },
+  { title: 'Огляд', text: 'Клуб у цифрах: ігри, гравці, баланс ролей.', url: 'overview/',
+    fact: `Місто виграє ${pct(index.club.cityWR)} ігор` },
+  { title: 'Турніри', text: 'Мінікапи, бігкапи, марафони й кубки по сезонах.', url: 'tournaments/',
+    fact: prizes && `Найбільше призових: ${prizes.name} — ${prizes.value}` },
+  { title: 'Річні турніри', text: 'Royal Battle і Family All Stars: переможці кожного року.', url: 'allstars/',
+    fact: latestEvent?.podium[0] && `Чемпіон ${latestEvent.year}: ${latestEvent.podium[0].t}` },
+  { title: 'Таймлайн клубу', text: 'Хто в яких сезонах грав.', url: 'timeline/',
+    fact: veteran && `Найбільше сезонів: ${veteran.name} — ${veteran.seasons}` },
+  { title: 'Приріст клубу', text: 'Новачки кожного сезону і хто залишився.', url: 'growth/',
+    fact: latest && `У сезоні ${latest.title} грали ${ukCount(active, players)}` },
+];
+---
+<Base title="Статистика" description="Рекорди, огляд клубу, турніри, річні турніри, таймлайн і приріст клубу." active="stats">
+  <div class="pagehead"><h1 class="display">Статистика</h1></div>
+  <div class="hub">
+    {cards.map((c) => (
+      <div class="card">
+        <a class="main" href={href(c.url)}>
+          <span class="display name">{c.title}</span>
+          <span class="text">{c.text}</span>
+          {c.fact && <span class="fact">{c.fact}</span>}
+        </a>
+        {c.cats && (
+          <div class="cats">
+            {records.categories.map((r) => <a href={href(`records/${r.slug}/`)}>{r.label}</a>)}
+          </div>
+        )}
+      </div>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .hub { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+  @media (min-width: 640px) { .hub { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1000px) { .hub { grid-template-columns: repeat(3, 1fr); } }
+  /* The card is a div, not an <a>: the records card nests category links, which an anchor cannot hold. */
+  .card { display: grid; gap: 10px; align-content: start; padding: 14px 16px; border: 1px solid var(--border);
+    background: var(--panel); min-width: 0; }
+  .card:hover { border-color: var(--city); }
+  .main { display: grid; gap: 8px; color: inherit; text-decoration: none; }
+  .name { font-size: 22px; }
+  .text { color: var(--muted); }
+  .fact { font-weight: 600; }
+  .cats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+</style>

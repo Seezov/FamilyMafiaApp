@@ -7,7 +7,7 @@ import { loadIndex } from '../lib/data';
 interface Props {
   title: string;
   description?: string;
-  active?: 'season' | 'players' | 'overview' | 'records' | 'tournaments' | 'allstars' | 'annual' | 'debug' | 'host' | 'timeline' | 'growth' | 'payments';
+  active?: 'season' | 'players' | 'stats' | 'overview' | 'records' | 'tournaments' | 'allstars' | 'annual' | 'debug' | 'host' | 'timeline' | 'growth' | 'payments';
 }
 const { title, description = 'Статистика Family Mafia Club: сезони, гравці, рекорди, турніри.', active } = Astro.props;
 const { latestSeasonId } = loadIndex();
@@ -15,15 +15,11 @@ const nav = [
   { key: 'season', label: 'Сезон', url: href(`season/${latestSeasonId}/`) },
   { key: 'players', label: 'Гравці', url: href('players/') },
   { key: 'annual', label: 'Річний рейтинг', url: href('annual/') },
+  { key: 'stats', label: 'Статистика', url: href('stats/') },
 ];
-// Not ready for everyone yet: shown to admins only (the pages themselves still build and open by URL).
+// The hub's pages keep its tab lit.
+const statsPages = ['stats', 'overview', 'records', 'tournaments', 'allstars', 'timeline', 'growth'];
 const adminNav = [
-  { key: 'overview', label: 'Огляд', url: href('overview/') },
-  { key: 'records', label: 'Рекорди', url: href('records/mvp/') },
-  { key: 'tournaments', label: 'Турніри', url: href('tournaments/') },
-  { key: 'allstars', label: 'Річні турніри', url: href('allstars/') },
-  { key: 'timeline', label: 'Таймлайн клубу', url: href('timeline/') },
-  { key: 'growth', label: 'Приріст клубу', url: href('growth/') },
   { key: 'debug', label: 'Debug', url: href('debug/') },
 ];
 const site = 'Family Mafia Club';
@@ -66,7 +62,7 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
         <a class="logo display" href={href(`season/${latestSeasonId}/`)} aria-label="Family Mafia Club — на головну"><span class="mark" set:html={logo} /><span>Family Mafia Club</span></a>
         <nav class="tabs" aria-label="Розділи">
           {nav.map((n) => (
-            <a href={n.url} aria-current={n.key === active ? 'page' : undefined}>{n.label}</a>
+            <a href={n.url} aria-current={(n.key === 'stats' ? statsPages.includes(active ?? '') : n.key === active) ? 'page' : undefined}>{n.label}</a>
           ))}
           <a class="finance-only" href={href('payments/')} aria-current={active === 'payments' ? 'page' : undefined} hidden>Фінанси</a>
         </nav>
