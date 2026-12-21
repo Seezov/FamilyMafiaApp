@@ -120,10 +120,25 @@ describe('unfinished tournaments', () => {
     const fiim = '<h1>Информация о турнире - X</h1> Дата начала</div><div><span class="small_content"><i class="fa fa-calendar"></i> 2026-01-01</span> Длительность (дней)</div><div><span class="small_content">1</span>';
     expect(parseFiimResults(fiim, '1')).toMatchObject({ personal: [], teams: [], nominations: [] });
   });
+  it('gives no mafgame podium while stats are null, even with rows', () => {
+    const page = JSON.parse(/data-page="([^"]*)"/.exec(fx('mafgame-results-842.html'))![1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+    page.props.tournament.stats = null;
+    const r = parseMafgameResults(`<div data-page="${JSON.stringify(page).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></div>`, '842');
+    expect(r).toMatchObject({ personal: [], teams: [], nominations: [] });
+  });
+  it('does not throw on a page without props', () => {
+    expect(parseMafgameResults('<div data-page="{&quot;props&quot;:{}}"></div>', '1')).toMatchObject({ personal: [], teams: [], nominations: [] });
+    expect(parseMafgameResults('<html></html>', '1')).toMatchObject({ personal: [], teams: [], nominations: [] });
+  });
   it('gives an empty mafgame podium while stats are null', () => {
     const page = { props: { tournament: { id: 5, name: 'X', start_date: '2026-01-01', days: 1, stats: null }, rating: { results: [], team_results: [], teams: [] }, players: [] } };
     const html = `<div id="app" data-page="${JSON.stringify(page).replace(/"/g, '&quot;')}"></div>`;
     expect(parseMafgameResults(html, '5')).toMatchObject({ personal: [], teams: [], nominations: [] });
+  });
+  it('does not fall back to qualification when the final table is empty', () => {
+    const final = /<h3>Финальные игры<\/h3>[\s\S]*?<\/table>/.exec(fx('fiim-tournament-1479.html'))![0];
+    const emptied = fx('fiim-tournament-1479.html').replace(final, '<h3>Финальные игры</h3><table></table>');
+    expect(parseFiimResults(emptied, '1479').personal).toEqual([]);
   });
   it('ignores team fields of a solo tournament', () => {
     const j = JSON.parse(fx('eg-json-info-716.json'));

@@ -71,12 +71,15 @@ const FIIM_STATS: [RegExp, string][] = [
 ];
 const fiimNick = (cell: string) => text(cell).replace(/^\[\d+\]\s*/, '');
 const fiimPane = (html: string, id: string) => {
-  const rest = html.slice(Math.max(0, html.indexOf(`id="${id}"`) + 1));
-  const end = rest.indexOf('class="tab-pane');
-  return html.includes(`id="${id}"`) ? rest.slice(0, end < 0 ? undefined : end) : '';
+  const tag = new RegExp(`<div[^>]*\\bid="${id}"[^>]*>`).exec(html);
+  if (!tag) return '';
+  const rest = html.slice(tag.index + tag[0].length);
+  const end = rest.search(/<div[^>]*class="tab-pane/);
+  return end < 0 ? rest : rest.slice(0, end);
 };
 const fiimTable = (pane: string, heading: RegExp) => {
   const sec = pane.split('<h3>').find((x) => heading.test(x.slice(0, x.indexOf('</h3>'))));
+  if (sec === undefined) return undefined;
   return rows(sec?.split('</table>')[0] ?? '').flatMap((r) => {
     const cells = r.split('<td>').slice(1);
     const place = parseInt(cells[0] ?? '', 10);
@@ -94,7 +97,7 @@ export function parseFiimResults(html: string, id: string): FedResults {
     const title = FIIM_STATS.find(([re]) => re.test(label))?.[1];
     return title && win ? [{ nick: text(win).replace(/\s*\([^()]*\)$/, ''), title }] : [];
   });
-  const personal = [/Финальн|Фінальн/, /Личн|Особист/, /Квалиф|Кваліф/].map((h) => fiimTable(results, h)).find((t) => t.length) ?? [];
+  const personal = [/Финальн|Фінальн/, /Личн|Особист/, /Квалиф|Кваліф/].map((h) => fiimTable(results, h)).find((t) => t !== undefined) ?? [];
   // Nicks differ by page language, so ids (from the #players links, in reg-number order) are what the build can match on.
   const members = new Map<string, FedPerson[]>();
   const byReg = new Map<string, FedPerson>();
@@ -117,7 +120,7 @@ export function parseFiimResults(html: string, id: string): FedResults {
     fed: 'fiim', tournamentId: id, name: text(/<h1>[^<]*?\s-\s([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? ''),
     date: start && addDays(start, days - 1),
     personal: personal.map(({ place, name, reg }) => ({ ...(reg && byReg.get(reg) || { nick: name }), place })),
-    teams: fiimTable(results, /Командн/).map(({ place, name }) => ({ place, name, members: members.get(name) ?? [] })),
+    teams: (fiimTable(results, /Командн/) ?? []).map(({ place, name }) => ({ place, name, members: members.get(name) ?? [] })),
     nominations: nominations.map((n) => ({ ...byNick(n.nick), title: n.title })),
   };
 }
@@ -132,28 +135,31 @@ const MAFGAME_NOMS = [
 ] as const;
 
 export function parseMafgameResults(html: string, id: string): FedResults {
-  const p = inertiaProps(html);
-  const t = p.tournament;
+  let p: any;
+  try { p = inertiaProps(html); } catch { p = {}; }
+  const t = p.tournament ?? {};
+  // stats stay null until the tournament is closed; rows exist earlier, so they do not mean a final standing.
+  const closed = !!t.stats;
   const nominations = MAFGAME_NOMS.flatMap(([key, title]) => {
     const u = t.stats?.[key];
     return u?.id ? [{ ...person(u.id, u.nickname), title }] : [];
   });
   // The last stage with rows is the final standing; rows are in place order.
-  const stage = Object.keys(p.rating?.results ?? {}).filter((k) => p.rating.results[k].rows?.length).pop() ?? '';
+  const stage = Object.keys(closed ? p.rating?.results ?? {} : {}).filter((k) => p.rating.results[k].rows?.length).pop() ?? '';
   const pl: Record<string, any> = p.players?.[stage] ?? {};
   const personal = (p.rating?.results?.[stage]?.rows ?? []).slice(0, 3).flatMap((r: any, i: number) => {
     const u = pl[r.player_id];
     return u?.user_id ? [{ ...person(u.user_id, u.nickname), place: i + 1 }] : [];
   });
   // team_results is [] (not {}) when the tournament has no teams.
-  const teams = Object.entries<any>(p.rating?.team_results ?? {}).flatMap(([place, tr]) => {
+  const teams = Object.entries<any>(closed ? p.rating?.team_results ?? {} : {}).flatMap(([place, tr]) => {
     if (!(Number(place) >= 1 && Number(place) <= 3)) return [];
-    const members = Object.values<any>(pl).filter((u) => u.team_id === tr.team_id && u.user_id).map((u) => person(u.user_id, u.nickname));
+    const members = Object.values<any>(pl).filter((u) => u.team_id === tr.team_id && u.user_id && !u.replacement).map((u) => person(u.user_id, u.nickname));
     return [{ place: Number(place), name: String(p.rating.teams?.[tr.team_id]?.name ?? '').trim(), members }];
   }).sort((a, b) => a.place - b.place);
   const dateFrom = day(t.start_date);
   return {
-    fed: 'mafgame', tournamentId: id, name: String(t.name).trim(),
+    fed: 'mafgame', tournamentId: id, name: String(t.name ?? '').trim(),
     date: dateFrom && addDays(dateFrom, Math.max(1, Number(t.days) || 1) - 1), personal, teams, nominations,
   };
 }
