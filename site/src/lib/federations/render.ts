@@ -69,7 +69,7 @@ export function filterRows(rows: Row[], d: FedDoc, f: Filter, q: string): Row[] 
 
 const FED_ROLE: Record<FedRole, string> = { citizen: 'мирний', sheriff: 'шериф', mafia: 'мафія', don: 'дон' };
 const CLUB_ROLE: Record<string, FedRole> = { civilian: 'citizen', sheriff: 'sheriff', mafia: 'mafia', don: 'don' };
-const TOURNAMENT_URL: Record<Fed, (id: string) => string> = {
+export const TOURNAMENT_URL: Record<Fed, (id: string) => string> = {
   imafia: (id) => `https://imafia.org/tournament/${id}`,
   eg: (id) => `https://emotion.games/ua/tournament/${id}`,
   fiim: (id) => `https://fiim.world/tournaments/${id}`,

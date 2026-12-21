@@ -1,0 +1,51 @@
+---
+// Admin: federation podiums and nominations of linked players (data/federation_achievements.json).
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/Panel.astro';
+import PlayerName from '../../components/PlayerName.astro';
+import { loadFedAchievements } from '../../lib/data';
+import { FEDS, FED_TITLES } from '../../lib/federations/core';
+import { TOURNAMENT_URL } from '../../lib/federations/render';
+import type { Achievement } from '../../lib/federations/achievements';
+
+const { items } = loadFedAchievements();
+const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const what = (a: Achievement) =>
+  a.kind === 'nomination' ? (a.title ?? '') : a.kind === 'team' ? `${a.place} місце · команда ${a.team}` : `${a.place} місце`;
+---
+<Base title="Турнірні досягнення" description="Призові місця й номінації гравців клубу на турнірах федерацій." active="achievements">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Адмін</div>
+      <h1 class="display">Турнірні досягнення</h1>
+      <p class="note">Дані оновлюються щоночі.</p>
+    </div>
+  </div>
+
+  {FEDS.map((fed) => {
+    const rows = items.filter((a) => a.fed === fed);
+    return (
+      <Panel title={FED_TITLES[fed]}>
+        {rows.length === 0 ? <p class="note">Досягнень ще немає.</p> : (
+          <table class="t">
+            <thead><tr><th>Дата</th><th>Турнір</th><th>Гравець</th><th>Досягнення</th></tr></thead>
+            <tbody>
+              {rows.map((a) => (
+                <tr>
+                  <td>{fmtDate(a.date)}</td>
+                  <td><a href={TOURNAMENT_URL[fed](a.tournamentId)} rel="noopener">{a.tournament}</a></td>
+                  <td>{a.slug ? <PlayerName slug={a.slug} name={a.player} /> : a.player}</td>
+                  <td>{what(a)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+    );
+  })}
+</Base>
+
+<style>
+  .note { color: var(--muted); margin: 4px 0 0; }
+</style>

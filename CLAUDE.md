@@ -169,6 +169,12 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   `/federations/edit/` (`config/federations.gameDecisions`, the save bumps `meta/state`); the same game on two federations
   counts once. Matching in `site/src/lib/federations/games.ts`, parsers in `site/scripts/federations/games-parse.ts`
   (fiim serves Ukrainian or Russian; both parse). Spec `docs/superpowers/specs/2026-10-28-federation-games-design.md`.
+- **Federation achievements:** admin page `/federations/achievements/` («Адмін ▾ → Турнірні досягнення») lists podium places
+  (personal, team) and nominations of linked players per federation. The nightly fetch also stores `r/<fed>-<id>.json`
+  (places 1–3 + nomination winners) and `p/fiim-<id>.json` (profile nick) in `site/.fedgames/`; every build runs
+  `scripts/federation-achievements.ts` (cache + live `config/federations` → `data/federation_achievements.json`, empty on any
+  error). Match by profile id; fiim people without an id match by `normNick` of the linked profile's nick. Logic in
+  `site/src/lib/federations/achievements.ts`.
 - **Player profiles:** `/account/` (Google sign-in → claim a player → admin approves on
   `/account/admin/` → nick + avatar). Firestore `claims/{uid}` (private) and
   `profiles/{playerKey}` (public; `playerKey` = lower-cased, URI-encoded display name).

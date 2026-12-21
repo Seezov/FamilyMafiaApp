@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AllstarsData, AnnualData, DebugData, GameEntry, GamesData, IndexData, PlayerData, PlayersData, RecordsData, SeasonData, TournamentsData, UnresolvedData } from './types';
 import type { CandidatesFile } from './federations/core';
 import type { FedGamesFile } from './federations/games';
+import type { Achievement } from './federations/achievements';
 
 // Written by `flutter test tool/export_site_data_test.dart` (repo root).
 const dir = process.env.SITE_DATA_DIR ?? path.resolve(process.cwd(), 'data');
@@ -45,4 +46,10 @@ export function loadFederationGames(): FedGamesFile {
   return fs.existsSync(file)
     ? JSON.parse(fs.readFileSync(file, 'utf8')) as FedGamesFile
     : { generatedAt: '', players: {}, review: [], counts: { tournaments: 0, games: 0, clubDuplicates: 0, crossFedDuplicates: 0, possible: 0, counted: 0 } };
+}
+
+// Written by scripts/federation-achievements.ts before astro build; missing in a bare `astro dev` → none.
+export function loadFedAchievements(): { generatedAt: string; items: Achievement[] } {
+  const file = path.join(dir, 'federation_achievements.json');
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { generatedAt: '', items: [] };
 }
