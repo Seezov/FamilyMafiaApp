@@ -76,20 +76,29 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   </Panel>
   {FEDS.map((fed) => {
     const rows = items.filter((a) => a.fed === fed);
+    // One row per tournament; inside it one line per player with all their achievements there.
+    const byTournament = [...Map.groupBy(rows, (a) => a.tournamentId).values()].map((g) => [...Map.groupBy(g, (a) => a.player).values()]);
     return (
       <Panel title={FED_TITLES[fed]}>
         {rows.length === 0 ? <p class="note">Досягнень ще немає.</p> : (
           <div class="scroll"><table class="t">
-            <thead><tr><th class="date">Дата</th><th>Турнір</th><th>Гравець</th><th>Досягнення</th></tr></thead>
+            <thead><tr><th class="date">Дата</th><th>Турнір</th><th>Гравці й досягнення</th></tr></thead>
             <tbody>
-              {rows.map((a) => (
-                <tr>
-                  <td class="date">{fmtDate(a.date)}</td>
-                  <td><a class="tour" href={tournamentUrl(a)} rel="noopener">{a.tournament || `Турнір ${a.tournamentId}`}</a></td>
-                  <td>{a.slug ? <PlayerName slug={a.slug} name={a.player} /> : a.player}</td>
-                  <td><span class:list={['what', a.kind === 'nomination' ? 'nom' : a.kind === 'annual' ? 'annual' : `p${a.place}`]}>{what(a)}</span></td>
-                </tr>
-              ))}
+              {byTournament.map((players) => {
+                const a0 = players[0][0];
+                return (
+                  <tr>
+                    <td class="date">{fmtDate(a0.date)}</td>
+                    <td><a class="tour" href={tournamentUrl(a0)} rel="noopener">{a0.tournament || `Турнір ${a0.tournamentId}`}</a></td>
+                    <td>{players.map((list) => (
+                      <div class="line">
+                        <span class="pname">{list[0].slug ? <PlayerName slug={list[0].slug} name={list[0].player} /> : list[0].player}</span>
+                        <span class="whats">{list.map((a) => <span class:list={['what', a.kind === 'nomination' ? 'nom' : a.kind === 'annual' ? 'annual' : `p${a.place}`]}>{what(a)}</span>)}</span>
+                      </div>
+                    ))}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table></div>
         )}
@@ -125,6 +134,9 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   .who { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .who :global(.pn img), .who :global(.pn .ph) { margin: 0 8px 0 0; }
   .whats { display: flex; flex-wrap: wrap; gap: 4px; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 3px 0; }
+  .line + .line { border-top: 1px dashed var(--line); }
+  .pname { min-width: 9em; }
   .chev { color: var(--muted); transition: transform .15s; }
   .tile[open] .chev { transform: rotate(90deg); }
   .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-width: 380px; }
