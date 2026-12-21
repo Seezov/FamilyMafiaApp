@@ -15,7 +15,10 @@ export function getStaticPaths() {
 }
 const year = Number(Astro.params.year);
 const y = yearInReview(loadAllDays(), year);
-const standings = loadAnnual().years.find((a) => a.year === year)?.standings.slice(0, 3) ?? [];
+const annual = loadAnnual().years;
+const standings = annual.find((a) => a.year === year)?.standings.slice(0, 3) ?? [];
+// The newest year lives at /annual/, older ones at /annual/<year>/.
+const annualUrl = href(annual[0]?.year === year ? 'annual/' : `annual/${year}/`);
 const fed = loadFedAchievements().items.filter((a) => a.date.startsWith(`${year}-`));
 const fedWins = fed.filter((a) => a.kind === 'personal' && a.place === 1);
 const fedPodiums = fed.filter((a) => (a.kind === 'personal' || a.kind === 'team') && (a.place ?? 9) <= 3).length;
@@ -64,7 +67,7 @@ const facts = ([
             <span class="note">{s.score}</span></li>
         ))}
       </ol>
-      <a href={href(`annual/${year}/`)}>Увесь рейтинг {year} →</a>
+      <a href={annualUrl}>Увесь рейтинг {year} →</a>
     </section>
   )}
 
