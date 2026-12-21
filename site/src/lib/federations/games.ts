@@ -10,6 +10,14 @@ export interface FedTournament {
   fed: Fed; tournamentId: string; name: string; dateFrom: string; dateTo: string;
   online?: boolean; alsoOn?: { fed: Fed; id: string }; games: FedGame[];
 }
+export interface FedPerson { id?: string; nick: string }
+/** Podium of one tournament (scripts/federations/results-parse.ts). date = last day. teams is [] when not a team tournament. */
+export interface FedResults {
+  fed: Fed; tournamentId: string; name: string; date: string;
+  personal: (FedPerson & { place: number })[];
+  teams: { place: number; name: string; members: FedPerson[] }[];
+  nominations: (FedPerson & { title: string })[];
+}
 export interface TournamentRef { fed: Fed; tournamentId: string; date?: string }
 
 /** A roster player as data/players.json exports him (aliases: lower-cased name + nicknames). */
