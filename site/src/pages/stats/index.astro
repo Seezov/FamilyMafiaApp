@@ -29,7 +29,7 @@ const cards = [
   { title: 'Огляд', text: 'Клуб у цифрах: ігри, гравці, баланс ролей.', url: 'overview/',
     fact: `Місто виграє ${pct(index.club.cityWR)} ігор` },
   { title: 'Турніри', text: 'Мінікапи, бігкапи, марафони й кубки по сезонах.', url: 'tournaments/',
-    fact: prizes && `Найбільше призових: ${prizes.name} — ${prizes.value}` },
+    fact: prizes && `Найбільше перемог у турнірах: ${prizes.name} — ${prizes.value}` },
   { title: 'Річні турніри', text: 'Royal Battle і Family All Stars: переможці кожного року.', url: 'allstars/',
     fact: latestEvent?.podium[0] && `Чемпіон ${latestEvent.year}: ${latestEvent.podium[0].t}` },
   { title: 'Таймлайн клубу', text: 'Хто в яких сезонах грав.', url: 'timeline/',
@@ -62,13 +62,16 @@ const cards = [
   .hub { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
   @media (min-width: 640px) { .hub { grid-template-columns: repeat(2, 1fr); } }
   @media (min-width: 1000px) { .hub { grid-template-columns: repeat(3, 1fr); } }
-  /* The card is a div, not an <a>: the records card nests category links, which an anchor cannot hold. */
-  .card { display: grid; gap: 10px; align-content: start; padding: 14px 16px; border: 1px solid var(--border);
+  /* The card is a div with a stretched link: the records card nests category links, which an anchor cannot hold. */
+  .card { position: relative; display: grid; gap: 10px; align-content: start; padding: 14px 16px; border: 1px solid var(--border);
     background: var(--panel); min-width: 0; }
   .card:hover { border-color: var(--city); }
+  .card > a.main::after { content: ''; position: absolute; inset: 0; }
+  .card:has(a.main:focus-visible) { outline: 2px solid var(--city); outline-offset: 2px; }
   .main { display: grid; gap: 8px; color: inherit; text-decoration: none; }
   .name { font-size: 22px; }
   .text { color: var(--muted); }
   .fact { font-weight: 600; }
+  .cats a { position: relative; z-index: 1; }
   .cats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
 </style>
