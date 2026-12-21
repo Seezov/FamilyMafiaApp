@@ -178,6 +178,12 @@ deploy does not wait for it, so check that job for red after a Dart change. `sit
   `scripts/federation-achievements.ts` (cache + live `config/federations` → `data/federation_achievements.json`, empty on any
   error). Match by profile id; fiim people without an id match by `normNick` of the linked profile's nick. Logic in
   `site/src/lib/federations/achievements.ts`.
+- **Seasonal themes:** `site/src/lib/themes/themes.ts` `SEASONS` (id, `MM-DD` window, optional `fx`,
+  `favicon`). A head script in `Base.astro` sets `<html data-season>` in the browser by date (preview: `?season=<id>`,
+  `?season=off`; kept per tab), so no rebuild is needed when a window opens. A new theme = an entry + `styles/themes/<id>.css`
+  (+ decor in `components/SeasonDecor.astro`, class `sd sd-<id>`; + a particle kind in `lib/themes/fx.ts`). New Year: hat on
+  the logo (click → blizzard), garland, snow (❄ button turns it off, `fm-fx-off`), favicon, `YearBanner` on the newest season
+  page → `/year/<year>/` facts (`lib/themes/year.ts`). Not to be confused with `lib/seasons/` (club seasons).
 - **Player profiles:** `/account/` (Google sign-in → claim a player → admin approves on
   `/account/admin/` → nick + avatar). Firestore `claims/{uid}` (private) and
   `profiles/{playerKey}` (public; `playerKey` = lower-cased, URI-encoded display name).

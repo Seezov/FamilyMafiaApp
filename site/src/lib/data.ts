@@ -34,6 +34,9 @@ export const loadAllGames = () => (allGames ??= loadIndex().seasons.flatMap((s) 
   try { return loadGames(s.id).days.flatMap((d) => d.games); } catch { return []; }
 }));
 
+/** Every game day of every season (the year pages cut by calendar year, not by season). */
+export const loadAllDays = () => loadIndex().seasons.flatMap((s) => { try { return loadGames(s.id).days; } catch { return []; } });
+
 // Committed output of scripts/find-federation-players.ts (repo root assets/raw/); empty until its first run.
 export function loadFederationCandidates(): CandidatesFile {
   const file = path.resolve(process.cwd(), '..', 'assets', 'raw', 'federation_candidates.json');

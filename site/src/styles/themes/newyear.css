@@ -1,0 +1,23 @@
+:root[data-season='newyear'] { --fx-color: rgba(100, 130, 175, .45); --fx-wire: #3a3f48; }
+:root[data-season='newyear'][data-theme='dark'] { --fx-color: rgba(255, 255, 255, .7); --fx-wire: #5a606b; }
+[data-season='newyear'] .sd-newyear { display: block; }
+
+/* Hat over the top-left of the monogram. */
+.ny-hat { position: absolute; width: 22px; left: -9px; top: -11px; transform: rotate(-20deg); }
+.ny-hat svg { display: block; width: 100%; height: auto; }
+
+/* Garland under the header, bulbs in role colours. */
+.ny-garland { position: absolute; top: 100%; left: 0; right: 0; height: 20px; overflow: hidden; pointer-events: none; }
+[data-season='newyear'] .ny-garland { display: flex; }
+.ny-garland i { flex: 0 0 36px; height: 8px; position: relative; border-bottom: 1.5px solid var(--fx-wire); border-radius: 0 0 50% 50%; }
+.ny-garland i::after { content: ''; position: absolute; left: 50%; top: 8px; width: 7px; height: 10px; margin-left: -3.5px;
+  border-radius: 50% 50% 45% 45%; background: var(--c); box-shadow: 0 0 6px var(--c); animation: ny-blink 2.4s ease-in-out infinite; }
+.ny-garland i:nth-child(5n+1) { --c: var(--civilian); }
+.ny-garland i:nth-child(5n+2) { --c: var(--gold); }
+.ny-garland i:nth-child(5n+3) { --c: var(--sheriff); }
+.ny-garland i:nth-child(5n+4) { --c: var(--don); }
+.ny-garland i:nth-child(5n) { --c: var(--mafia); }
+.ny-garland i:nth-child(2n)::after { animation-delay: -1.2s; }
+.ny-garland i:nth-child(3n)::after { animation-delay: -.6s; }
+@keyframes ny-blink { 50% { opacity: .35; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .ny-garland i::after { animation: none; } }

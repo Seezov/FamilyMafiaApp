@@ -1,0 +1,118 @@
+---
+// «<рік> у Family Mafia Club»: fun facts of a calendar year. Linked from the New Year banner (YearBanner.astro).
+import Base from '../../layouts/Base.astro';
+import PlayerName from '../../components/PlayerName.astro';
+import { loadAllDays, loadAnnual, loadFedAchievements } from '../../lib/data';
+import { GAMES, MONTHS, PLAYERS, pct, ukCount, ukWord } from '../../lib/format';
+import { dayLabel } from '../../lib/games';
+import { WIN_RATE_MIN, yearInReview, type Leader } from '../../lib/themes/year';
+import { FED_TITLES } from '../../lib/federations/core';
+import { href } from '../../lib/url';
+
+export function getStaticPaths() {
+  const years = new Set(loadAllDays().map((d) => Number(d.date?.slice(0, 4))).filter((y) => y > 2000));
+  return [...years].map((year) => ({ params: { year: String(year) } }));
+}
+const year = Number(Astro.params.year);
+const y = yearInReview(loadAllDays(), year);
+const standings = loadAnnual().years.find((a) => a.year === year)?.standings.slice(0, 3) ?? [];
+const fed = loadFedAchievements().items.filter((a) => a.date.startsWith(`${year}-`));
+const fedWins = fed.filter((a) => a.kind === 'personal' && a.place === 1);
+const fedPodiums = fed.filter((a) => (a.kind === 'personal' || a.kind === 'team') && (a.place ?? 9) <= 3).length;
+const WINS = ['перемога', 'перемоги', 'перемог'] as const;
+const TIMES = ['раз', 'рази', 'разів'] as const;
+
+type Fact = { icon: string; label: string; who?: Leader; who2?: Leader; text?: string; note?: string };
+const facts = ([
+  y.mostGames && { icon: '🎲', label: 'Найбільше ігор', who: y.mostGames, note: ukCount(y.mostGames.n, GAMES) },
+  y.mostRedWins && { icon: '❤️', label: 'Найбільше перемог за червоних', who: y.mostRedWins, note: ukCount(y.mostRedWins.n, WINS) },
+  y.mostBlackWins && { icon: '🖤', label: 'Найбільше перемог за чорних', who: y.mostBlackWins, note: ukCount(y.mostBlackWins.n, WINS) },
+  y.bestWinRate && { icon: '🎯', label: `Найвищий відсоток перемог (від ${WIN_RATE_MIN} ігор)`, who: y.bestWinRate, note: `${pct(y.bestWinRate.n / y.bestWinRate.of!)} · ${y.bestWinRate.n} з ${y.bestWinRate.of}` },
+  y.longestStreak && y.longestStreak.n > 1 && { icon: '🔥', label: 'Найдовша серія перемог', who: y.longestStreak, note: `${y.longestStreak.n} поспіль` },
+  y.topPair && { icon: '🤝', label: 'Найчастіше за одним столом', who: y.topPair.a, who2: y.topPair.b, note: ukCount(y.topPair.n, GAMES) },
+  y.mostFirstKilled && { icon: '🌙', label: 'Найчастіше вбитий першим', who: y.mostFirstKilled, note: ukCount(y.mostFirstKilled.n, TIMES) },
+  y.mostFouls && { icon: '🟨', label: 'Найбільше фолів', who: y.mostFouls, note: `${y.mostFouls.n} за рік` },
+  y.topHost && { icon: '🎙️', label: 'Найбільше ігор провів', text: y.topHost.name, note: ukCount(y.topHost.n, GAMES) },
+  y.busiestEvening && { icon: '🌃', label: 'Найдовший вечір', text: dayLabel(y.busiestEvening.date), note: ukCount(y.busiestEvening.games, GAMES) },
+  y.topMonth && { icon: '📅', label: 'Найактивніший місяць', text: MONTHS[y.topMonth.month - 1], note: `${y.topMonth.evenings} ${ukWord(y.topMonth.evenings, ['ігровий вечір', 'ігрові вечори', 'ігрових вечорів'])}` },
+] as (Fact | false | undefined)[]).filter((f): f is Fact => !!f);
+---
+<Base title={`${year} рік у клубі`} description={`Family Mafia Club у ${year} році: ${ukCount(y.games, GAMES)}, ${ukCount(y.players, PLAYERS)} і цікаві факти року.`} active="stats">
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">{year} рік у клубі</h1>
+    </div>
+  </div>
+
+  <section class="nums">
+    <div><b class="display">{y.games}</b><span>{ukWord(y.games, GAMES)}</span></div>
+    <div><b class="display">{y.evenings}</b><span>{ukWord(y.evenings, ['ігровий вечір', 'ігрові вечори', 'ігрових вечорів'])}</span></div>
+    <div><b class="display">{y.players}</b><span>{ukWord(y.players, PLAYERS)}</span></div>
+    <div><b class="display">{y.newPlayers}</b><span>{ukWord(y.newPlayers, ['новий гравець', 'нові гравці', 'нових гравців'])}</span></div>
+    <div class="city"><b class="display">{y.cityWins}</b><span>перемог міста{y.games > 0 && ` · ${pct(y.cityWins / y.games)}`}</span></div>
+    <div class="mafia"><b class="display">{y.mafiaWins}</b><span>перемог мафії{y.games > 0 && ` · ${pct(y.mafiaWins / y.games)}`}</span></div>
+  </section>
+
+  {standings.length > 0 && (
+    <section class="block">
+      <h2 class="display">Річний рейтинг: топ-3</h2>
+      <ol class="podium">
+        {standings.map((s, i) => (
+          <li class={`p${i + 1}`}><span class="place display">{i + 1}</span>
+            <span class="who">{s.player.link ? <PlayerName slug={s.player.link} name={s.player.t} /> : s.player.t}</span>
+            <span class="note">{s.score}</span></li>
+        ))}
+      </ol>
+      <a href={href(`annual/${year}/`)}>Увесь рейтинг {year} →</a>
+    </section>
+  )}
+
+  <section class="block">
+    <h2 class="display">Цікаві факти</h2>
+    <div class="facts">
+      {facts.map((f) => (
+        <div class="fact">
+          <span class="icon" aria-hidden="true">{f.icon}</span>
+          <span class="label">{f.label}</span>
+          <span class="who">{f.who ? <><PlayerName slug={f.who.slug} name={f.who.name} />{f.who2 && <> і <PlayerName slug={f.who2.slug} name={f.who2.name} /></>}</> : f.text}</span>
+          {f.note && <span class="note">{f.note}</span>}
+        </div>
+      ))}
+    </div>
+  </section>
+
+  {fed.length > 0 && (
+    <section class="block">
+      <h2 class="display">На турнірах федерацій</h2>
+      <p>{ukCount(fedPodiums, ['призове місце', 'призові місця', 'призових місць'])}, {ukCount(fedWins.length, WINS)} в особистому заліку.</p>
+      {fedWins.length > 0 && (
+        <ul class="wins">
+          {fedWins.map((a) => <li>🏆 {a.slug ? <PlayerName slug={a.slug} name={a.player} /> : a.player} — {a.tournament} <span class="note">({FED_TITLES[a.fed]})</span></li>)}
+        </ul>
+      )}
+      <a href={href('federations/achievements/')}>Усі турнірні досягнення →</a>
+    </section>
+  )}
+</Base>
+
+<style>
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .nums div { display: grid; padding: 14px 16px; background: var(--panel); border: 1px solid var(--border); }
+  .nums b { font-size: 34px; line-height: 1.1; }
+  .nums span, .label, .note { color: var(--muted); font-size: 13px; }
+  .nums .city { border-top: 3px solid var(--city); }
+  .nums .mafia { border-top: 3px solid var(--mafia); }
+  .block { margin-bottom: 28px; }
+  .block h2 { margin: 0 0 12px; font-size: 22px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .fact { display: grid; gap: 6px; align-content: start; padding: 16px 18px; background: var(--panel); border: 1px solid var(--border); }
+  .icon { font-size: 26px; line-height: 1; }
+  .who { font-weight: 700; font-size: 17px; }
+  .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 0; margin: 0 0 12px; list-style: none; }
+  .podium li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; padding: 14px 16px;
+    background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--m); }
+  .podium .p1 { --m: var(--gold); } .podium .p2 { --m: var(--silver); } .podium .p3 { --m: var(--bronze); }
+  .place { grid-row: span 2; font-size: 30px; color: var(--m); }
+  .wins { padding-left: 0; list-style: none; display: grid; gap: 6px; }
+</style>

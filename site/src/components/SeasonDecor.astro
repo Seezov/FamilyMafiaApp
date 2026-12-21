@@ -1,0 +1,14 @@
+---
+// Decor for every season, hidden unless <html data-season> matches (styles/themes/*.css).
+// place: where Base.astro puts it — 'logo' (over the monogram) or 'header' (hangs under the header bar).
+interface Props { place: 'logo' | 'header' }
+const { place } = Astro.props;
+---
+{place === 'logo' && (
+  <span class="sd sd-newyear ny-hat" aria-hidden="true">
+    <svg viewBox="0 0 40 36"><path d="M4 30C10 14 20 4 34 6 30 12 29 20 31 30Z" fill="#C8102E" /><rect x="1" y="26" width="34" height="8" rx="4" fill="#fff" /><circle cx="35" cy="6" r="4.5" fill="#fff" /></svg>
+  </span>
+)}
+{place === 'header' && (
+  <div class="sd sd-newyear ny-garland" aria-hidden="true">{Array.from({ length: 70 }, () => <i />)}</div>
+)}

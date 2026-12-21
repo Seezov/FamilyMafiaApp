@@ -1,5 +1,9 @@
 ---
 import '../styles/global.css';
+import '../styles/themes/base.css';
+import '../styles/themes/newyear.css';
+import SeasonDecor from '../components/SeasonDecor.astro';
+import { SEASONS, seasonOn } from '../lib/themes/themes';
 import logoSvg from '../../public/logo.svg?raw';
 import { absolute, href } from '../lib/url';
 import { loadIndex } from '../lib/data';
@@ -30,6 +34,16 @@ const [, , logoW, logoH] = logoSvg.match(/viewBox="([^"]+)"/)![1].split(' ').map
 const logo = logoSvg
   .replace('<svg ', `<svg width="${Math.round(32 * logoW / logoH)}" height="32" aria-hidden="true" `)
   .replaceAll('#fff', 'var(--logo-ink)').replaceAll('#000', 'var(--logo-cut)');
+// Head script: pick the season (preview ?season=<id>|off, kept per tab) and mark <html> before paint.
+const seasonScript = `(function (S, on) {
+  var r = document.documentElement, q = new URLSearchParams(location.search).get('season');
+  try { if (q) sessionStorage.setItem('fm-season', q); q = sessionStorage.getItem('fm-season'); } catch (e) {}
+  var s = q ? S.find(function (x) { return x.id === q; }) : on(S, new Date());
+  if (!s) return;
+  r.dataset.season = s.id;
+  try { if (localStorage.getItem('fm-fx-off') === '1') r.dataset.fxOff = ''; } catch (e) {}
+  if (s.favicon) document.querySelector('link[rel=icon]').href = s.favicon;
+})(${JSON.stringify(SEASONS.map((s) => ({ ...s, favicon: s.favicon && href(s.favicon) })))}, ${seasonOn.toString()});`;
 const fullTitle = title === site ? title : `${title} · ${site}`;
 ---
 <!doctype html>
@@ -51,6 +65,7 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
       try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
     </script>
     <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" />
+    <script is:inline set:html={seasonScript} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -61,7 +76,7 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
   <body>
     <header class="top">
       <div class="wrap bar">
-        <a class="logo display" href={href(`season/${latestSeasonId}/`)} aria-label="Family Mafia Club — на головну"><span class="mark" set:html={logo} /><span>Family Mafia Club</span></a>
+        <a class="logo display" href={href(`season/${latestSeasonId}/`)} aria-label="Family Mafia Club — на головну"><span class="mark"><Fragment set:html={logo} /><SeasonDecor place="logo" /></span><span>Family Mafia Club</span></a>
         <nav class="tabs" aria-label="Розділи">
           {nav.map((n) => (
             <a href={n.url} aria-current={(n.key === 'stats' ? statsPages.includes(active ?? '') : n.key === active) ? 'page' : undefined}>{n.label}</a>
@@ -79,10 +94,12 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
         <button class="theme" type="button" aria-label="Світла / темна тема" title="Світла / темна тема">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" /></svg>
         </button>
+        <button class="fx-btn" type="button" hidden aria-pressed="true" aria-label="Сніг" title="Сніг: увімкнути / вимкнути">❄</button>
         <form class="search" action={href('players/')} method="get" role="search">
           <input name="q" type="search" placeholder="Знайти гравця…" aria-label="Знайти гравця" />
         </form>
       </div>
+      <SeasonDecor place="header" />
     </header>
     <main class="wrap"><slot /></main>
     <footer class="foot"><div class="wrap">Family Mafia Club · статистика клубу · оновлюється щоночі</div></footer>
@@ -129,6 +146,34 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
       };
       window.fmHeader();
     </script>
+    <script>
+      import { SEASONS } from '../lib/themes/themes';
+      import { startFx } from '../lib/themes/fx';
+      const root = document.documentElement;
+      const season = SEASONS.find((s) => s.id === root.dataset.season);
+      if (season?.fx) {
+        const fx = season.fx;
+        const btn = document.querySelector<HTMLButtonElement>('.fx-btn')!;
+        btn.hidden = false;
+        const sync = () => btn.setAttribute('aria-pressed', String(!('fxOff' in root.dataset)));
+        let stop = 'fxOff' in root.dataset ? () => {} : startFx(fx);
+        sync();
+        btn.addEventListener('click', () => {
+          const off = !('fxOff' in root.dataset);
+          if (off) { root.dataset.fxOff = ''; stop(); } else { delete root.dataset.fxOff; stop = startFx(fx); }
+          try { localStorage.setItem('fm-fx-off', off ? '1' : '0'); } catch {}
+          sync();
+        });
+        // Easter egg: the hat (or the season's logo decor) sets off a 5-second blizzard.
+        let storm = 0;
+        document.querySelector('.mark .sd')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (storm) return;
+          const end = startFx(fx, { n: 260, speed: 3 });
+          storm = window.setTimeout(() => { end(); storm = 0; }, 5000);
+        });
+      }
+    </script>
   </body>
 </html>
 
@@ -138,7 +183,8 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
   .logo { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; text-transform: uppercase;
     letter-spacing: .05em; white-space: nowrap; color: var(--header-text); }
   .logo:hover { color: var(--header-text); }
-  .mark { display: grid; place-items: center; flex: none; }
+  .mark { position: relative; display: grid; place-items: center; flex: none; }
+  .mark :global(.sd) { cursor: pointer; pointer-events: auto; }
   .mark :global(svg) { display: block; }
   .tabs { display: flex; height: 100%; }
   .tabs a { display: flex; align-items: center; padding: 0 16px; color: var(--header-muted);
@@ -163,9 +209,12 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
   .host-btn { margin-left: auto; padding: 8px 14px; border: 1.5px solid var(--header-text); color: var(--header-text);
     font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
   .host-btn:hover, .host-btn[aria-current='page'] { background: var(--header-text); color: var(--header-bg); }
-  .theme { display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  .theme, .fx-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
     background: none; border: 1px solid var(--header-line); color: var(--header-muted); cursor: pointer; }
-  .theme:hover { color: var(--header-text); }
+  .theme:hover, .fx-btn:hover { color: var(--header-text); }
+  .fx-btn[hidden] { display: none; }
+  .fx-btn { font-size: 15px; line-height: 1; }
+  .fx-btn[aria-pressed='false'] { opacity: .45; }
   .account { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 10px;
     border: 1px solid var(--header-line); color: var(--header-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .account:hover { color: var(--header-text); }

@@ -6,6 +6,7 @@ import Panel from './Panel.astro';
 import PlayerName from './PlayerName.astro';
 import SeasonAwards from './SeasonAwards.astro';
 import SeasonHead from './SeasonHead.astro';
+import YearBanner from './YearBanner.astro';
 import { loadGames, loadIndex, loadSeason } from '../lib/data';
 import { eveningHtml } from '../lib/evening';
 import { jsonScript, liveDirectory, whoBuild } from '../lib/live-dir';
@@ -61,6 +62,7 @@ const valParts = (v: string) => { const m = v.match(/^(.*?)\s*(\(.*\))$/); retur
   </SeasonHead>
 
   <div class="stack">
+    {live && <YearBanner />}
     <section class="kpis">
       <Kpi label="Ігор" value={s ? String(s.games) : dash} />
       <Kpi label="Гравців" value={s ? String(s.players) : dash} />

@@ -1,0 +1,64 @@
+---
+// «Клуб у <рік> році»: shown only while the New Year season is on (sd-newyear). Built nightly;
+// in January it sums up the year just ended.
+import PlayerName from './PlayerName.astro';
+import { loadAllDays, loadAnnual } from '../lib/data';
+import { GAMES, PLAYERS, ukCount, ukWord } from '../lib/format';
+import { yearInReview } from '../lib/themes/year';
+import { href } from '../lib/url';
+
+const now = new Date();
+const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+const y = yearInReview(loadAllDays(), year);
+const leader = loadAnnual().years.find((a) => a.year === year)?.standings[0]?.player;
+const WINS = ['перемога', 'перемоги', 'перемог'] as const;
+const people = [
+  { label: 'Лідер річного рейтингу', cell: leader },
+  { label: 'Найбільше ігор', who: y.mostGames, note: y.mostGames && ukCount(y.mostGames.n, GAMES) },
+  { label: 'Найбільше перемог за червоних', who: y.mostRedWins, note: y.mostRedWins && ukCount(y.mostRedWins.n, WINS) },
+  { label: 'Найбільше перемог за чорних', who: y.mostBlackWins, note: y.mostBlackWins && ukCount(y.mostBlackWins.n, WINS) },
+].filter((p) => p.cell || p.who);
+---
+{y.games > 0 && (
+  <section class="sd sd-newyear">
+    <div class="yb">
+      <div class="head">
+        <div class="eyebrow">З Новим роком! 🎄</div>
+        <h2 class="display">Клуб у {year} році</h2>
+      </div>
+      <div class="nums">
+        <div><b class="display">{y.games}</b><span>{ukWord(y.games, GAMES)}</span></div>
+        <div><b class="display">{y.evenings}</b><span>{ukWord(y.evenings, ['вечір', 'вечори', 'вечорів'])}</span></div>
+        <div><b class="display">{y.players}</b><span>{ukWord(y.players, PLAYERS)}</span></div>
+        <div><b class="display">{y.cityWins}</b><span>перемог міста</span></div>
+        <div><b class="display">{y.mafiaWins}</b><span>перемог мафії</span></div>
+      </div>
+      <div class="people">
+        {people.map((p) => (
+          <div><span class="label">{p.label}</span>
+            <span class="who">{p.who ? <PlayerName slug={p.who.slug} name={p.who.name} /> : p.cell!.link ? <PlayerName slug={p.cell!.link} name={p.cell!.t} /> : p.cell!.t}</span>
+            {p.note && <span class="note">{p.note}</span>}
+          </div>
+        ))}
+      </div>
+      <a class="more" href={href(`year/${year}/`)}>Цікаві факти {year} року →</a>
+    </div>
+  </section>
+)}
+
+<style>
+  .yb { position: relative; display: grid; gap: 18px; padding: 20px 22px; border: 1px solid var(--border); border-top: 3px solid var(--civilian);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--civilian) 9%, var(--panel)), var(--panel) 55%, color-mix(in srgb, var(--gold) 12%, var(--panel))); }
+  .head h2 { margin: 2px 0 0; font-size: 28px; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+  .nums div { display: grid; }
+  .nums b { font-size: 30px; line-height: 1.1; }
+  .nums span, .label, .note { color: var(--muted); font-size: 13px; }
+  .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; }
+  .people > div { display: grid; gap: 4px; align-content: start; }
+  .who { font-weight: 700; }
+  .more { justify-self: start; font-weight: 700; }
+  .more::after { content: ''; position: absolute; inset: 0; }
+  .yb:hover { border-color: var(--civilian); }
+  .who { position: relative; z-index: 1; }
+</style>
