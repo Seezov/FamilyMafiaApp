@@ -43,8 +43,8 @@ export interface Group { title: string; note?: string; lists: List[] }
 export const GROUPS: Group[] = [
   { title: 'Разом за столом', lists: [
     { key: 'games', title: 'Спільні ігри', kind: 'count', pick: (s) => sum(s.rr, s.rb, s.bb, s.br) },
-    { key: 'wins', title: 'Перемоги за одним столом', kind: 'count', pick: (s) => sum(s.rr, s.rb, s.bb, s.br) },
-    { key: 'losses', title: 'Поразки за одним столом', kind: 'count', pick: (s) => sum(s.rr, s.rb, s.bb, s.br), loss: true },
+    { key: 'wins', title: '% перемог за одним столом', kind: 'pct', pick: (s) => sum(s.rr, s.rb, s.bb, s.br) },
+    { key: 'losses', title: '% поразок за одним столом', kind: 'pct', pick: (s) => sum(s.rr, s.rb, s.bb, s.br), loss: true },
   ] },
   { title: 'Однокольорові', note: 'в одній команді', lists: [
     { key: 'sameW', title: 'Перемоги', kind: 'count', pick: (s) => sum(s.rr, s.bb) },
