@@ -1,7 +1,9 @@
 ---
 // «<рік> у Family Mafia Club»: fun facts of a calendar year. Linked from the New Year banner (YearBanner.astro).
 import Base from '../../layouts/Base.astro';
+import ClubAwards from '../../components/ClubAwards.astro';
 import PlayerName from '../../components/PlayerName.astro';
+import { CLUB_AWARDS } from '../../lib/themes/club-awards';
 import { loadAllDays, loadAnnual, loadFedAchievements } from '../../lib/data';
 import { GAMES, MONTHS, PLAYERS, pct, ukCount, ukWord } from '../../lib/format';
 import { dayLabel } from '../../lib/games';
@@ -71,6 +73,14 @@ const facts = ([
     </section>
   )}
 
+  {CLUB_AWARDS[year] && (
+    <section class="block">
+      <h2 class="display">Номінації клубу</h2>
+      <p class="sub">Голосування гравців{CLUB_AWARDS[year].video && <> · <a href={CLUB_AWARDS[year].video}>випуск вікторини на YouTube ▶</a></>}</p>
+      <div class="panelbox"><ClubAwards year={year} /></div>
+    </section>
+  )}
+
   <section class="block">
     <h2 class="display">Цікаві факти</h2>
     <div class="facts">
@@ -107,6 +117,8 @@ const facts = ([
   .nums .city { border-top: 3px solid var(--city); }
   .nums .mafia { border-top: 3px solid var(--mafia); }
   .block { margin-bottom: 28px; }
+  .sub { margin: -6px 0 12px; color: var(--muted); }
+  .panelbox { padding: 16px 18px; background: var(--panel); border: 1px solid var(--border); }
   .block h2 { margin: 0 0 12px; font-size: 22px; }
   .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .fact { display: grid; gap: 6px; align-content: start; padding: 16px 18px; background: var(--panel); border: 1px solid var(--border); }

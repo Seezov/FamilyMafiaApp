@@ -1,0 +1,33 @@
+---
+// The club's vote nominations of a year (lib/themes/club-awards.ts), names linked to players when they match.
+import PlayerName from './PlayerName.astro';
+import { loadPlayers } from '../lib/data';
+import { nameFor } from '../lib/profiles/site';
+import { CLUB_AWARDS } from '../lib/themes/club-awards';
+
+interface Props { year: number }
+const awards = CLUB_AWARDS[Astro.props.year];
+const roster = loadPlayers().players;
+const key = (s: string) => s.trim().toLowerCase();
+const find = (who: string) => roster.find((p) => key(p.name) === key(who) || key(nameFor(p.slug, p.name)) === key(who));
+---
+{awards && (
+  <div class="ca">
+    {awards.items.map((a) => {
+      const p = find(a.who);
+      return (
+        <div class="aw"><span class="icon" aria-hidden="true">{a.icon}</span>
+          <span class="t">{a.title}</span>
+          <span class="who">{p ? <PlayerName slug={p.slug} name={p.name} /> : a.who}</span></div>
+      );
+    })}
+  </div>
+)}
+
+<style>
+  .ca { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }
+  .aw { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; }
+  .icon { grid-row: span 2; font-size: 22px; line-height: 1; }
+  .t { color: var(--muted); font-size: 12px; }
+  .who { position: relative; z-index: 1; font-weight: 700; }
+</style>

@@ -1,7 +1,9 @@
 ---
 // «Клуб у <рік> році»: shown only while the New Year season is on (sd-newyear). Built nightly;
 // in January it sums up the year just ended.
+import ClubAwards from './ClubAwards.astro';
 import PlayerName from './PlayerName.astro';
+import { CLUB_AWARDS } from '../lib/themes/club-awards';
 import { loadAllDays, loadAnnual } from '../lib/data';
 import { GAMES, PLAYERS, ukCount, ukWord } from '../lib/format';
 import { yearInReview } from '../lib/themes/year';
@@ -41,6 +43,12 @@ const people = [
           </div>
         ))}
       </div>
+      {CLUB_AWARDS[year] && (
+        <div class="club">
+          <span class="label">Номінації клубу {year} · голосування гравців{CLUB_AWARDS[year].video && <> · <a class="video" href={CLUB_AWARDS[year].video}>випуск вікторини ▶</a></>}</span>
+          <ClubAwards year={year} />
+        </div>
+      )}
       <a class="more" href={href(`year/${year}/`)}>Цікаві факти {year} року →</a>
     </div>
   </section>
@@ -60,5 +68,6 @@ const people = [
   .more { justify-self: start; font-weight: 700; }
   .more::after { content: ''; position: absolute; inset: 0; }
   .yb:hover { border-color: var(--civilian); }
-  .who { position: relative; z-index: 1; }
+  .who, .video { position: relative; z-index: 1; }
+  .club { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
 </style>
