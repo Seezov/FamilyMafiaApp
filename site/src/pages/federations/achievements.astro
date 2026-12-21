@@ -98,15 +98,25 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
 </Base>
 
 <style>
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-flow: dense; gap: 12px; }
+  /* 12 columns: the top three take a row of their own (4 each), the rest go four to a row (3 each). */
+  .tiles { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-flow: dense; gap: 12px; }
+  .tile { grid-column: span 3; min-width: 0; }
+  .tile[class*='top'] { grid-column: span 4; }
+  .tile[class*='top'] summary { padding: 16px 18px; gap: 14px; }
+  .tile[class*='top'] .who { font-size: 18px; }
+  .tile[class*='top'] .rank { width: 30px; height: 30px; font-size: 14px; }
+  .tile[class*='top'] .stats { max-width: none; }
+  .tile[class*='top'] .st { font-size: 11px; }
+  .tile[class*='top'] .st b { font-size: 26px; }
+  @media (max-width: 900px) { .tile { grid-column: span 6; } }
+  @media (max-width: 640px) { .tile, .tile[class*='top'] { grid-column: span 12; } }
   .tile { border: 1px solid var(--border); background: var(--panel-2); transition: border-color .15s, transform .15s; }
   .tile:hover { border-color: var(--muted); transform: translateY(-1px); }
   /* The three most titled: medal-coloured top edge and rank badge, a touch of colour behind. */
   .tile.top1 { --medal: var(--gold); } .tile.top2 { --medal: var(--silver); } .tile.top3 { --medal: var(--bronze); }
   .tile[class*='top'] { border-top: 4px solid var(--medal); background: linear-gradient(color-mix(in srgb, var(--medal) 14%, var(--panel-2)), var(--panel-2) 70%); }
   .tile[class*='top'] .rank { display: grid; place-items: center; width: 24px; height: 24px; min-width: 0; border-radius: 50%; background: var(--medal); color: #1a1a1a; }
-  .tile[class*='top'] .who { font-size: 16px; }
-  .tile[open] { grid-column: 1 / -1; transform: none; border-color: var(--city); }
+  .tile[open], .tile[open][class*='top'] { grid-column: 1 / -1; transform: none; border-color: var(--city); }
   .tile summary { cursor: pointer; list-style: none; padding: 12px 14px; display: grid; gap: 10px; }
   .tile summary::-webkit-details-marker { display: none; }
   .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
