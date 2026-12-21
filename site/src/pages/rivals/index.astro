@@ -1,0 +1,92 @@
+---
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/Panel.astro';
+import { loadAllGames, loadPlayers } from '../../lib/data';
+import { jsonScript } from '../../lib/live-dir';
+import { nameFor, profileFor } from '../../lib/profiles/site';
+import { GROUPS, pack } from '../../lib/rivals';
+import { href } from '../../lib/url';
+
+const MIN = 10;
+const roster = loadPlayers().players;
+const shown = (p: { slug: string; name: string }) => nameFor(p.slug, p.name);
+const people = [...roster].sort((a, b) => shown(a).localeCompare(shown(b), 'uk'));
+const at = new Map(people.map((p, i) => [p.slug, i]));
+const data = {
+  min: MIN,
+  people: people.map((p) => [p.slug, shown(p), p.name, profileFor(p.slug)?.avatar ?? '']),
+  games: pack(loadAllGames(), (s) => at.get(s)),
+};
+---
+<Base title="Партнери й суперники" description="Обраний гравець проти кожного, з ким сидів за одним столом: спільні ігри, перемоги й поразки за кольорами." active="rivals">
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">Партнери й суперники</h1>
+    </div>
+    <label class="ctl"><span class="label">Гравець</span>
+      <input id="who" type="search" list="people" placeholder="Нік гравця" autocomplete="off" />
+    </label>
+    <datalist id="people">{people.map((p) => <option value={shown(p)} />)}</datalist>
+  </div>
+  <p id="hint" class="muted hint">Оберіть гравця. Рахуються рейтингові ігри; відсотки — від {MIN} спільних ігор у цій ситуації.</p>
+  <div id="out" class="grid" hidden>
+    {GROUPS.map((g) => (
+      <Panel title={g.title} note={g.note} class={g.lists.length > 2 ? 'span-12' : 'span-6'}>
+        <div class="lists">
+          {g.lists.map((l) => (
+            <div class="list"><h3 class="label">{l.title}</h3><div data-list={l.key} /></div>
+          ))}
+        </div>
+      </Panel>
+    ))}
+  </div>
+  <script type="application/json" id="rivals-data" set:html={jsonScript(data)} />
+</Base>
+
+<script>
+  import { playerLinkHtml } from '../../lib/game-card';
+  import { GROUPS, rivalStats, top, type Packed } from '../../lib/rivals';
+  type Person = [slug: string, shown: string, name: string, avatar: string];
+  const { min, people, games } = JSON.parse(document.getElementById('rivals-data')!.textContent!) as { min: number; people: Person[]; games: Packed[] };
+  const input = document.getElementById('who') as HTMLInputElement;
+  const out = document.getElementById('out')!;
+  const hint = document.getElementById('hint')!;
+  const link = (i: number) => { const [slug, shown, name, avatar] = people[i]; return playerLinkHtml(slug, name, shown, avatar || undefined); };
+
+  function show(me: number) {
+    const stats = rivalStats(games, me);
+    for (const g of GROUPS) for (const l of g.lists) {
+      const rows = top(stats, l, 10, min).map(([k, v, t], i) => `<tr><td class="n">${i + 1}</td><td>${link(k)}</td>${l.kind === 'pct'
+        ? `<td class="n strong">${Math.round(v * 100)}%</td><td class="n muted">${t.g}</td>`
+        : `<td class="n strong">${v}</td>`}</tr>`).join('');
+      out.querySelector(`[data-list="${l.key}"]`)!.innerHTML = rows
+        ? `<table class="t"><tbody>${rows}</tbody></table>`
+        : `<p class="muted empty">${l.kind === 'pct' ? `Немає суперників з ${min}+ іграми.` : 'Немає даних.'}</p>`;
+    }
+    out.hidden = false;
+    hint.innerHTML = `${link(me)} · рейтингових ігор: ${games.filter((g) => g.slice(1).some((s) => Math.abs(s) === me + 1)).length}. Відсотки — від ${min} спільних ігор у ситуації; сіре число — скільки їх.`;
+  }
+  const find = (v: string) => { const q = v.trim().toLowerCase(); return people.findIndex(([s, shown, name]) => s === q || shown.toLowerCase() === q || name.toLowerCase() === q); };
+  input.addEventListener('input', () => {
+    const i = find(input.value);
+    if (i < 0) return;
+    show(i);
+    history.replaceState(null, '', `?p=${encodeURIComponent(people[i][0])}`);
+  });
+  const p = new URLSearchParams(location.search).get('p');
+  if (p) { const i = find(p); if (i >= 0) { input.value = people[i][1]; show(i); } }
+</script>
+
+<style>
+  .ctl { display: flex; flex-direction: column; gap: 4px; min-width: 240px; margin-left: auto; }
+  .hint { margin: 0 0 16px; }
+  .lists { display: grid; gap: 16px 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .list h3 { margin: 0 0 6px; }
+  .list :global(.t) { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .list :global(.t td) { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .list :global(.t .n) { text-align: right; font-variant-numeric: tabular-nums; width: 3.5em; }
+  .list :global(.strong) { font-weight: 700; }
+  .list :global(.muted), .muted { color: var(--muted); }
+  .list :global(.empty) { margin: 6px 0; font-size: 13px; }
+</style>
