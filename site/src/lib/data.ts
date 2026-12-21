@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AllstarsData, AnnualData, DebugData, GamesData, IndexData, PlayerData, PlayersData, RecordsData, SeasonData, TournamentsData, UnresolvedData } from './types';
+import type { AllstarsData, AnnualData, DebugData, GameEntry, GamesData, IndexData, PlayerData, PlayersData, RecordsData, SeasonData, TournamentsData, UnresolvedData } from './types';
 import type { CandidatesFile } from './federations/core';
 import type { FedGamesFile } from './federations/games';
 
@@ -27,9 +27,11 @@ export const loadAllstars = () => read<AllstarsData>('allstars.json');
 export const loadDebug = () => read<DebugData>('debug.json');
 export const loadGames = (id: number) => read<GamesData>(`games/${id}.json`);
 /** Every game of every season, oldest season first; a season without a games file is skipped. */
-export const loadAllGames = () => loadIndex().seasons.flatMap((s) => {
+let allGames: GameEntry[] | undefined;
+/** Every game of every season, read once per build (every player page asks). */
+export const loadAllGames = () => (allGames ??= loadIndex().seasons.flatMap((s) => {
   try { return loadGames(s.id).days.flatMap((d) => d.games); } catch { return []; }
-});
+}));
 
 // Committed output of scripts/find-federation-players.ts (repo root assets/raw/); empty until its first run.
 export function loadFederationCandidates(): CandidatesFile {
