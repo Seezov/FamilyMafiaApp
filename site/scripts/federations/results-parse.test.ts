@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseEgResults, parseImafiaResults } from './results-parse.ts';
+import { parseEgResults, parseFiimProfileNick, parseFiimResults, parseImafiaResults, parseMafgameResults } from './results-parse.ts';
 
 const fx = (f: string) => fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'results', f), 'utf8');
 
@@ -53,11 +53,68 @@ describe('imafia results', () => {
   });
 });
 
+describe('fiim results', () => {
+  const solo = parseFiimResults(fx('fiim-tournament-1479.html'), '1479');
+  const team = parseFiimResults(fx('fiim-tournament-1555-team.html'), '1555');
+  it('reads a single tournament', () => {
+    expect(solo).toMatchObject({ fed: 'fiim', tournamentId: '1479', name: 'Кубок Долины Роз 2021', date: '2021-08-08', teams: [] });
+    expect(solo.personal.map((p) => [p.place, p.nick])).toEqual([[1, 'Скиталец'], [2, 'Павлин'], [3, expect.any(String)]]);
+    expect(solo.personal[0].id).toBeUndefined();
+  });
+  it('reads nomination winners in the language the page serves', () => {
+    expect(solo.nominations).toContainEqual({ nick: 'Блукач', title: 'MVP' });
+    expect(solo.nominations).toContainEqual({ nick: 'Марі', title: 'Кращий чорний' });
+    expect(solo.nominations.map((n) => n.title)).toEqual(['MVP', 'Кращий червоний', 'Кращий чорний', 'Найвбиваніший']);
+  });
+  it('reads a team tournament with members from the players pane', () => {
+    expect(team.date).toBe('2021-06-20');
+    expect(team.teams.map((t) => t.place)).toEqual([1, 2, 3]);
+    expect(team.teams[0].name).toBe('Проверка стульев');
+    expect(team.teams[0].members.map((m) => m.nick)).toEqual(['Феномен', 'Воробушек']);
+    for (const t of team.teams) expect(t.members.length).toBeGreaterThanOrEqual(1);
+    expect(team.personal).toHaveLength(3);
+  });
+  it('reads the nick of a profile', () => {
+    expect(parseFiimProfileNick(fx('../games/fiim-user-14478.html'))).toBe('Луиза');
+  });
+});
+
+describe('mafgame results', () => {
+  const solo = parseMafgameResults(fx('mafgame-results-842.html'), '842');
+  const team = parseMafgameResults(fx('mafgame-results-672.html'), '672');
+  it('reads nomination winners by user id', () => {
+    expect(solo).toMatchObject({ fed: 'mafgame', tournamentId: '842', name: 'Arena Moldova Cup 5/20 Chişinău', date: '2026-06-06', teams: [] });
+    expect(solo.nominations).toContainEqual({ id: '1601', nick: 'Freeman', title: 'MVP' });
+    expect(solo.nominations).toContainEqual({ id: '3041', nick: 'Тян', title: 'Кращий чорний' });
+    expect(solo.nominations.map((n) => n.title)).toEqual(
+      ['MVP', 'Кращий червоний', 'Кращий чорний', 'Кращий шериф', 'Кращий дон', 'Найвбиваніший']);
+  });
+  it('reads the personal podium from the rating rows', () => {
+    expect(solo.personal.map((p) => p.place)).toEqual([1, 2, 3]);
+    expect(solo.personal.every((p) => /^\d+$/.test(p.id!))).toBe(true);
+  });
+  it('reads the team podium with member ids', () => {
+    expect(team.date).toBe('2026-05-17');
+    expect(team.teams.map((t) => t.place)).toEqual([1, 2, 3]);
+    expect(team.teams[0].name).not.toBe('');
+    expect(team.teams[0].members.length).toBeGreaterThanOrEqual(2);
+    expect(team.teams[0].members.every((m) => /^\d+$/.test(m.id!))).toBe(true);
+    expect(team.personal).toHaveLength(3);
+  });
+});
+
 describe('unfinished tournaments', () => {
   it('gives empty podiums without throwing', () => {
     const eg = parseEgResults({ info: { id: 1, name: 'X', start_date: '2026-01-01', time_duration: 1, team_size: 2 }, participants: [] });
     expect(eg).toMatchObject({ personal: [], teams: [], nominations: [] });
     expect(parseImafiaResults('<html></html>', '1')).toMatchObject({ personal: [], teams: [], nominations: [] });
+    const fiim = '<h1>Информация о турнире - X</h1> Дата начала</div><div><span class="small_content"><i class="fa fa-calendar"></i> 2026-01-01</span> Длительность (дней)</div><div><span class="small_content">1</span>';
+    expect(parseFiimResults(fiim, '1')).toMatchObject({ personal: [], teams: [], nominations: [] });
+  });
+  it('gives an empty mafgame podium while stats are null', () => {
+    const page = { props: { tournament: { id: 5, name: 'X', start_date: '2026-01-01', days: 1, stats: null }, rating: { results: [], team_results: [], teams: [] }, players: [] } };
+    const html = `<div id="app" data-page="${JSON.stringify(page).replace(/"/g, '&quot;')}"></div>`;
+    expect(parseMafgameResults(html, '5')).toMatchObject({ personal: [], teams: [], nominations: [] });
   });
   it('ignores team fields of a solo tournament', () => {
     const j = JSON.parse(fx('eg-json-info-716.json'));

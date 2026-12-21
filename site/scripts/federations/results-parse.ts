@@ -1,7 +1,7 @@
 // Parsers for federation tournament results (podium + nomination winners). Pure: text/JSON in, FedResults out.
 import type { FedPerson, FedResults } from '../../src/lib/federations/games.ts';
-import { parseEgInfo, parseImafiaTournament } from './games-parse.ts';
-import { text } from './parse.ts';
+import { addDays, day, parseEgInfo, parseImafiaTournament } from './games-parse.ts';
+import { inertiaProps, text } from './parse.ts';
 
 const person = (id: unknown, nick: unknown): FedPerson => ({ id: String(id), nick: String(nick).trim() });
 
@@ -62,4 +62,84 @@ export function parseImafiaResults(html: string, id: string): FedResults {
     return place >= 1 && place <= 3 ? [{ place, name, members }] : [];
   });
   return { fed: 'imafia', tournamentId: id, name: t.name, date: t.dateTo, personal, teams, nominations };
+}
+
+// fiim.world — HTML. The page serves Russian or Ukrainian (stat labels, headings), so every label is matched in both.
+const FIIM_STATS: [RegExp, string][] = [
+  [/красн|червон/i, 'Кращий червоний'], [/чёрн|черн|чорн/i, 'Кращий чорний'], [/убива|вбива/i, 'Найвбиваніший'], [/игрок|гравець/i, 'MVP'],
+];
+const fiimNick = (cell: string) => text(cell).replace(/^\[\d+\]\s*/, '');
+const fiimPane = (html: string, id: string) => {
+  const rest = html.slice(Math.max(0, html.indexOf(`id="${id}"`) + 1));
+  const end = rest.indexOf('class="tab-pane');
+  return html.includes(`id="${id}"`) ? rest.slice(0, end < 0 ? undefined : end) : '';
+};
+const fiimTable = (pane: string, heading: RegExp) => {
+  const sec = pane.split('<h3>').find((x) => heading.test(x.slice(0, x.indexOf('</h3>'))));
+  return rows(sec?.split('</table>')[0] ?? '').flatMap((r) => {
+    const cells = r.split('<td>').slice(1);
+    const place = parseInt(cells[0] ?? '', 10);
+    return place >= 1 && place <= 3 ? [{ place, name: fiimNick(cells[1] ?? '') }] : [];
+  });
+};
+
+export function parseFiimResults(html: string, id: string): FedResults {
+  const start = /fa-calendar"><\/i>\s*(\d{4}-\d{2}-\d{2})/.exec(html)?.[1] ?? '';
+  const days = Math.max(1, Number(/(?:Длительность|Тривалість)[^<]*<\/div>\s*<div[^>]*>\s*<span class="small_content">\s*(\d+)/.exec(html)?.[1]) || 1);
+  const results = fiimPane(html, 'results');
+  const nominations = results.split('tournament-stats-row').slice(1).flatMap((row) => {
+    const label = text(/tournament-stats-label">([\s\S]*?)<\/span>/.exec(row)?.[1] ?? '');
+    const win = /most-valuable-1">([\s\S]*?)<\/span>/.exec(row)?.[1];
+    const title = FIIM_STATS.find(([re]) => re.test(label))?.[1];
+    return title && win ? [{ nick: text(win).replace(/\s*\([^()]*\)$/, ''), title }] : [];
+  });
+  const personal = [/Финальн|Фінальн/, /Личн|Особист/, /Квалиф|Кваліф/].map((h) => fiimTable(results, h)).find((t) => t.length) ?? [];
+  const members = new Map<string, FedPerson[]>();
+  for (const chunk of fiimPane(html, 'players').split('<h6>').slice(1)) {
+    const nicks = chunk.split('with-top-border').slice(1).flatMap((r) => /<a href="[^"]*\/user\/\d+\/show">([\s\S]*?)<\/a>/.exec(r)?.[1] ?? []);
+    members.set(text(chunk.slice(0, chunk.indexOf('</h6>'))), nicks.map((n) => ({ nick: text(n) })));
+  }
+  return {
+    fed: 'fiim', tournamentId: id, name: text(/<h1>[^<]*?\s-\s([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? ''),
+    date: start && addDays(start, days - 1),
+    personal: personal.map(({ place, name }) => ({ nick: name, place })),
+    teams: fiimTable(results, /Командн/).map(({ place, name }) => ({ place, name, members: members.get(name) ?? [] })),
+    nominations,
+  };
+}
+
+export const parseFiimProfileNick = (html: string): string =>
+  text(/(?:Профиль игрока|Профіль гравця) - ([^"<]*)/.exec(html)?.[1] ?? '');
+
+// mafgame.org — nominations come from tournament.stats, which is null until the tournament is closed.
+const MAFGAME_NOMS = [
+  ['m_v_p1', 'MVP'], ['m_v_r_p1', 'Кращий червоний'], ['m_v_b_p1', 'Кращий чорний'],
+  ['m_v_s_p1', 'Кращий шериф'], ['m_v_d_p1', 'Кращий дон'], ['most_killed', 'Найвбиваніший'],
+] as const;
+
+export function parseMafgameResults(html: string, id: string): FedResults {
+  const p = inertiaProps(html);
+  const t = p.tournament;
+  const nominations = MAFGAME_NOMS.flatMap(([key, title]) => {
+    const u = t.stats?.[key];
+    return u?.id ? [{ ...person(u.id, u.nickname), title }] : [];
+  });
+  // The last stage with rows is the final standing; rows are in place order.
+  const stage = Object.keys(p.rating?.results ?? {}).filter((k) => p.rating.results[k].rows?.length).pop() ?? '';
+  const pl: Record<string, any> = p.players?.[stage] ?? {};
+  const personal = (p.rating?.results?.[stage]?.rows ?? []).slice(0, 3).flatMap((r: any, i: number) => {
+    const u = pl[r.player_id];
+    return u?.user_id ? [{ ...person(u.user_id, u.nickname), place: i + 1 }] : [];
+  });
+  // team_results is [] (not {}) when the tournament has no teams.
+  const teams = Object.entries<any>(p.rating?.team_results ?? {}).flatMap(([place, tr]) => {
+    if (!(Number(place) >= 1 && Number(place) <= 3)) return [];
+    const members = Object.values<any>(pl).filter((u) => u.team_id === tr.team_id && u.user_id).map((u) => person(u.user_id, u.nickname));
+    return [{ place: Number(place), name: String(p.rating.teams?.[tr.team_id]?.name ?? '').trim(), members }];
+  }).sort((a, b) => a.place - b.place);
+  const dateFrom = day(t.start_date);
+  return {
+    fed: 'mafgame', tournamentId: id, name: String(t.name).trim(),
+    date: dateFrom && addDays(dateFrom, Math.max(1, Number(t.days) || 1) - 1), personal, teams, nominations,
+  };
 }

@@ -3,8 +3,8 @@
 import type { FedGame, FedRole, FedSeat, FedTournament, TournamentRef } from '../../src/lib/federations/games.ts';
 import { inertiaProps, text } from './parse.ts';
 
-const day = (s: unknown) => String(s ?? '').slice(0, 10);
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+export const day = (s: unknown) => String(s ?? '').slice(0, 10);
+export const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
 function game(key: string, result: 'city' | 'mafia' | undefined, seats: (FedSeat | null)[], extra: Partial<FedGame> = {}): FedGame | null {
   if (!result || seats.length !== 10 || seats.some((s) => !s)) return null;
