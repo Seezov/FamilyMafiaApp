@@ -24,30 +24,45 @@ const tournamentUrl = (a: Achievement) => a.fed === 'mafgame' ? `https://mafgame
     </div>
   </div>
 
+  <div class="feds">
   {FEDS.map((fed) => {
     const rows = items.filter((a) => a.fed === fed);
     return (
       <Panel title={FED_TITLES[fed]}>
         {rows.length === 0 ? <p class="note">Досягнень ще немає.</p> : (
-          <table class="t">
-            <thead><tr><th>Дата</th><th>Турнір</th><th>Гравець</th><th>Досягнення</th></tr></thead>
+          <div class="scroll"><table class="t">
+            <thead><tr><th class="date">Дата</th><th>Турнір</th><th>Гравець</th><th>Досягнення</th></tr></thead>
             <tbody>
               {rows.map((a) => (
                 <tr>
-                  <td>{fmtDate(a.date)}</td>
-                  <td><a href={tournamentUrl(a)} rel="noopener">{a.tournament || `Турнір ${a.tournamentId}`}</a></td>
+                  <td class="date">{fmtDate(a.date)}</td>
+                  <td><a class="tour" href={tournamentUrl(a)} rel="noopener">{a.tournament || `Турнір ${a.tournamentId}`}</a></td>
                   <td>{a.slug ? <PlayerName slug={a.slug} name={a.player} /> : a.player}</td>
-                  <td>{what(a)}</td>
+                  <td><span class:list={['what', a.kind === 'nomination' ? 'nom' : `p${a.place}`]}>{what(a)}</span></td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Panel>
     );
   })}
+  </div>
 </Base>
 
 <style>
   .note { color: var(--muted); margin: 4px 0 0; }
+  .feds { display: grid; gap: 16px; margin-bottom: 16px; }
+  .scroll { overflow-x: auto; margin: -16px -20px; }
+  .t { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .t th { text-align: left; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em;
+    padding: 10px 20px 8px; border-bottom: 1px solid var(--border); background: var(--panel-2); white-space: nowrap; }
+  .t td { padding: 8px 20px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .t tbody tr:hover { background: var(--panel-2); }
+  .date { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; width: 1%; }
+  .tour { color: var(--text); font-weight: 600; }
+  .tour:hover { color: var(--city); }
+  .what { display: inline-block; padding: 2px 8px; font-size: 13px; font-weight: 600; border-left: 3px solid var(--border); background: var(--panel-2); }
+  .what.p1 { border-color: var(--gold); } .what.p2 { border-color: var(--silver); } .what.p3 { border-color: var(--bronze); }
+  .what.nom { border-color: var(--city); }
 </style>
