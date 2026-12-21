@@ -20,6 +20,8 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   const personal = list.filter((a) => a.kind === 'personal');
   return {
     player, slug: list[0].slug, list,
+    // One row per tournament, its achievements side by side (list is newest first, so is this).
+    byTournament: [...Map.groupBy(list, (a) => `${a.fed}:${a.tournamentId}`).values()],
     places: [1, 2, 3].map((n) => personal.filter((a) => a.place === n).length), podiums: personal.length,
     teams: list.filter((a) => a.kind === 'team').length, noms: list.filter((a) => a.kind === 'nomination').length,
   };
@@ -55,12 +57,12 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
             </summary>
             <div class="scroll inner"><table class="t">
               <tbody>
-                {p.list.map((a) => (
+                {p.byTournament.map((g) => (
                   <tr>
-                    <td class="date">{fmtDate(a.date)}</td>
-                    <td class="fed">{FED_TITLES[a.fed]}</td>
-                    <td><a class="tour" href={tournamentUrl(a)} rel="noopener">{a.tournament || `Турнір ${a.tournamentId}`}</a></td>
-                    <td><span class:list={['what', a.kind === 'nomination' ? 'nom' : `p${a.place}`]}>{what(a)}</span></td>
+                    <td class="date">{fmtDate(g[0].date)}</td>
+                    <td class="fed">{FED_TITLES[g[0].fed]}</td>
+                    <td><a class="tour" href={tournamentUrl(g[0])} rel="noopener">{g[0].tournament || `Турнір ${g[0].tournamentId}`}</a></td>
+                    <td><div class="whats">{g.map((a) => <span class:list={['what', a.kind === 'nomination' ? 'nom' : `p${a.place}`]}>{what(a)}</span>)}</div></td>
                   </tr>
                 ))}
               </tbody>
@@ -110,6 +112,8 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .rank { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.4em; }
   .who { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who :global(.pn img), .who :global(.pn .ph) { margin: 0 8px 0 0; }
+  .whats { display: flex; flex-wrap: wrap; gap: 4px; }
   .chev { color: var(--muted); transition: transform .15s; }
   .tile[open] .chev { transform: rotate(90deg); }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 320px; }
