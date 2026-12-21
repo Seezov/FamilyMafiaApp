@@ -1,10 +1,37 @@
 // Federation tournament podiums and nominations of linked roster players (/federations/achievements/).
 import { nickVariants, normNick, type Fed, type FedDoc } from './core.ts';
-import type { FedPerson, FedResults } from './games.ts';
+import type { FedPerson, FedResults, FedTournament } from './games.ts';
 
 export interface Achievement {
   fed: Fed; date: string; tournament: string; tournamentId: string; player: string; slug?: string;
-  kind: 'personal' | 'team' | 'nomination'; place?: number; title?: string; team?: string;
+  kind: 'personal' | 'team' | 'nomination' | 'annual'; place?: number; title?: string; team?: string;
+}
+
+/** Year-end tournaments of the year's best players, by name: reaching one is an achievement of its own. */
+export const ANNUAL: Record<Fed, RegExp> = {
+  eg: /top[\s-]?10|топ[\s-]?10/i,
+  fiim: /masters/i, // Masters UA, Ukrainian Masters, MASTERS EUROPE, GRANDMASTERS
+  imafia: /imafia final/i,
+  mafgame: /золот(?:ая|а) дюжин|golden dozen/i,
+};
+
+/** Club players who took part in a year-end tournament. A fiim file holds one player's games (owner); the
+ * others are matched by the federation ids in the seats. */
+export function annualEntries(
+  tournaments: { t: FedTournament; owner?: string }[], doc: FedDoc, slugOf: (player: string) => string | undefined,
+): Achievement[] {
+  const out = new Map<string, Achievement>();
+  for (const { t, owner } of tournaments) {
+    if (!ANNUAL[t.fed]?.test(t.name)) continue;
+    const ids = new Set(owner ? [owner] : t.games.flatMap((g) => g.seats.flatMap((s) => (s.fedPlayerId ? [s.fedPlayerId] : []))));
+    for (const player of Object.keys(doc.links)) {
+      if (!(doc.links[player]?.[t.fed] ?? []).some((id) => ids.has(id))) continue;
+      out.set(`${player}|${t.fed}|${t.tournamentId}`, {
+        fed: t.fed, date: t.dateTo, tournament: t.name, tournamentId: t.tournamentId, player, slug: slugOf(player), kind: 'annual',
+      });
+    }
+  }
+  return [...out.values()];
 }
 
 export function achievements(

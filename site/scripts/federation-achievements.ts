@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { achievements, type Achievement } from '../src/lib/federations/achievements.ts';
-import type { FedResults } from '../src/lib/federations/games.ts';
+import { achievements, annualEntries, type Achievement } from '../src/lib/federations/achievements.ts';
+import type { FedResults, FedTournament } from '../src/lib/federations/games.ts';
 import { FED_DOC_URL, fedDocFromRest, politeGet } from './federations/http.ts';
 
 type Opts = { fetch: typeof fetch; cacheDir: string; dataDir: string; log: (s: string) => void; now: string };
@@ -32,7 +32,18 @@ export async function buildFederationAchievements(o: Opts) {
       if (m) fiimNicks[m[1]] = readJson<{ nick: string }>(o.cacheDir, 'p', f).nick;
     }
     const slugs = new Map((readJson<{ players: { name: string; slug?: string }[] }>(o.dataDir, 'players.json').players).map((p) => [p.name, p.slug]));
-    items = achievements(results, doc, fiimNicks, (name) => slugs.get(name), o.now.slice(0, 10));
+    const slugOf = (name: string) => slugs.get(name);
+    // Year-end tournaments: participation, from the games cache (t/; fiim-<id>-u<owner>.json is one player's page).
+    const tournaments: { t: FedTournament; owner?: string }[] = [];
+    for (const f of jsonFiles(path.join(o.cacheDir, 't'))) {
+      try {
+        tournaments.push({ t: readJson<FedTournament>(o.cacheDir, 't', f), owner: /-u(\d+)\.json$/.exec(f)?.[1] });
+      } catch (e) {
+        o.log(`federation-achievements: WARNING t/${f}: ${(e as Error).message} — skipped`);
+      }
+    }
+    items = [...achievements(results, doc, fiimNicks, slugOf, o.now.slice(0, 10)), ...annualEntries(tournaments, doc, slugOf)]
+      .sort((a, b) => b.date.localeCompare(a.date));
     o.log(`federation-achievements: ${items.length} achievements from ${results.length} tournaments`);
   } catch (e) {
     o.log(`federation-achievements: WARNING ${(e as Error).message} — building without achievements`);

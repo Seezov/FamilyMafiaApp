@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FedDoc } from './core';
 import type { FedResults } from './games';
-import { achievements } from './achievements';
+import { achievements, annualEntries } from './achievements';
+import type { FedTournament } from './games';
 
 const TODAY = '2026-06-10';
 const slugOf = (p: string) => p.toLowerCase();
@@ -67,5 +68,17 @@ describe('achievements', () => {
     const rs = [res({ tournamentId: '1', rated: false, personal: row }), res({ tournamentId: '2', stage: true, personal: row }),
       res({ tournamentId: '3', personal: row }), old as FedResults];
     expect(achievements(rs, doc({ Braun: { eg: ['10'] } }), {}, slugOf, TODAY).map((x) => x.tournamentId)).toEqual(['3', '4']);
+  });
+
+  it('lists club players in year-end tournaments: by seat id, or by the owner of a fiim page', () => {
+    const game = (id: string) => ({ key: 'a', result: 'city' as const, seats: [{ seat: 1, nick: 'x', fedPlayerId: id, role: 'citizen' as const }] });
+    const t = (o: Partial<FedTournament>): FedTournament => ({ fed: 'eg', tournamentId: '1', name: 'Cup', dateFrom: '2025-01-25', dateTo: '2025-01-26', games: [], ...o });
+    const out = annualEntries([
+      { t: t({ tournamentId: '383', name: 'Top-10 EG Ukraine', games: [game('10'), game('99')] }) },
+      { t: t({ tournamentId: '5', name: 'Ordinary Cup', games: [game('10')] }) },
+      { t: t({ fed: 'fiim', tournamentId: '3120', name: 'GRANDMASTERS 2023' }), owner: '7' },
+      { t: t({ fed: 'imafia', tournamentId: '9', name: 'Imafia Final 2025', games: [game('10')] }) },
+    ], doc({ Braun: { eg: ['10'], fiim: ['7'] } }), slugOf);
+    expect(out.map((a) => [a.fed, a.tournamentId, a.player, a.kind])).toEqual([['eg', '383', 'Braun', 'annual'], ['fiim', '3120', 'Braun', 'annual']]);
   });
 });

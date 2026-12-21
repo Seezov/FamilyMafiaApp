@@ -10,7 +10,7 @@ import type { Achievement } from '../../lib/federations/achievements';
 
 const { items } = loadFedAchievements();
 const fmtDate = (d: string) => !d ? '—' : new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const what = (a: Achievement) =>
+const what = (a: Achievement) => a.kind === 'annual' ? 'Річний турнір' :
   a.kind === 'nomination' ? (a.title ?? '') : a.kind === 'team' ? `${a.place} місце${a.team ? ` · команда ${a.team}` : ''}` : `${a.place} місце`;
 // The results page lists the final standing; TOURNAMENT_URL's mafgame link is the games page.
 const tournamentUrl = (a: Achievement) => a.fed === 'mafgame' ? `https://mafgame.org/tournaments/${a.tournamentId}/results` : TOURNAMENT_URL[a.fed](a.tournamentId);
@@ -24,6 +24,7 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
     byTournament: [...Map.groupBy(list, (a) => `${a.fed}:${a.tournamentId}`).values()],
     places: [1, 2, 3].map((n) => personal.filter((a) => a.place === n).length), podiums: personal.length,
     teams: list.filter((a) => a.kind === 'team').length, noms: list.filter((a) => a.kind === 'nomination').length,
+    annual: list.filter((a) => a.kind === 'annual').length,
   };
 }).sort((a, b) => b.places[0] - a.places[0] || b.podiums - a.podiums || b.list.length - a.list.length || a.player.localeCompare(b.player, 'uk'));
 ---
@@ -53,7 +54,7 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
                 <span class="st team"><b>{p.teams}</b>командні</span>
                 <span class="st nom"><b>{p.noms}</b>номінації</span>
               </div>
-              <div class="total">Загалом: <b>{p.list.length}</b></div>
+              <div class="total">{p.annual > 0 && <>Річні турніри: <b>{p.annual}</b> · </>}Загалом: <b>{p.list.length - p.annual}</b></div>
               <div class="fedlist">{FEDS.filter((f) => p.list.some((a) => a.fed === f)).map((f) => FED_TITLES[f]).join(' · ')}</div>
             </summary>
             <div class="scroll inner"><table class="t">
@@ -63,7 +64,7 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
                     <td class="date">{fmtDate(g[0].date)}</td>
                     <td class="fed">{FED_TITLES[g[0].fed]}</td>
                     <td><a class="tour" href={tournamentUrl(g[0])} rel="noopener">{g[0].tournament || `Турнір ${g[0].tournamentId}`}</a></td>
-                    <td><div class="whats">{g.map((a) => <span class:list={['what', a.kind === 'nomination' ? 'nom' : `p${a.place}`]}>{what(a)}</span>)}</div></td>
+                    <td><div class="whats">{g.map((a) => <span class:list={['what', a.kind === 'nomination' ? 'nom' : a.kind === 'annual' ? 'annual' : `p${a.place}`]}>{what(a)}</span>)}</div></td>
                   </tr>
                 ))}
               </tbody>
@@ -86,7 +87,7 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
                   <td class="date">{fmtDate(a.date)}</td>
                   <td><a class="tour" href={tournamentUrl(a)} rel="noopener">{a.tournament || `Турнір ${a.tournamentId}`}</a></td>
                   <td>{a.slug ? <PlayerName slug={a.slug} name={a.player} /> : a.player}</td>
-                  <td><span class:list={['what', a.kind === 'nomination' ? 'nom' : `p${a.place}`]}>{what(a)}</span></td>
+                  <td><span class:list={['what', a.kind === 'nomination' ? 'nom' : a.kind === 'annual' ? 'annual' : `p${a.place}`]}>{what(a)}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -152,4 +153,5 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   .what { display: inline-block; padding: 2px 8px; font-size: 13px; font-weight: 600; border-left: 3px solid var(--border); background: var(--panel-2); }
   .what.p1 { border-color: var(--gold); } .what.p2 { border-color: var(--silver); } .what.p3 { border-color: var(--bronze); }
   .what.nom { border-color: var(--city); }
+  .what.annual { border-color: #7c5cd6; }
 </style>
