@@ -14,6 +14,16 @@ const what = (a: Achievement) =>
   a.kind === 'nomination' ? (a.title ?? '') : a.kind === 'team' ? `${a.place} місце${a.team ? ` · команда ${a.team}` : ''}` : `${a.place} місце`;
 // The results page lists the final standing; TOURNAMENT_URL's mafgame link is the games page.
 const tournamentUrl = (a: Achievement) => a.fed === 'mafgame' ? `https://mafgame.org/tournaments/${a.tournamentId}/results` : TOURNAMENT_URL[a.fed](a.tournamentId);
+
+// Per player, most personal tournament wins first, then personal podiums, then everything.
+const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) => {
+  const personal = list.filter((a) => a.kind === 'personal');
+  return {
+    player, slug: list[0].slug, list,
+    wins: personal.filter((a) => a.place === 1).length, podiums: personal.length,
+    teams: list.filter((a) => a.kind === 'team').length, noms: list.filter((a) => a.kind === 'nomination').length,
+  };
+}).sort((a, b) => b.wins - a.wins || b.podiums - a.podiums || b.list.length - a.list.length || a.player.localeCompare(b.player, 'uk'));
 ---
 <Base title="Турнірні досягнення" description="Призові місця й номінації гравців клубу на турнірах федерацій." active="achievements">
   <div class="pagehead">
@@ -25,6 +35,33 @@ const tournamentUrl = (a: Achievement) => a.fed === 'mafgame' ? `https://mafgame
   </div>
 
   <div class="feds">
+  <Panel title="Гравці" note="Відсортовано за особистими перемогами на турнірах">
+    {players.length === 0 ? <p class="note">Досягнень ще немає.</p> : (
+      <div class="people">
+        <div class="phead"><span>Гравець</span><span title="Особисті перемоги">1 місце</span><span title="Особисті призові місця">Призові</span><span>Командні</span><span>Номінації</span></div>
+        {players.map((p) => (
+          <details class="person">
+            <summary>
+              <span class="who">{p.slug ? <PlayerName slug={p.slug} name={p.player} /> : p.player}</span>
+              <span class="n strong">{p.wins}</span><span class="n">{p.podiums}</span><span class="n">{p.teams}</span><span class="n">{p.noms}</span>
+            </summary>
+            <div class="scroll inner"><table class="t">
+              <tbody>
+                {p.list.map((a) => (
+                  <tr>
+                    <td class="date">{fmtDate(a.date)}</td>
+                    <td class="fed">{FED_TITLES[a.fed]}</td>
+                    <td><a class="tour" href={tournamentUrl(a)} rel="noopener">{a.tournament || `Турнір ${a.tournamentId}`}</a></td>
+                    <td><span class:list={['what', a.kind === 'nomination' ? 'nom' : `p${a.place}`]}>{what(a)}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          </details>
+        ))}
+      </div>
+    )}
+  </Panel>
   {FEDS.map((fed) => {
     const rows = items.filter((a) => a.fed === fed);
     return (
@@ -51,6 +88,20 @@ const tournamentUrl = (a: Achievement) => a.fed === 'mafgame' ? `https://mafgame
 </Base>
 
 <style>
+  .people { margin: -16px -20px; }
+  .phead, .person summary { display: grid; grid-template-columns: 1fr repeat(4, 5.5em); gap: 8px; align-items: center; padding: 8px 20px; }
+  .phead { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+  .phead span:not(:first-child), .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .person { border-bottom: 1px solid var(--line); }
+  .person summary { cursor: pointer; list-style: none; }
+  .person summary::-webkit-details-marker { display: none; }
+  .person summary:hover, .person[open] summary { background: var(--panel-2); }
+  .who::before { content: '▸'; display: inline-block; width: 1em; color: var(--muted); transition: transform .15s; }
+  .person[open] .who::before { transform: rotate(90deg); }
+  .strong { font-weight: 700; }
+  .inner { margin: 0; padding: 0 0 8px 1em; }
+  .fed { color: var(--muted); white-space: nowrap; font-size: 13px; }
+  @media (max-width: 560px) { .phead, .person summary { grid-template-columns: 1fr repeat(4, 3em); padding: 8px 12px; } .phead { font-size: 9px; } }
   .note { color: var(--muted); margin: 4px 0 0; }
   .feds { display: grid; gap: 16px; margin-bottom: 16px; }
   .scroll { overflow-x: auto; margin: -16px -20px; }
