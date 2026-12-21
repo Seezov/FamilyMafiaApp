@@ -31,7 +31,7 @@ describe('yearInReview', () => {
     expect(r.longestStreak).toMatchObject({ slug: 'b', n: 3 });
     expect(r.mostFirstKilled).toMatchObject({ slug: 'b', n: 1 });
     expect(r.topPair).toMatchObject({ a: { slug: 'a' }, b: { slug: 'b' }, n: 3 });
-    expect(r.bestWinRate).toBeUndefined(); // nobody has 30 games
+    expect(r.bestWinRate).toBeUndefined(); // nobody has 50 games
   });
   it('is empty for a year without games', () => {
     expect(yearInReview([], 2026)).toMatchObject({ games: 0, evenings: 0, mostGames: undefined, busiestEvening: undefined });

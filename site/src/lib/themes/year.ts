@@ -11,7 +11,7 @@ export interface YearStats {
 
 type Day = { date: string | null; games: GameEntry[] };
 const isBlack = (role: string) => role === 'mafia' || role === 'don';
-export const WIN_RATE_MIN = 30;
+export const WIN_RATE_MIN = 50;
 
 class Tally {
   m = new Map<string, Leader>();
