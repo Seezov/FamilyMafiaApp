@@ -52,3 +52,16 @@ describe('imafia results', () => {
     expect(team.personal[0]).toEqual({ place: 1, id: '1445', nick: 'Leo' });
   });
 });
+
+describe('unfinished tournaments', () => {
+  it('gives empty podiums without throwing', () => {
+    const eg = parseEgResults({ info: { id: 1, name: 'X', start_date: '2026-01-01', time_duration: 1, team_size: 2 }, participants: [] });
+    expect(eg).toMatchObject({ personal: [], teams: [], nominations: [] });
+    expect(parseImafiaResults('<html></html>', '1')).toMatchObject({ personal: [], teams: [], nominations: [] });
+  });
+  it('ignores team fields of a solo tournament', () => {
+    const j = JSON.parse(fx('eg-json-info-716.json'));
+    j.info.team_size = 1;
+    expect(parseEgResults(j).teams).toEqual([]);
+  });
+});
