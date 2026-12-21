@@ -30,7 +30,3 @@ export function mostSeasons(
   }
   return best && { name: best.names[0], ...best };
 }
-
-export function playersIn(seasonId: number, timelines: { seasonId: number; games: number }[][]): number {
-  return timelines.filter((t) => t.some((s) => s.seasonId === seasonId && s.games > 0)).length;
-}

@@ -182,7 +182,7 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   must be higher than the current one) and add a «Апеляція: доп A → B» comment in the same transaction, then bump
   `meta/state`. «Історія» filters by player, host, status, season (URL query)
   with per-host totals. Logic in `site/src/lib/appeals/`; rules in `firestore.rules`.
-- **Club growth:** `/growth/` (under «Статистика») — newcomers per season and who stayed, from `data/games/*.json`.
+- **Club growth:** `/growth/` (admin menu) — newcomers per season and who stayed, from `data/games/*.json`.
   Rules in `site/src/lib/growth.ts`: stayed = 3+ game days with one 7+ days after the first (keeps series/tournament
   guests out regardless of weekday); players of the first season with games are the baseline, not newcomers.
   Cohorts: share of a season's newcomers active (3+ game days) 0…12 seasons later.

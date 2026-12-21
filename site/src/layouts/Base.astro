@@ -18,8 +18,9 @@ const nav = [
   { key: 'stats', label: 'Статистика', url: href('stats/') },
 ];
 // The hub's pages keep its tab lit.
-const statsPages = ['stats', 'overview', 'records', 'tournaments', 'allstars', 'timeline', 'growth'];
+const statsPages = ['stats', 'overview', 'records', 'tournaments', 'allstars', 'timeline'];
 const adminNav = [
+  { key: 'growth', label: 'Приріст клубу', url: href('growth/') },
   { key: 'debug', label: 'Debug', url: href('debug/') },
 ];
 const site = 'Family Mafia Club';
@@ -143,7 +144,7 @@ const fullTitle = title === site ? title : `${title} · ${site}`;
     font-weight: 600; white-space: nowrap; }
   .tabs a:hover { color: var(--header-text); }
   .tabs a[hidden] { display: none; }
-  /* «Адмін ▾»: admin-only dropdown (currently just Debug). */
+  /* «Адмін ▾»: admin-only dropdown (Приріст клубу, Debug). */
   .admin-menu { position: relative; display: flex; align-items: stretch; }
   .admin-menu summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 0 14px;
     color: var(--header-muted); font-weight: 600; white-space: nowrap; }

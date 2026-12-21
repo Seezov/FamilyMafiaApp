@@ -1,5 +1,5 @@
 ---
-// Public stats page: newcomers per season and who of them stayed (rules in lib/growth.ts).
+// Admin: newcomers per season and who of them stayed (rules in lib/growth.ts).
 import Base from '../layouts/Base.astro';
 import Panel from '../components/Panel.astro';
 import Kpi from '../components/Kpi.astro';
@@ -64,7 +64,7 @@ const stayedAll = newcomers.filter((n) => n.status === 'stayed').length;
 <Base title="Приріст клубу" description="Новачки клубу по сезонах і хто з них прижився." active="growth">
   <div class="pagehead">
     <div>
-      <div class="eyebrow">Статистика</div>
+      <div class="eyebrow">Адмін</div>
       <h1 class="display">Приріст клубу</h1>
     </div>
   </div>

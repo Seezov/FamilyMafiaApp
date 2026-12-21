@@ -1,14 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadSeason, loadTournaments } from '../../lib/data';
-import { pct, ukCount } from '../../lib/format';
-import { joinNames, mostSeasons, playersIn, topRow } from '../../lib/stats-hub';
+import { loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
+import { pct } from '../../lib/format';
+import { joinNames, mostSeasons, topRow } from '../../lib/stats-hub';
 import { nameFor } from '../../lib/profiles/site';
 import { href } from '../../lib/url';
 
 const index = loadIndex();
 const records = loadRecords();
-const players = ['гравець', 'гравці', 'гравців'] as const;
 
 // Same key the records page builds for the category's default filters.
 const streaks = records.categories.find((c) => c.slug === 'streaks');
@@ -20,8 +19,6 @@ const latestEvent = [...loadAllstars().events].sort((a, b) => b.year - a.year)[0
 
 const timelines = loadPlayers().players.map((p) => ({ slug: p.slug, name: nameFor(p.slug, p.name), timeline: loadPlayer(p.slug).timeline }));
 const veteran = mostSeasons(timelines);
-const latest = index.seasons.find((s) => s.id === index.latestSeasonId);
-const active = loadSeason(index.latestSeasonId).summary?.players ?? playersIn(index.latestSeasonId, timelines.map((p) => p.timeline));
 // Same nick resolution as DataTable/PlayerName: the cell link is the player slug.
 const who = (r: NonNullable<ReturnType<typeof topRow>>) => joinNames(r.entries.map((e) => nameFor(e.link, e.name)));
 
@@ -30,14 +27,12 @@ const cards = [
     fact: streak && `Найдовша серія перемог: ${who(streak)} — ${streak.value}`, cats: true },
   { title: 'Огляд', text: 'Клуб у цифрах: ігри, гравці, баланс ролей.', url: 'overview/',
     fact: `Місто виграє ${pct(index.club.cityWR)} ігор` },
-  { title: 'Турніри', text: 'Мінікапи, бігкапи, марафони й кубки по сезонах.', url: 'tournaments/',
-    fact: prizes && `Найбільше перемог у турнірах: ${who(prizes)} — ${prizes.value}` },
+  { title: 'Мінікапи', text: 'Мінікапи, бігкапи, марафони й кубки по сезонах.', url: 'tournaments/',
+    fact: prizes && `Найбільше перемог: ${who(prizes)} — ${prizes.value}` },
   { title: 'Річні турніри', text: 'Royal Battle і Family All Stars: переможці кожного року.', url: 'allstars/',
     fact: latestEvent?.podium[0] && `Чемпіон ${latestEvent.year}: ${latestEvent.podium[0].t}` },
   { title: 'Таймлайн клубу', text: 'Хто в яких сезонах грав.', url: 'timeline/',
     fact: veteran && `Найбільше сезонів: ${joinNames(veteran.names)} — ${veteran.seasons}` },
-  { title: 'Приріст клубу', text: 'Новачки кожного сезону і хто залишився.', url: 'growth/',
-    fact: latest && active > 0 ? `${latest.title}: грали ${ukCount(active, players)}` : undefined },
 ];
 ---
 <Base title="Статистика" description="Рекорди, огляд клубу, турніри, річні турніри, таймлайн і приріст клубу." active="stats">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinNames, mostSeasons, playersIn, topRow } from './stats-hub';
+import { joinNames, mostSeasons, topRow } from './stats-hub';
 import type { SiteTable } from './types';
 
 const table = (over: Partial<SiteTable>): SiteTable => ({
@@ -59,15 +59,5 @@ describe('joinNames', () => {
     expect(joinNames(['A'])).toBe('A');
     expect(joinNames(['A', 'B'])).toBe('A і B');
     expect(joinNames(['A', 'B', 'C'])).toBe('A, B і C');
-  });
-});
-
-describe('playersIn', () => {
-  it('counts only that season with games', () => {
-    expect(playersIn(2, [
-      [{ seasonId: 1, games: 4 }, { seasonId: 2, games: 1 }],
-      [{ seasonId: 2, games: 0 }],
-      [{ seasonId: 2, games: 7 }],
-    ])).toBe(2);
   });
 });

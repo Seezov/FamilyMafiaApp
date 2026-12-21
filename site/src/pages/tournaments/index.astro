@@ -13,11 +13,11 @@ const plural = (n: number, label: string) => `${label}: ${n}`;
 const places = ['1 місце', '2 місце', '3 місце'];
 ---
 <Base
-  title="Турніри"
+  title="Мінікапи"
   description={`Турнірів: ${d.totals.tournaments}, ігор: ${d.totals.games} — мінікапи, бігкапи, марафони й кубки по сезонах.`}
   active="tournaments"
 >
-  <div class="pagehead"><h1 class="display">Турніри</h1></div>
+  <div class="pagehead"><h1 class="display">Мінікапи</h1></div>
 
   <div class="kpis">
     <Kpi label="Турніри" value={String(d.totals.tournaments)} />
