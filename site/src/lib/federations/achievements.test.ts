@@ -76,7 +76,9 @@ describe('achievements', () => {
     const out = annualEntries([
       { t: t({ tournamentId: '383', name: 'Top-10 EG Ukraine', games: [game('10'), game('99')] }) },
       { t: t({ tournamentId: '5', name: 'Ordinary Cup', games: [game('10')] }) },
-      { t: t({ fed: 'fiim', tournamentId: '3120', name: 'GRANDMASTERS 2023' }), owner: '7' },
+      { t: t({ fed: 'fiim', tournamentId: '3120', name: 'GRANDMASTERS 2023', games: [game('x')] }), owner: '7' },
+      { t: t({ fed: 'fiim', tournamentId: '2143', name: 'Masters UA 2021' }), owner: '7' }, // no games: a duplicate
+      { t: t({ tournamentId: '13', name: 'Top-10 BB Feb', games: [game('10')] }) }, // a club's monthly top
       { t: t({ fed: 'imafia', tournamentId: '9', name: 'Imafia Final 2025', games: [game('10')] }) },
     ], doc({ Braun: { eg: ['10'], fiim: ['7'] } }), slugOf);
     expect(out.map((a) => [a.fed, a.tournamentId, a.player, a.kind])).toEqual([['eg', '383', 'Braun', 'annual'], ['fiim', '3120', 'Braun', 'annual']]);

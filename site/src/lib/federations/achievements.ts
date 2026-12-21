@@ -9,7 +9,8 @@ export interface Achievement {
 
 /** Year-end tournaments of the year's best players, by name: reaching one is an achievement of its own. */
 export const ANNUAL: Record<Fed, RegExp> = {
-  eg: /top[\s-]?10|топ[\s-]?10/i,
+  // Top-10 EG Ukraine / Europe, not the clubs' monthly «Top-10 BB Feb» or «Top-10 Rocky».
+  eg: /^top[\s-]?10 (?:eg )?(?:ukraine|europe)\b/i,
   fiim: /masters/i, // Masters UA, Ukrainian Masters, MASTERS EUROPE, GRANDMASTERS
   imafia: /imafia final/i,
   mafgame: /золот(?:ая|а) дюжин|golden dozen/i,
@@ -22,7 +23,8 @@ export function annualEntries(
 ): Achievement[] {
   const out = new Map<string, Achievement>();
   for (const { t, owner } of tournaments) {
-    if (!ANNUAL[t.fed]?.test(t.name)) continue;
+    // A fiim player page without games is a listing duplicate (Masters UA 2021 vs Ukrainian Masters 2021).
+    if (!ANNUAL[t.fed]?.test(t.name) || !t.games.length) continue;
     const ids = new Set(owner ? [owner] : t.games.flatMap((g) => g.seats.flatMap((s) => (s.fedPlayerId ? [s.fedPlayerId] : []))));
     for (const player of Object.keys(doc.links)) {
       if (!(doc.links[player]?.[t.fed] ?? []).some((id) => ids.has(id))) continue;

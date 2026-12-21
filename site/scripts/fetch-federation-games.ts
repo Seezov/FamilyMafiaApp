@@ -15,6 +15,8 @@ import {
   parseEgGames, parseEgInfo, parseEgPlayer, parseFiimProfile, parseFiimUserGames, parseImafiaProfile, parseImafiaTournament,
   parseMafgameHistory, parseMafgameTournament,
 } from './federations/games-parse.ts';
+import { ANNUAL } from '../src/lib/federations/achievements.ts';
+import { day } from './federations/games-parse.ts';
 import { parseEgResults, parseFiimProfileNick, parseFiimResults, parseImafiaResults, parseMafgameResults } from './federations/results-parse.ts';
 
 const EG = 'https://api-v1.emotion.games';
@@ -108,6 +110,20 @@ export async function fetchFederationGames(o: Opts) {
       }
     } catch (e) {
       warn(`${p}: ${(e as Error).message}`);
+    }
+  }
+
+  // Year-end Top-10 of emotion.games is unrated (rank 0), so player lists leave it out: take it from the full list.
+  if ((o.feds ?? FEDS).includes('eg')) {
+    try {
+      for (const t of JSON.parse(await get(`${EG}/tournament/tournaments`)) as any[]) {
+        if (t.stage === 'finished' && ANNUAL.eg.test(String(t.name))) {
+          const file = `eg-${t.id}.json`;
+          if (!jobs.has(file)) jobs.set(file, { ref: { fed: 'eg', tournamentId: String(t.id), date: day(t.start_date) }, owner: '', file });
+        }
+      }
+    } catch (e) {
+      warn(`emotion.games tournament list: ${(e as Error).message}`);
     }
   }
 

@@ -28,6 +28,7 @@ function fakeFetch(log: string[], fail: RegExp | null = null) {
     log.push(u);
     if (fail?.test(u)) return new Response('', { status: 500 });
     if (u.includes('documents/config/federations')) return ok(fedDoc);
+    if (u.endsWith('emotion.games/tournament/tournaments')) return ok(JSON.stringify([{ id: 13, name: 'Top-10 BB Feb', stage: 'finished', start_date: '2024-03-24 10:00:00 UTC' }]));
     if (u.includes('year_points/player/112')) return ok(JSON.stringify({ tournaments: [{ id: 716, start_date: '2026-10-10T10:00:00.000Z' }] }));
     if (u.includes('json_info/716')) return ok(rx('eg-json-info-716.json'));
     if (u.includes('seating_games_tab/716')) return ok(fx('eg-games-716.json'));
