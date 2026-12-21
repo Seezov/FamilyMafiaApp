@@ -52,12 +52,10 @@ const chase = p.timeline.find((t) => t.needed);
   </div>
 
   {a.groups.length > 0 && (
-    <div>
-      <Panel title="Досягнення" note={`усього ${a.total}`} class="awards">
-        {shelves.length > 0 && <TrophyShelf shelves={shelves} />}
-        {cardGroups.length > 0 && <div class:list={{ more: shelves.length > 0 }}><AwardCards groups={cardGroups} /></div>}
-      </Panel>
-    </div>
+    <Panel title="Досягнення" note={`усього ${a.total}`} class="awards">
+      {shelves.length > 0 && <TrophyShelf shelves={shelves} />}
+      {cardGroups.length > 0 && <div class:list={{ more: shelves.length > 0 }}><AwardCards groups={cardGroups} /></div>}
+    </Panel>
   )}
 
   <div class="grid">

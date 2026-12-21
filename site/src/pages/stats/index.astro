@@ -1,8 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
+import { loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadSeason, loadTournaments } from '../../lib/data';
 import { pct, ukCount } from '../../lib/format';
-import { mostSeasons, playersIn, topRow } from '../../lib/stats-hub';
+import { joinNames, mostSeasons, playersIn, topRow } from '../../lib/stats-hub';
 import { nameFor } from '../../lib/profiles/site';
 import { href } from '../../lib/url';
 
@@ -21,21 +21,23 @@ const latestEvent = [...loadAllstars().events].sort((a, b) => b.year - a.year)[0
 const timelines = loadPlayers().players.map((p) => ({ slug: p.slug, name: nameFor(p.slug, p.name), timeline: loadPlayer(p.slug).timeline }));
 const veteran = mostSeasons(timelines);
 const latest = index.seasons.find((s) => s.id === index.latestSeasonId);
-const active = playersIn(index.latestSeasonId, timelines.map((p) => p.timeline));
+const active = loadSeason(index.latestSeasonId).summary?.players ?? playersIn(index.latestSeasonId, timelines.map((p) => p.timeline));
+// Same nick resolution as DataTable/PlayerName: the cell link is the player slug.
+const who = (r: NonNullable<ReturnType<typeof topRow>>) => joinNames(r.entries.map((e) => nameFor(e.link, e.name)));
 
 const cards = [
   { title: 'Рекорди', text: 'Найкращі показники за весь час у десятках категорій.', url: 'records/mvp/',
-    fact: streak && `Найдовша серія перемог: ${streak.name} — ${streak.value}`, cats: true },
+    fact: streak && `Найдовша серія перемог: ${who(streak)} — ${streak.value}`, cats: true },
   { title: 'Огляд', text: 'Клуб у цифрах: ігри, гравці, баланс ролей.', url: 'overview/',
     fact: `Місто виграє ${pct(index.club.cityWR)} ігор` },
   { title: 'Турніри', text: 'Мінікапи, бігкапи, марафони й кубки по сезонах.', url: 'tournaments/',
-    fact: prizes && `Найбільше перемог у турнірах: ${prizes.name} — ${prizes.value}` },
+    fact: prizes && `Найбільше перемог у турнірах: ${who(prizes)} — ${prizes.value}` },
   { title: 'Річні турніри', text: 'Royal Battle і Family All Stars: переможці кожного року.', url: 'allstars/',
     fact: latestEvent?.podium[0] && `Чемпіон ${latestEvent.year}: ${latestEvent.podium[0].t}` },
   { title: 'Таймлайн клубу', text: 'Хто в яких сезонах грав.', url: 'timeline/',
-    fact: veteran && `Найбільше сезонів: ${veteran.name} — ${veteran.seasons}` },
+    fact: veteran && `Найбільше сезонів: ${joinNames(veteran.names)} — ${veteran.seasons}` },
   { title: 'Приріст клубу', text: 'Новачки кожного сезону і хто залишився.', url: 'growth/',
-    fact: latest && `У сезоні ${latest.title} грали ${ukCount(active, players)}` },
+    fact: latest && active > 0 ? `${latest.title}: грали ${ukCount(active, players)}` : undefined },
 ];
 ---
 <Base title="Статистика" description="Рекорди, огляд клубу, турніри, річні турніри, таймлайн і приріст клубу." active="stats">
@@ -68,6 +70,7 @@ const cards = [
   .card:hover { border-color: var(--city); }
   .card > a.main::after { content: ''; position: absolute; inset: 0; }
   .card:has(a.main:focus-visible) { outline: 2px solid var(--city); outline-offset: 2px; }
+  .main:focus-visible { outline: none; }
   .main { display: grid; gap: 8px; color: inherit; text-decoration: none; }
   .name { font-size: 22px; }
   .text { color: var(--muted); }

@@ -1,5 +1,5 @@
 ---
-// Admin: every player × every season, shaded by rated games played that season.
+// Public stats page: every player × every season, shaded by rated games played that season.
 import Base from '../layouts/Base.astro';
 import Panel from '../components/Panel.astro';
 import { loadGames, loadIndex, loadPlayer, loadPlayers } from '../lib/data';
@@ -42,7 +42,7 @@ const cols = `grid-template-columns: var(--name-w) repeat(${seasons.length}, var
 <Base title="Таймлайн клубу" description="Хто й скільки грав у кожному сезоні клубу." active="timeline">
   <div class="pagehead">
     <div>
-      <div class="eyebrow">Адмін</div>
+      <div class="eyebrow">Статистика</div>
       <h1 class="display">Таймлайн клубу</h1>
     </div>
   </div>
