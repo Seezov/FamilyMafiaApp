@@ -6,6 +6,7 @@ import { fetchFederationGames } from './fetch-federation-games.ts';
 import { politeGet } from './federations/http.ts';
 
 const fx = (f: string) => fs.readFileSync(new URL(`./federations/fixtures/games/${f}`, import.meta.url), 'utf8');
+const rx = (f: string) => fs.readFileSync(new URL(`./federations/fixtures/results/${f}`, import.meta.url), 'utf8');
 const ok = (body: string) => new Response(body, { status: 200 });
 const page = (props: object) => `<div id="app" data-page="${JSON.stringify({ props }).replace(/"/g, '&quot;')}"></div>`;
 
@@ -28,10 +29,12 @@ function fakeFetch(log: string[], fail: RegExp | null = null) {
     if (fail?.test(u)) return new Response('', { status: 500 });
     if (u.includes('documents/config/federations')) return ok(fedDoc);
     if (u.includes('year_points/player/112')) return ok(JSON.stringify({ tournaments: [{ id: 716, start_date: '2026-10-10T10:00:00.000Z' }] }));
-    if (u.includes('json_info/716')) return ok(fx('eg-info-716.json'));
+    if (u.includes('json_info/716')) return ok(rx('eg-json-info-716.json'));
     if (u.includes('seating_games_tab/716')) return ok(fx('eg-games-716.json'));
     if (u.endsWith('imafia.org/u/5057')) return ok('<tr><td>26/09/2026</td>\n<td><a href="/tournament/1760">x</a></td>');
-    if (u.endsWith('imafia.org/tournament/1760')) return ok(fx('imafia-tournament-1760.html'));
+    if (u.endsWith('imafia.org/tournament/1760')) return ok(rx('imafia-tournament-1760.html'));
+    if (u.endsWith('fiim.world/tournaments/1479')) return ok(rx('fiim-tournament-1479.html'));
+    if (u.endsWith('mafgame.org/tournaments/842/results')) return ok(rx('mafgame-results-842.html'));
     if (u.endsWith('fiim.world/user/14478/show')) return ok(fx('fiim-user-14478.html'));
     if (u.endsWith('fiim.world/user/14478/games/1479')) return ok(fx('fiim-games-14478-1479.html'));
     if (u.endsWith('mafgame.org/user/3041/view')) return ok(page({ history: [{ id: 842, start_date: '2026-06-06' }] }));
@@ -107,5 +110,46 @@ describe('fetchFederationGames', () => {
     expect(r.fetched).toBe(0);
     expect(r.left).toBeGreaterThan(0);
     expect(r.lines.join('\n')).toMatch(/budget/);
+  });
+
+  describe('results', () => {
+    const rfiles = ['eg-716.json', 'fiim-1479.json', 'imafia-1760.json', 'mafgame-842.json'];
+    const rDir = (dir: string) => path.join(dir, 'r');
+
+    it('writes one results file per tournament and the fiim nick', async () => {
+      const dir = tmp();
+      const r = await run(dir, []);
+      expect(fs.readdirSync(rDir(dir)).sort()).toEqual(rfiles);
+      expect(JSON.parse(fs.readFileSync(path.join(rDir(dir), 'eg-716.json'), 'utf8'))).toMatchObject({ fed: 'eg', tournamentId: '716' });
+      expect(JSON.parse(fs.readFileSync(path.join(dir, 'p', 'fiim-14478.json'), 'utf8'))).toEqual({ nick: expect.any(String) });
+      expect(r.lines.join('\n')).toMatch(/results: 4 fetched, 0 cached/);
+    });
+
+    it('does not fetch the fiim profile twice', async () => {
+      const log: string[] = [];
+      await run(tmp(), log);
+      expect(log.filter((u) => u.endsWith('fiim.world/user/14478/show'))).toHaveLength(1);
+    });
+
+    it('skips settled cached results, refetches unsettled or unreadable ones', async () => {
+      const dir = tmp();
+      await run(dir, []);
+      fs.writeFileSync(path.join(rDir(dir), 'imafia-1760.json'), '{broken');
+      const f = path.join(rDir(dir), 'eg-716.json');
+      fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), date: '2026-10-27' }));
+      const log: string[] = [];
+      const r = await run(dir, log);
+      expect(log.filter((u) => /tournaments\/1479|tournaments\/842\/results/.test(u))).toEqual([]);
+      expect(log.some((u) => u.endsWith('imafia.org/tournament/1760'))).toBe(true);
+      expect(log.some((u) => u.includes('json_info/716'))).toBe(true);
+      expect(r.lines.join('\n')).toMatch(/results: 2 fetched, 2 cached/);
+    });
+
+    it('a results page that fails to parse is a warning', async () => {
+      const dir = tmp();
+      const r = await fetchFederationGames({ fetch: fakeFetch([], /fiim\.world\/tournaments/), cacheDir: dir, budgetMs: 60_000, now: new Date('2026-10-28'), log: () => {}, delayMs: 0 });
+      expect(fs.readdirSync(rDir(dir))).toHaveLength(3);
+      expect(r.warnings).toBeGreaterThan(0);
+    });
   });
 });

@@ -1,17 +1,19 @@
 // Nightly CI step (web.yml, schedule or "Run workflow" with federations): downloads the games of every tournament
-// played by a profile confirmed on /federations/edit/ into a cache directory (kept in the GitHub Actions cache).
+// played by a profile confirmed on /federations/edit/ (and each tournament's results, plus fiim nicks) into a cache
+// directory (kept in the GitHub Actions cache).
 // A tournament that ended more than two days ago is never fetched again. Never fails: problems are warnings.
 // `cd site && node scripts/fetch-federation-games.ts` (FED_CACHE_DIR, FED_BUDGET_MIN).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FEDS, type Fed } from '../src/lib/federations/core.ts';
-import type { FedTournament, TournamentRef } from '../src/lib/federations/games.ts';
+import type { FedResults, FedTournament, TournamentRef } from '../src/lib/federations/games.ts';
 import { FED_DOC_URL, fedDocFromRest, politeGet } from './federations/http.ts';
 import {
   parseEgGames, parseEgInfo, parseEgPlayer, parseFiimProfile, parseFiimUserGames, parseImafiaProfile, parseImafiaTournament,
   parseMafgameHistory, parseMafgameTournament,
 } from './federations/games-parse.ts';
+import { parseEgResults, parseFiimProfileNick, parseFiimResults, parseImafiaResults, parseMafgameResults } from './federations/results-parse.ts';
 
 const EG = 'https://api-v1.emotion.games';
 /** Days after its last day before a tournament's results count as final. */
@@ -26,8 +28,11 @@ export async function fetchFederationGames(o: Opts) {
   const get = (url: string) => politeGet(o.fetch, url, { delayMs: o.delayMs ?? 300 });
   const over = () => Date.now() - start >= o.budgetMs;
   const tDir = path.join(o.cacheDir, 't');
-  fs.mkdirSync(tDir, { recursive: true });
+  const rDir = path.join(o.cacheDir, 'r');
+  const pDir = path.join(o.cacheDir, 'p');
+  for (const d of [tDir, rDir, pDir]) fs.mkdirSync(d, { recursive: true });
   const r = { fetched: 0, skipped: 0, left: 0, warnings: 0 };
+  const res = { fetched: 0, skipped: 0 };
   const warn = (s: string) => {
     r.warnings++;
     o.log(`fetch-federation-games: WARNING ${s}`);
@@ -47,7 +52,15 @@ export async function fetchFederationGames(o: Opts) {
     switch (fed) {
       case 'eg': return parseEgPlayer(JSON.parse(await get(`${EG}/year_points/player/${id}`)));
       case 'imafia': return parseImafiaProfile(await get(`https://imafia.org/u/${id}`));
-      case 'fiim': return parseFiimProfile(await get(`https://fiim.world/user/${id}/show`), id);
+      case 'fiim': {
+        const html = await get(`https://fiim.world/user/${id}/show`);
+        try {
+          fs.writeFileSync(path.join(pDir, `fiim-${id}.json`), JSON.stringify({ nick: parseFiimProfileNick(html) }));
+        } catch (e) {
+          warn(`fiim-${id} nick: ${(e as Error).message}`);
+        }
+        return parseFiimProfile(html, id);
+      }
       case 'mafgame': return parseMafgameHistory(await get(`https://mafgame.org/user/${id}/view`));
     }
   };
@@ -62,6 +75,15 @@ export async function fetchFederationGames(o: Opts) {
       case 'fiim': return parseFiimUserGames(await get(`https://fiim.world/user/${owner}/games/${id}`), id, owner, ref.date ?? '');
       case 'mafgame': return parseMafgameTournament(
         await get(`https://mafgame.org/tournaments/${id}/game_results`), await get(`https://mafgame.org/tournaments/${id}/participants`));
+    }
+  };
+
+  const fetchResults = async ({ fed, tournamentId: id }: TournamentRef): Promise<FedResults> => {
+    switch (fed) {
+      case 'eg': return parseEgResults(JSON.parse(await get(`${EG}/tournament/tournaments/json_info/${id}`)));
+      case 'imafia': return parseImafiaResults(await get(`https://imafia.org/tournament/${id}`), id);
+      case 'fiim': return parseFiimResults(await get(`https://fiim.world/tournaments/${id}`), id);
+      case 'mafgame': return parseMafgameResults(await get(`https://mafgame.org/tournaments/${id}/results`), id);
     }
   };
 
@@ -107,8 +129,31 @@ export async function fetchFederationGames(o: Opts) {
       warn(`${job.file}: ${(e as Error).message}`);
     }
   }
+
+  // Results are per tournament; fiim jobs are per (tournament, user).
+  const tournaments = new Map<string, TournamentRef>();
+  for (const { ref } of jobs.values()) tournaments.set(`${ref.fed}-${ref.tournamentId}`, ref);
+  for (const [key, ref] of tournaments) {
+    const file = path.join(rDir, `${key}.json`);
+    try {
+      if ((JSON.parse(fs.readFileSync(file, 'utf8')) as FedResults).date < settled) {
+        res.skipped++;
+        continue;
+      }
+    } catch { /* missing or unreadable: fetch */ }
+    if (over()) {
+      r.left++;
+      continue;
+    }
+    try {
+      fs.writeFileSync(file, JSON.stringify(await fetchResults(ref)));
+      res.fetched++;
+    } catch (e) {
+      warn(`results ${key}: ${(e as Error).message}`);
+    }
+  }
   if (r.left) o.log(`fetch-federation-games: time budget reached, ${r.left} profiles/tournaments left for the next run`);
-  o.log(`fetch-federation-games: ${profiles.size} profiles, ${jobs.size} tournaments: ${r.fetched} fetched, ${r.skipped} cached, ${r.left} left, ${r.warnings} warnings`);
+  o.log(`fetch-federation-games: ${profiles.size} profiles, ${jobs.size} tournaments: ${r.fetched} fetched, ${r.skipped} cached, ${r.left} left, ${r.warnings} warnings; results: ${res.fetched} fetched, ${res.skipped} cached`);
   return r;
 }
 
