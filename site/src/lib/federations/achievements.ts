@@ -1,5 +1,5 @@
 // Federation tournament podiums and nominations of linked roster players (/federations/achievements/).
-import { normNick, type Fed, type FedDoc } from './core.ts';
+import { nickVariants, normNick, type Fed, type FedDoc } from './core.ts';
 import type { FedPerson, FedResults } from './games.ts';
 
 export interface Achievement {
@@ -9,14 +9,19 @@ export interface Achievement {
 
 export function achievements(
   results: FedResults[], doc: FedDoc, fiimNicks: Record<string, string>, slugOf: (player: string) => string | undefined,
+  today: string,
 ): Achievement[] {
   const out: Achievement[] = [];
   for (const r of results) {
+    // A tournament that is still running (or has no date) has only a partial standing.
+    if (!r.date || r.date >= today) continue;
     // fiim pages mix languages, so a nick is only a fallback for a person without an id.
     const owner = (p: FedPerson): string | undefined => Object.keys(doc.links).find((player) => {
       const ids = doc.links[player]?.[r.fed] ?? [];
       if (p.id) return ids.includes(p.id);
-      return r.fed === 'fiim' && ids.some((id) => fiimNicks[id] && normNick(fiimNicks[id]) === normNick(p.nick));
+      if (r.fed !== 'fiim') return false;
+      const keys = new Set(nickVariants(p.nick).map(normNick));
+      return ids.some((id) => fiimNicks[id] && nickVariants(fiimNicks[id]).some((v) => keys.has(normNick(v))));
     });
     const add = (p: FedPerson, a: Pick<Achievement, 'kind' | 'place' | 'title' | 'team'>) => {
       const player = owner(p);

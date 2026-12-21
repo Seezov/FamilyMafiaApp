@@ -18,6 +18,8 @@ import { parseEgResults, parseFiimProfileNick, parseFiimResults, parseImafiaResu
 const EG = 'https://api-v1.emotion.games';
 /** Days after its last day before a tournament's results count as final. */
 const SETTLE_DAYS = 2;
+/** A settled tournament whose results are still empty after this long never gets any. */
+const EMPTY_GIVE_UP_DAYS = 30;
 
 // left: profiles and tournaments the time budget did not reach.
 type Opts = { fetch: typeof fetch; cacheDir: string; budgetMs: number; now: Date; log: (s: string) => void; delayMs?: number };
@@ -106,6 +108,8 @@ export async function fetchFederationGames(o: Opts) {
   }
 
   const settled = new Date(o.now.getTime() - SETTLE_DAYS * 86400000).toISOString().slice(0, 10);
+  const today = o.now.toISOString().slice(0, 10);
+  const giveUp = new Date(o.now.getTime() - EMPTY_GIVE_UP_DAYS * 86400000).toISOString().slice(0, 10);
   for (const job of jobs.values()) {
     const file = path.join(tDir, job.file);
     if (fs.existsSync(file)) {
@@ -136,9 +140,11 @@ export async function fetchFederationGames(o: Opts) {
   for (const [key, ref] of tournaments) {
     const file = path.join(rDir, `${key}.json`);
     try {
-      const c = JSON.parse(fs.readFileSync(file, 'utf8')) as FedResults;
-      // Late-published results (e.g. mafgame stats null for days) parse empty: ask again.
-      if (c.date && c.date < settled && (c.personal.length || c.teams.length || c.nominations.length)) {
+      const c = JSON.parse(fs.readFileSync(file, 'utf8')) as FedResults & { fetchedAt?: string };
+      // A file fetched before the tournament ended holds a partial standing; one without fetchedAt predates the field.
+      // Late-published results (e.g. mafgame stats null for days) parse empty: ask again, but not forever.
+      const filled = c.personal.length || c.teams.length || c.nominations.length;
+      if (c.date && c.date < settled && c.fetchedAt && c.fetchedAt > c.date && (filled || c.date < giveUp)) {
         res.skipped++;
         continue;
       }
@@ -148,7 +154,7 @@ export async function fetchFederationGames(o: Opts) {
       continue;
     }
     try {
-      fs.writeFileSync(file, JSON.stringify(await fetchResults(ref)));
+      fs.writeFileSync(file, JSON.stringify({ ...(await fetchResults(ref)), fetchedAt: today }));
       res.fetched++;
     } catch (e) {
       warn(`results ${key}: ${(e as Error).message}`);

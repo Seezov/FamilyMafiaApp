@@ -151,7 +151,7 @@ describe('fetchFederationGames', () => {
       const f = path.join(rDir(dir), 'imafia-1760.json');
       const good = JSON.parse(fs.readFileSync(f, 'utf8'));
       expect(good.personal.length + good.teams.length + good.nominations.length).toBeGreaterThan(0);
-      fs.writeFileSync(f, JSON.stringify({ ...good, personal: [], teams: [], nominations: [] }));
+      fs.writeFileSync(f, JSON.stringify({ ...good, date: '2026-10-20', personal: [], teams: [], nominations: [] }));
       const g = path.join(rDir(dir), 'eg-716.json');
       fs.writeFileSync(g, JSON.stringify({ ...JSON.parse(fs.readFileSync(g, 'utf8')), date: '' }));
       const log: string[] = [];
@@ -159,6 +159,40 @@ describe('fetchFederationGames', () => {
       expect(log.some((u) => u.endsWith('imafia.org/tournament/1760'))).toBe(true);
       expect(log.some((u) => u.includes('json_info/716'))).toBe(true);
       expect(r.lines.join('\n')).toMatch(/results: 2 fetched, 2 cached/);
+    });
+
+    it('refetches results stored before the tournament ended or without fetchedAt', async () => {
+      const dir = tmp();
+      await run(dir, []);
+      const edit = (name: string, patch: object, drop?: string) => {
+        const f = path.join(rDir(dir), name);
+        const c = { ...JSON.parse(fs.readFileSync(f, 'utf8')), ...patch };
+        if (drop) delete c[drop];
+        fs.writeFileSync(f, JSON.stringify(c));
+      };
+      edit('eg-716.json', { fetchedAt: '2026-10-10' }); // fetched mid-tournament (date 2026-10-11)
+      edit('imafia-1760.json', {}, 'fetchedAt'); // written before the field existed
+      const log: string[] = [];
+      const r = await run(dir, log);
+      expect(log.some((u) => u.includes('json_info/716'))).toBe(true);
+      expect(log.some((u) => u.endsWith('imafia.org/tournament/1760'))).toBe(true);
+      expect(r.lines.join('\n')).toMatch(/results: 2 fetched, 2 cached/);
+      expect(JSON.parse(fs.readFileSync(path.join(rDir(dir), 'eg-716.json'), 'utf8')).fetchedAt).toBe('2026-10-28');
+    });
+
+    it('gives up on empty results 30 days after the tournament', async () => {
+      const dir = tmp();
+      await run(dir, []);
+      const f = path.join(rDir(dir), 'imafia-1760.json');
+      const empty = { ...JSON.parse(fs.readFileSync(f, 'utf8')), personal: [], teams: [], nominations: [] };
+      fs.writeFileSync(f, JSON.stringify({ ...empty, date: '2026-09-27' })); // 31 days before now
+      const log: string[] = [];
+      await run(dir, log);
+      expect(log.some((u) => u.endsWith('imafia.org/tournament/1760'))).toBe(false);
+      fs.writeFileSync(f, JSON.stringify({ ...empty, date: '2026-09-29' })); // 29 days
+      const log2: string[] = [];
+      await run(dir, log2);
+      expect(log2.some((u) => u.endsWith('imafia.org/tournament/1760'))).toBe(true);
     });
 
     it('a results page that fails to parse is a warning', async () => {

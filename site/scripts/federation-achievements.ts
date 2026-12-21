@@ -18,14 +18,21 @@ export async function buildFederationAchievements(o: Opts) {
   let items: Achievement[] = [];
   try {
     const doc = fedDocFromRest(JSON.parse(await politeGet(o.fetch, FED_DOC_URL, { delayMs: 0 })));
-    const results = jsonFiles(path.join(o.cacheDir, 'r')).map((f) => readJson<FedResults>(o.cacheDir, 'r', f));
+    const results: FedResults[] = [];
+    for (const f of jsonFiles(path.join(o.cacheDir, 'r'))) {
+      try {
+        results.push(readJson<FedResults>(o.cacheDir, 'r', f));
+      } catch (e) {
+        o.log(`federation-achievements: WARNING r/${f}: ${(e as Error).message} — skipped`);
+      }
+    }
     const fiimNicks: Record<string, string> = {};
     for (const f of jsonFiles(path.join(o.cacheDir, 'p'))) {
       const m = f.match(/^fiim-(.+)\.json$/);
       if (m) fiimNicks[m[1]] = readJson<{ nick: string }>(o.cacheDir, 'p', f).nick;
     }
     const slugs = new Map((readJson<{ players: { name: string; slug?: string }[] }>(o.dataDir, 'players.json').players).map((p) => [p.name, p.slug]));
-    items = achievements(results, doc, fiimNicks, (name) => slugs.get(name));
+    items = achievements(results, doc, fiimNicks, (name) => slugs.get(name), o.now.slice(0, 10));
     o.log(`federation-achievements: ${items.length} achievements from ${results.length} tournaments`);
   } catch (e) {
     o.log(`federation-achievements: WARNING ${(e as Error).message} — building without achievements`);

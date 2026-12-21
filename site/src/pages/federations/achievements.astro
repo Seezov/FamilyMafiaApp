@@ -9,9 +9,11 @@ import { TOURNAMENT_URL } from '../../lib/federations/render';
 import type { Achievement } from '../../lib/federations/achievements';
 
 const { items } = loadFedAchievements();
-const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const fmtDate = (d: string) => !d ? '—' : new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const what = (a: Achievement) =>
-  a.kind === 'nomination' ? (a.title ?? '') : a.kind === 'team' ? `${a.place} місце · команда ${a.team}` : `${a.place} місце`;
+  a.kind === 'nomination' ? (a.title ?? '') : a.kind === 'team' ? `${a.place} місце${a.team ? ` · команда ${a.team}` : ''}` : `${a.place} місце`;
+// The results page lists the final standing; TOURNAMENT_URL's mafgame link is the games page.
+const tournamentUrl = (a: Achievement) => a.fed === 'mafgame' ? `https://mafgame.org/tournaments/${a.tournamentId}/results` : TOURNAMENT_URL[a.fed](a.tournamentId);
 ---
 <Base title="Турнірні досягнення" description="Призові місця й номінації гравців клубу на турнірах федерацій." active="achievements">
   <div class="pagehead">
@@ -33,7 +35,7 @@ const what = (a: Achievement) =>
               {rows.map((a) => (
                 <tr>
                   <td>{fmtDate(a.date)}</td>
-                  <td><a href={TOURNAMENT_URL[fed](a.tournamentId)} rel="noopener">{a.tournament}</a></td>
+                  <td><a href={tournamentUrl(a)} rel="noopener">{a.tournament || `Турнір ${a.tournamentId}`}</a></td>
                   <td>{a.slug ? <PlayerName slug={a.slug} name={a.player} /> : a.player}</td>
                   <td>{what(a)}</td>
                 </tr>

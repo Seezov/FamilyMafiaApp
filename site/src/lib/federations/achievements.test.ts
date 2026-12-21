@@ -3,6 +3,7 @@ import type { FedDoc } from './core';
 import type { FedResults } from './games';
 import { achievements } from './achievements';
 
+const TODAY = '2026-06-10';
 const slugOf = (p: string) => p.toLowerCase();
 const res = (o: Partial<FedResults>): FedResults => ({ fed: 'eg', tournamentId: '1', name: 'Cup', date: '2026-05-01', personal: [], teams: [], nominations: [], ...o });
 const doc = (links: FedDoc['links']): FedDoc => ({ links, rejected: {} });
@@ -14,7 +15,7 @@ describe('achievements', () => {
       teams: [{ place: 3, name: 'Wolves', members: [{ id: '10', nick: 'x' }] }],
       nominations: [{ id: '10', nick: 'x', title: 'Best Don' }],
     });
-    const out = achievements([r], doc({ Braun: { eg: ['10'] } }), {}, slugOf);
+    const out = achievements([r], doc({ Braun: { eg: ['10'] } }), {}, slugOf, TODAY);
     expect(out.map((a) => [a.kind, a.place, a.title, a.team, a.player, a.slug])).toEqual([
       ['personal', 1, undefined, undefined, 'Braun', 'braun'],
       ['team', 3, undefined, 'Wolves', 'Braun', 'braun'],
@@ -24,24 +25,39 @@ describe('achievements', () => {
 
   it('matches fiim people without an id by nick', () => {
     const r = res({ fed: 'fiim', personal: [{ nick: 'БРАУН', place: 2 }, { nick: 'Other', place: 3 }] });
-    const out = achievements([r], doc({ Braun: { fiim: ['7'] } }), { '7': 'Браун' }, slugOf);
+    const out = achievements([r], doc({ Braun: { fiim: ['7'] } }), { '7': 'Браун' }, slugOf, TODAY);
     expect(out).toHaveLength(1);
     expect(out[0].place).toBe(2);
   });
 
   it('does not nick-match other federations', () => {
     const r = res({ personal: [{ nick: 'Braun', place: 1 }] });
-    expect(achievements([r], doc({ Braun: { eg: ['10'] } }), { '10': 'Braun' }, slugOf)).toEqual([]);
+    expect(achievements([r], doc({ Braun: { eg: ['10'] } }), { '10': 'Braun' }, slugOf, TODAY)).toEqual([]);
   });
 
   it('gives one row when two linked profiles of a federation are in the same result', () => {
     const r = res({ personal: [{ id: '10', nick: 'a', place: 1 }, { id: '11', nick: 'b', place: 1 }] });
-    expect(achievements([r], doc({ Braun: { eg: ['10', '11'] } }), {}, slugOf)).toHaveLength(1);
+    expect(achievements([r], doc({ Braun: { eg: ['10', '11'] } }), {}, slugOf, TODAY)).toHaveLength(1);
   });
 
   it('sorts newest first', () => {
     const a = res({ tournamentId: '1', date: '2026-01-01', personal: [{ id: '10', nick: 'x', place: 1 }] });
     const b = res({ tournamentId: '2', date: '2026-06-01', personal: [{ id: '10', nick: 'x', place: 2 }] });
-    expect(achievements([a, b], doc({ Braun: { eg: ['10'] } }), {}, slugOf).map((x) => x.tournamentId)).toEqual(['2', '1']);
+    expect(achievements([a, b], doc({ Braun: { eg: ['10'] } }), {}, slugOf, TODAY).map((x) => x.tournamentId)).toEqual(['2', '1']);
+  });
+
+  it('matches a fiim nick by its bracket part either way round', () => {
+    const r = res({ fed: 'fiim', personal: [{ nick: 'Braun (Браун)', place: 1 }] });
+    const out = achievements([r], doc({ Braun: { fiim: ['7'] } }), { '7': 'Браун' }, slugOf, TODAY);
+    expect(out).toHaveLength(1);
+    const r2 = res({ fed: 'fiim', personal: [{ nick: 'Браун', place: 1 }] });
+    expect(achievements([r2], doc({ Braun: { fiim: ['7'] } }), { '7': 'Braun (Браун)' }, slugOf, TODAY)).toHaveLength(1);
+  });
+
+  it('skips results of a tournament that is not over: no date, today or later', () => {
+    const row = [{ id: '10', nick: 'x', place: 1 }];
+    const rs = [res({ tournamentId: '1', date: '', personal: row }), res({ tournamentId: '2', date: TODAY, personal: row }),
+      res({ tournamentId: '3', date: '2026-06-11', personal: row }), res({ tournamentId: '4', date: '2026-06-09', personal: row })];
+    expect(achievements(rs, doc({ Braun: { eg: ['10'] } }), {}, slugOf, TODAY).map((x) => x.tournamentId)).toEqual(['4']);
   });
 });
