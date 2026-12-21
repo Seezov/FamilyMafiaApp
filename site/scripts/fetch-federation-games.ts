@@ -2,7 +2,9 @@
 // played by a profile confirmed on /federations/edit/ (and each tournament's results, plus fiim nicks) into a cache
 // directory (kept in the GitHub Actions cache).
 // A tournament that ended more than two days ago is never fetched again. Never fails: problems are warnings.
-// `cd site && node scripts/fetch-federation-games.ts` (FED_CACHE_DIR, FED_BUDGET_MIN).
+// `cd site && node scripts/fetch-federation-games.ts` (FED_CACHE_DIR, FED_BUDGET_MIN, FED_ONLY=eg,imafia).
+// fiim blocks CI (Cloudflare 403) and the club no longer plays there: its history was fetched once from a home
+// machine into fiim-history/ (FED_ONLY=fiim FED_CACHE_DIR=fiim-history), which CI copies into the cache.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +24,7 @@ const SETTLE_DAYS = 2;
 const EMPTY_GIVE_UP_DAYS = 30;
 
 // left: profiles and tournaments the time budget did not reach.
-type Opts = { fetch: typeof fetch; cacheDir: string; budgetMs: number; now: Date; log: (s: string) => void; delayMs?: number };
+type Opts = { fetch: typeof fetch; cacheDir: string; budgetMs: number; now: Date; log: (s: string) => void; delayMs?: number; feds?: readonly Fed[] };
 type Job = { ref: TournamentRef; owner: string; file: string };
 
 export async function fetchFederationGames(o: Opts) {
@@ -48,7 +50,7 @@ export async function fetchFederationGames(o: Opts) {
     return r;
   }
   const profiles = new Set<string>();
-  for (const feds of Object.values(doc.links)) for (const f of FEDS) for (const id of feds[f] ?? []) profiles.add(`${f}:${id}`);
+  for (const feds of Object.values(doc.links)) for (const f of o.feds ?? FEDS) for (const id of feds[f] ?? []) profiles.add(`${f}:${id}`);
 
   const listOf = async (fed: Fed, id: string): Promise<TournamentRef[]> => {
     switch (fed) {
@@ -172,5 +174,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     budgetMs: Number(process.env.FED_BUDGET_MIN ?? 12) * 60_000,
     now: new Date(),
     log: console.log,
+    feds: process.env.FED_ONLY ? (process.env.FED_ONLY.split(',') as Fed[]) : undefined,
   });
 }

@@ -63,6 +63,14 @@ describe('fetchFederationGames', () => {
     expect(r).toMatchObject({ fetched: 4, skipped: 0, left: 0 });
   });
 
+  it('fetches only the federations it is given', async () => {
+    const dir = tmp();
+    const log: string[] = [];
+    await run(dir, log, { feds: ['fiim'] });
+    expect(fs.readdirSync(path.join(dir, 't'))).toEqual(['fiim-1479-u14478.json']);
+    expect(log.filter((u) => !/fiim|config\/federations/.test(u))).toEqual([]);
+  });
+
   it('never refetches a finished tournament', async () => {
     const dir = tmp();
     await run(dir, []);

@@ -63,12 +63,18 @@ jobs:
           key: fedgames-${{ github.run_id }}
           restore-keys: fedgames-
 
+      # fiim blocks CI (Cloudflare 403) and the club stopped playing there: its history is in the repo.
+      - name: Add fiim history
+        run: mkdir -p site/.fedgames && cp -R site/fiim-history/. site/.fedgames/
+
       # Never blocks the deploy: a stuck or broken federation site leaves the last cache in place.
       - name: Fetch federation games
         if: github.event_name == 'schedule' || inputs.federations
         timeout-minutes: 15
         continue-on-error: true
         working-directory: site
+        env:
+          FED_ONLY: eg,imafia,mafgame
         run: node scripts/fetch-federation-games.ts
 
       - name: Save federation games cache

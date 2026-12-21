@@ -163,7 +163,9 @@ Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbu
   runs `site/scripts/fetch-federation-games.ts`: it downloads every tournament of every linked profile into `site/.fedgames/`
   (gitignored, kept in the Actions cache `fedgames-*` saved on master; other builds restore it), skips tournaments that
   ended more than two days ago and are cached, and stops after `FED_BUDGET_MIN` (12) minutes — a cold cache fills over
-  a night or two. Every build runs `scripts/federation-games.ts` (cache + `data/games/*.json` + live `config/federations`
+  a night or two. fiim is frozen: it answers CI with 403 (Cloudflare) and the club no longer plays there, so CI fetches
+  `FED_ONLY=eg,imafia,mafgame` and copies the one-off home fetch `site/fiim-history/` (`FED_ONLY=fiim
+  FED_CACHE_DIR=fiim-history`) into the cache. Every build runs `scripts/federation-games.ts` (cache + `data/games/*.json` + live `config/federations`
   → `data/federation_games.json`): a game whose 10 seats (player + role) all match a club rating game is a duplicate at
   any date; 7–9 matching seats within ±3 days of the tournament is a possible duplicate, left out until an admin decides on
   `/federations/edit/` (`config/federations.gameDecisions`, the save bumps `meta/state`); the same game on two federations
