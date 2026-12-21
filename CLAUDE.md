@@ -78,7 +78,8 @@ Bundled seasons from `assets/raw/*.json`. Remote seasons from Google Sheets API 
 ## Web site
 
 Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbun) by `.github/workflows/web.yml`
-(push to `master`, nightly, or "Run workflow").
+(push to `master`, nightly, or "Run workflow"). `flutter test` runs in its own parallel job (`flutter-test`): the
+deploy does not wait for it, so check that job for red after a Dart change. `site/node_modules` is cached by lockfile.
 
 - The site is a static Astro project in `site/`, **not** the Flutter web build. Its data is
   JSON computed by the app's own providers: `tool/export_site_data_test.dart` loads every

@@ -43,16 +43,20 @@ jobs:
           SHEETS_API_KEY: ${{ secrets.SHEETS_API_KEY }}
           REMOTE_CONFIG_URL: https://raw.githubusercontent.com/Seezov/FamilyMafiaApp/master/remote_config.json
 
-      - run: flutter test
-
       - name: Export site data
         run: flutter test tool/export_site_data_test.dart
 
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: site/package-lock.json
+
+      # node_modules itself, so an unchanged lockfile skips `npm ci` (~20 s).
+      - name: Restore node_modules
+        id: nodemods
+        uses: actions/cache@v4
+        with:
+          path: site/node_modules
+          key: node-modules-24-${{ hashFiles('site/package-lock.json') }}
 
       # Federation tournament games: only the nightly run (or a manual run with `federations`) fetches; it saves
       # the cache on master, which every branch can restore. Other builds reuse the last cache.
@@ -90,7 +94,7 @@ jobs:
       - name: Build site
         working-directory: site
         run: |
-          npm ci
+          [ "${{ steps.nodemods.outputs.cache-hit }}" = true ] || npm ci
           npm run check
           npm test
           npm run build
@@ -98,6 +102,26 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
+
+  # The app's tests, beside the build: a red run still shows, but the site does not wait ~70 s for them.
+  flutter-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.4'
+          channel: stable
+          cache: true
+      - run: echo '{}' > assets/.env.json
+      - run: flutter pub get
+      - name: Snapshot remote seasons from Google Sheets
+        run: dart run tool/prefetch_seasons.dart
+        env:
+          SHEETS_API_KEY: ${{ secrets.SHEETS_API_KEY }}
+          REMOTE_CONFIG_URL: https://raw.githubusercontent.com/Seezov/FamilyMafiaApp/master/remote_config.json
+      - run: flutter test
 
   deploy:
     needs: build
