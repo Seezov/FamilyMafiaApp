@@ -27,6 +27,8 @@ export function parseEgResults(j: any): FedResults {
     personal: byPlace('place').map((p) => ({ ...person(p.id, p.nickname), place: p.place })),
     teams: [...teams.values()],
     nominations: EG_NOMINATIONS.flatMap(([flag, title]) => ps.filter((p) => p[flag]).map((p) => ({ ...person(p.id, p.nickname), title }))),
+    // rank = category, 0 for unrated; type_id 2 = series stage or semifinal, 4 = its final.
+    rated: Number(j.info?.rank) > 0, stage: Number(j.info?.type_id) === 2,
   };
 }
 
@@ -62,14 +64,19 @@ export function parseImafiaResults(html: string, id: string): FedResults {
     const members = [...r.matchAll(/<a href="\/u\/(\d+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => person(m[1], text(m[2])));
     return place >= 1 && place <= 3 ? [{ place, name, members }] : [];
   });
-  return { fed: 'imafia', tournamentId: id, name: t.name, date: t.dateTo, personal, teams, nominations };
+  // A stage («Серія») has no «Рівень» row; its «Головний турнір» row shows the parent's level image instead.
+  const rated = /levels\/level_\d/.test(html);
+  const stage = /<td>Тип турніра<\/td>\s*<td>Серія<\/td>/.test(html);
+  return { fed: 'imafia', tournamentId: id, name: t.name, date: t.dateTo, personal, teams, nominations, rated, stage };
 }
 
 // fiim.world — HTML. The page serves Russian or Ukrainian (stat labels, headings), so every label is matched in both.
 const FIIM_STATS: [RegExp, string][] = [
   [/красн|червон/i, 'Кращий червоний'], [/чёрн|черн|чорн/i, 'Кращий чорний'], [/убива|вбива/i, 'Найвбиваніший'], [/игрок|гравець/i, 'MVP'],
 ];
-const fiimNick = (cell: string) => text(cell).replace(/^\[\d+\]\s*/, '');
+// «[27] Малина» (reg number, as in the players pane); pages before 2020 print «23 Malina», a code that is not.
+const FIIM_REG = /^\s*\[?(\d+)\]?\s+(?=\S)/;
+const fiimNick = (cell: string) => text(cell).replace(FIIM_REG, '');
 const fiimPane = (html: string, id: string) => {
   const tag = new RegExp(`<div[^>]*\\bid="${id}"[^>]*>`).exec(html);
   if (!tag) return '';
@@ -78,7 +85,8 @@ const fiimPane = (html: string, id: string) => {
   return end < 0 ? rest : rest.slice(0, end);
 };
 const fiimTable = (pane: string, heading: RegExp) => {
-  const sec = pane.split('<h3>').find((x) => heading.test(x.slice(0, x.indexOf('</h3>'))));
+  // Old pages put the table under an <h1>.
+  const sec = pane.split(/<h[1-6][^>]*>/).find((x) => heading.test(x.slice(0, x.indexOf('</h'))));
   if (sec === undefined) return undefined;
   return rows(sec?.split('</table>')[0] ?? '').flatMap((r) => {
     const cells = r.split('<td>').slice(1);
@@ -97,7 +105,7 @@ export function parseFiimResults(html: string, id: string): FedResults {
     const title = FIIM_STATS.find(([re]) => re.test(label))?.[1];
     return title && win ? [{ nick: text(win).replace(/\s*\([^()]*\)$/, ''), title }] : [];
   });
-  const personal = [/Финальн|Фінальн/, /Личн|Особист/, /Квалиф|Кваліф/].map((h) => fiimTable(results, h)).find((t) => t !== undefined) ?? [];
+  const personal = [/Финальн|Фінальн/, /Личн|Особист/, /Квалиф|Кваліф/, /Результаты турнира|Результати турніру|Итоговый рейтинг|Підсумковий рейтинг/].map((h) => fiimTable(results, h)).find((t) => t !== undefined) ?? [];
   // Nicks differ by page language, so ids (from the #players links, in reg-number order) are what the build can match on.
   const members = new Map<string, FedPerson[]>();
   const byReg = new Map<string, FedPerson>();
@@ -119,9 +127,12 @@ export function parseFiimResults(html: string, id: string): FedResults {
   return {
     fed: 'fiim', tournamentId: id, name: text(/<h1>[^<]*?\s-\s([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? ''),
     date: start && addDays(start, days - 1),
-    personal: personal.map(({ place, name, reg }) => ({ ...(reg && byReg.get(reg) || { nick: name }), place })),
+    personal: personal.map(({ place, name, reg }) => ({ ...(reg && byReg.get(reg) || byNick(name)), place })),
     teams: (fiimTable(results, /Командн/) ?? []).map(({ place, name }) => ({ place, name, members: members.get(name) ?? [] })),
     nominations: nominations.map((n) => ({ ...byNick(n.nick), title: n.title })),
+    // Категория = stars, none for unrated. A series («Серийный») is one page with the final's table first, so no stage.
+    rated: /(?:Категория|Категорія)<\/div>\s*<div[^>]*>\s*<span class="small_content">[^<]*<i class="icon-star/.test(html),
+    stage: false,
   };
 }
 
@@ -161,5 +172,7 @@ export function parseMafgameResults(html: string, id: string): FedResults {
   return {
     fed: 'mafgame', tournamentId: id, name: String(t.name ?? '').trim(),
     date: dateFrom && addDays(dateFrom, Math.max(1, Number(t.days) || 1) - 1), personal, teams, nominations,
+    // shortcut: 0 stars = unrated is inferred (minicups, global 0); the site does not say it.
+    rated: Number(t.no_of_stars) > 0, stage: t.parent_tournament_id != null,
   };
 }

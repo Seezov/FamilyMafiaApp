@@ -35,9 +35,17 @@ export async function buildFederationGames(o: Opts) {
   try {
     const doc = fedDocFromRest(JSON.parse(await politeGet(o.fetch, FED_DOC_URL, { delayMs: 0 })));
     const tDir = path.join(o.cacheDir, 't');
-    const tournaments: FedTournament[] = fs.existsSync(tDir)
+    // Games of unrated tournaments are left out; results (r/) carry the flag, a missing file counts as rated.
+    const unrated = (t: FedTournament) => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(o.cacheDir, 'r', `${t.fed}-${t.tournamentId}.json`), 'utf8')).rated === false;
+      } catch {
+        return false;
+      }
+    };
+    const tournaments: FedTournament[] = (fs.existsSync(tDir)
       ? fs.readdirSync(tDir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(tDir, f), 'utf8')))
-      : [];
+      : []).filter((t: FedTournament) => !unrated(t));
     const players = (JSON.parse(fs.readFileSync(path.join(o.dataDir, 'players.json'), 'utf8')).players as ClubPlayer[])
       .filter((p) => p.slug)
       .map((p) => ({ name: p.name, slug: p.slug, aliases: p.aliases ?? [] }));

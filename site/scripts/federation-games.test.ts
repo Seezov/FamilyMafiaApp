@@ -56,6 +56,15 @@ describe('buildFederationGames', () => {
     expect(read(dataDir).players).toEqual({ braun: { games: 1, wins: 1 } });
   });
 
+  it('leaves out games of a tournament whose results say unrated', async () => {
+    const { cacheDir, dataDir } = setup();
+    fs.rmSync(path.join(dataDir, 'games', '30.json'));
+    fs.mkdirSync(path.join(cacheDir, 'r'));
+    fs.writeFileSync(path.join(cacheDir, 'r', 'eg-1.json'), JSON.stringify({ rated: false }));
+    await buildFederationGames({ fetch: (async () => new Response(fedDoc())) as typeof fetch, cacheDir, dataDir, log: () => {}, now: '' });
+    expect(read(dataDir).players).toEqual({});
+  });
+
   it('writes an empty file and keeps going when config/federations fails', async () => {
     const { cacheDir, dataDir } = setup();
     const lines: string[] = [];

@@ -17,6 +17,8 @@ export interface FedResults {
   personal: (FedPerson & { place: number })[];
   teams: { place: number; name: string; members: FedPerson[] }[];
   nominations: (FedPerson & { title: string })[];
+  /** Counts for the federation rating. A series stage (qualifier, semifinal) has stage true; its final does not. */
+  rated: boolean; stage: boolean;
 }
 export interface TournamentRef { fed: Fed; tournamentId: string; date?: string }
 

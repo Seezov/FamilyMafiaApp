@@ -15,6 +15,8 @@ export function achievements(
   for (const r of results) {
     // A tournament that is still running (or has no date) has only a partial standing.
     if (!r.date || r.date >= today) continue;
+    // Only rated tournaments, and of a series only its final. Files fetched before the flags existed count.
+    if (r.rated === false || r.stage) continue;
     // fiim pages mix languages, so a nick is only a fallback for a person without an id.
     const owner = (p: FedPerson): string | undefined => Object.keys(doc.links).find((player) => {
       const ids = doc.links[player]?.[r.fed] ?? [];

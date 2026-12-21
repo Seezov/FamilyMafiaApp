@@ -144,9 +144,9 @@ export async function fetchFederationGames(o: Opts) {
     try {
       const c = JSON.parse(fs.readFileSync(file, 'utf8')) as FedResults & { fetchedAt?: string };
       // A file fetched before the tournament ended holds a partial standing; one without fetchedAt predates the field.
-      // Late-published results (e.g. mafgame stats null for days) parse empty: ask again, but not forever.
+      // A file without rated predates the flags. Late-published results (e.g. mafgame stats null for days) parse empty: ask again, but not forever.
       const filled = c.personal.length || c.teams.length || c.nominations.length;
-      if (c.date && c.date < settled && c.fetchedAt && c.fetchedAt > c.date && (filled || c.date < giveUp)) {
+      if (c.rated !== undefined && c.date && c.date < settled && c.fetchedAt && c.fetchedAt > c.date && (filled || c.date < giveUp)) {
         res.skipped++;
         continue;
       }

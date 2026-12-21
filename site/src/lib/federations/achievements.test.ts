@@ -5,7 +5,7 @@ import { achievements } from './achievements';
 
 const TODAY = '2026-06-10';
 const slugOf = (p: string) => p.toLowerCase();
-const res = (o: Partial<FedResults>): FedResults => ({ fed: 'eg', tournamentId: '1', name: 'Cup', date: '2026-05-01', personal: [], teams: [], nominations: [], ...o });
+const res = (o: Partial<FedResults>): FedResults => ({ fed: 'eg', tournamentId: '1', name: 'Cup', date: '2026-05-01', personal: [], teams: [], nominations: [], rated: true, stage: false, ...o });
 const doc = (links: FedDoc['links']): FedDoc => ({ links, rejected: {} });
 
 describe('achievements', () => {
@@ -59,5 +59,13 @@ describe('achievements', () => {
     const rs = [res({ tournamentId: '1', date: '', personal: row }), res({ tournamentId: '2', date: TODAY, personal: row }),
       res({ tournamentId: '3', date: '2026-06-11', personal: row }), res({ tournamentId: '4', date: '2026-06-09', personal: row })];
     expect(achievements(rs, doc({ Braun: { eg: ['10'] } }), {}, slugOf, TODAY).map((x) => x.tournamentId)).toEqual(['4']);
+  });
+
+  it('skips unrated tournaments and series stages; a file without the flags counts', () => {
+    const row = [{ id: '10', nick: 'x', place: 1 }];
+    const { rated: _r, stage: _s, ...old } = res({ tournamentId: '4', personal: row });
+    const rs = [res({ tournamentId: '1', rated: false, personal: row }), res({ tournamentId: '2', stage: true, personal: row }),
+      res({ tournamentId: '3', personal: row }), old as FedResults];
+    expect(achievements(rs, doc({ Braun: { eg: ['10'] } }), {}, slugOf, TODAY).map((x) => x.tournamentId)).toEqual(['3', '4']);
   });
 });

@@ -8,7 +8,9 @@ const fx = (f: string) => fs.readFileSync(path.join(import.meta.dirname, 'fixtur
 describe('emotion.games results', () => {
   const r = parseEgResults(JSON.parse(fx('eg-json-info-716.json')));
   it('reads name and last day', () => {
-    expect(r).toMatchObject({ fed: 'eg', tournamentId: '716', name: 'Пара Лева 2026', date: '2026-10-11' });
+    expect(r).toMatchObject({ fed: 'eg', tournamentId: '716', name: 'Пара Лева 2026', date: '2026-10-11', rated: true, stage: false });
+    const info = JSON.parse(fx('eg-json-info-716.json'));
+    expect(parseEgResults({ ...info, info: { ...info.info, rank: 0, type_id: 2 } })).toMatchObject({ rated: false, stage: true });
   });
   it('reads the personal podium', () => {
     expect(r.personal.map((p) => [p.place, p.id])).toEqual([[1, '43'], [2, '1370'], [3, '81']]);
@@ -29,7 +31,8 @@ describe('imafia results', () => {
   const single = parseImafiaResults(fx('imafia-tournament-1760.html'), '1760');
   const team = parseImafiaResults(fx('imafia-team-1398.html'), '1398');
   it('reads a single tournament', () => {
-    expect(single).toMatchObject({ fed: 'imafia', tournamentId: '1760', date: '2026-09-26' });
+    // 1760 is a «Серія» stage of a Gold series: rated by its parent's level.
+    expect(single).toMatchObject({ fed: 'imafia', tournamentId: '1760', date: '2026-09-26', rated: true, stage: true });
     expect(single.name).not.toBe('');
     expect(single.teams).toEqual([]);
     expect(single.personal[0]).toEqual({ place: 1, id: '5057', nick: 'Аглая' });
@@ -45,7 +48,8 @@ describe('imafia results', () => {
     expect(single.nominations.filter((n) => n.title === 'Кращий шериф')).toEqual([{ id: '2935', nick: 'Бетховен', title: 'Кращий шериф' }]);
   });
   it('reads a team tournament', () => {
-    expect(team.date).toBe('2026-11-29');
+    expect(team).toMatchObject({ date: '2026-11-29', rated: true, stage: false });
+    expect(parseImafiaResults(fx('imafia-team-1398.html').replace(/<img[^>]*levels\/level_[^>]*>/g, ''), '1398').rated).toBe(false);
     expect(team.teams.map((t) => t.place)).toEqual([1, 2, 3]);
     expect(team.teams[0]).toEqual({ place: 1, name: 'Менуети', members: [{ id: '2905', nick: 'Ramino' }, { id: '1571', nick: 'Kaplan' }] });
     expect(team.teams[1].members.map((m) => m.id)).toContain('1445');
@@ -56,8 +60,18 @@ describe('imafia results', () => {
 describe('fiim results', () => {
   const solo = parseFiimResults(fx('fiim-tournament-1479.html'), '1479');
   const team = parseFiimResults(fx('fiim-tournament-1555-team.html'), '1555');
+  it('reads the podium of older pages («Результаты турнира», «Итоговый рейтинг» with codes, not reg numbers)', () => {
+    const r1305 = parseFiimResults(fx('fiim-tournament-1305.html'), '1305');
+    expect(r1305.personal[0]).toEqual({ id: '7489', nick: 'Малина', place: 1 });
+    // The stats block names her by her profile nick; the build matches that against the stored profile nick.
+    expect(r1305.nominations).toContainEqual({ nick: 'Malina', title: 'MVP' });
+    const r647 = parseFiimResults(fx('fiim-tournament-647.html'), '647');
+    expect(r647.personal.map((p) => [p.place, p.nick])).toEqual([[1, 'Malina'], [2, 'Хохол'], [3, 'Миф']]);
+    expect(r647.personal[0].id).toBeUndefined(); // «23» is a code: mapping it to reg 23 would credit someone else
+  });
   it('reads a single tournament', () => {
-    expect(solo).toMatchObject({ fed: 'fiim', tournamentId: '1479', name: 'Кубок Долины Роз 2021', date: '2021-08-08', teams: [] });
+    expect(solo).toMatchObject({ fed: 'fiim', tournamentId: '1479', name: 'Кубок Долины Роз 2021', date: '2021-08-08', teams: [], rated: true, stage: false });
+    expect(team.rated).toBe(false); // 0 stars
     expect(solo.personal.map((p) => [p.place, p.nick])).toEqual([[1, 'Скиталец'], [2, 'Павлин'], [3, expect.any(String)]]);
   });
   it('reads nomination winners in the language the page serves', () => {
@@ -92,7 +106,8 @@ describe('mafgame results', () => {
   const solo = parseMafgameResults(fx('mafgame-results-842.html'), '842');
   const team = parseMafgameResults(fx('mafgame-results-672.html'), '672');
   it('reads nomination winners by user id', () => {
-    expect(solo).toMatchObject({ fed: 'mafgame', tournamentId: '842', name: 'Arena Moldova Cup 5/20 Chişinău', date: '2026-06-06', teams: [] });
+    expect(solo).toMatchObject({ fed: 'mafgame', tournamentId: '842', name: 'Arena Moldova Cup 5/20 Chişinău', date: '2026-06-06', teams: [], rated: true, stage: true });
+    expect(team).toMatchObject({ rated: true, stage: false });
     expect(solo.nominations).toContainEqual({ id: '1601', nick: 'Freeman', title: 'MVP' });
     expect(solo.nominations).toContainEqual({ id: '3041', nick: 'Тян', title: 'Кращий чорний' });
     expect(solo.nominations.map((n) => n.title)).toEqual(
