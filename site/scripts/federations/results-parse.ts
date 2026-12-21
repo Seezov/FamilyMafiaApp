@@ -1,6 +1,7 @@
 // Parsers for federation tournament results (podium + nomination winners). Pure: text/JSON in, FedResults out.
 import type { FedPerson, FedResults } from '../../src/lib/federations/games.ts';
 import { addDays, day, parseEgInfo, parseImafiaTournament } from './games-parse.ts';
+import { normNick, nickVariants } from '../../src/lib/federations/core.ts';
 import { inertiaProps, text } from './parse.ts';
 
 const person = (id: unknown, nick: unknown): FedPerson => ({ id: String(id), nick: String(nick).trim() });
@@ -79,7 +80,7 @@ const fiimTable = (pane: string, heading: RegExp) => {
   return rows(sec?.split('</table>')[0] ?? '').flatMap((r) => {
     const cells = r.split('<td>').slice(1);
     const place = parseInt(cells[0] ?? '', 10);
-    return place >= 1 && place <= 3 ? [{ place, name: fiimNick(cells[1] ?? '') }] : [];
+    return place >= 1 && place <= 3 ? [{ place, name: fiimNick(cells[1] ?? ''), reg: /^\s*\[(\d+)\]/.exec(text(cells[1] ?? ''))?.[1] }] : [];
   });
 };
 
@@ -94,17 +95,30 @@ export function parseFiimResults(html: string, id: string): FedResults {
     return title && win ? [{ nick: text(win).replace(/\s*\([^()]*\)$/, ''), title }] : [];
   });
   const personal = [/Финальн|Фінальн/, /Личн|Особист/, /Квалиф|Кваліф/].map((h) => fiimTable(results, h)).find((t) => t.length) ?? [];
+  // Nicks differ by page language, so ids (from the #players links, in reg-number order) are what the build can match on.
   const members = new Map<string, FedPerson[]>();
-  for (const chunk of fiimPane(html, 'players').split('<h6>').slice(1)) {
-    const nicks = chunk.split('with-top-border').slice(1).flatMap((r) => /<a href="[^"]*\/user\/\d+\/show">([\s\S]*?)<\/a>/.exec(r)?.[1] ?? []);
-    members.set(text(chunk.slice(0, chunk.indexOf('</h6>'))), nicks.map((n) => ({ nick: text(n) })));
+  const byReg = new Map<string, FedPerson>();
+  const roster: FedPerson[] = [];
+  const playersPane = fiimPane(html, 'players');
+  for (const chunk of playersPane.split('<h6>').slice(1)) {
+    const list = chunk.split('with-top-border').slice(1).flatMap((r) => {
+      const m = /(\d+)\.\s*<a href="[^"]*\/user\/(\d+)\/show">([\s\S]*?)<\/a>/.exec(r);
+      return m ? [{ reg: m[1], p: person(m[2], text(m[3])) }] : [];
+    });
+    for (const { reg, p } of list) { byReg.set(reg, p); roster.push(p); }
+    members.set(text(chunk.slice(0, chunk.indexOf('</h6>'))), list.map((x) => x.p));
   }
+  const byNick = (nick: string): FedPerson => {
+    // The 1555 stats block prints «Феномен.» where the players pane has «Феномен».
+    const keys = new Set(nickVariants(nick.replace(/\.$/, '')).map(normNick));
+    return roster.find((r) => nickVariants(r.nick).some((v) => keys.has(normNick(v)))) ?? { nick };
+  };
   return {
     fed: 'fiim', tournamentId: id, name: text(/<h1>[^<]*?\s-\s([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? ''),
     date: start && addDays(start, days - 1),
-    personal: personal.map(({ place, name }) => ({ nick: name, place })),
+    personal: personal.map(({ place, name, reg }) => ({ ...(reg && byReg.get(reg) || { nick: name }), place })),
     teams: fiimTable(results, /Командн/).map(({ place, name }) => ({ place, name, members: members.get(name) ?? [] })),
-    nominations,
+    nominations: nominations.map((n) => ({ ...byNick(n.nick), title: n.title })),
   };
 }
 

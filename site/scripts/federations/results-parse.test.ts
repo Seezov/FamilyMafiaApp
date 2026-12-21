@@ -59,7 +59,6 @@ describe('fiim results', () => {
   it('reads a single tournament', () => {
     expect(solo).toMatchObject({ fed: 'fiim', tournamentId: '1479', name: 'Кубок Долины Роз 2021', date: '2021-08-08', teams: [] });
     expect(solo.personal.map((p) => [p.place, p.nick])).toEqual([[1, 'Скиталец'], [2, 'Павлин'], [3, expect.any(String)]]);
-    expect(solo.personal[0].id).toBeUndefined();
   });
   it('reads nomination winners in the language the page serves', () => {
     expect(solo.nominations).toContainEqual({ nick: 'Блукач', title: 'MVP' });
@@ -73,6 +72,16 @@ describe('fiim results', () => {
     expect(team.teams[0].members.map((m) => m.nick)).toEqual(['Феномен', 'Воробушек']);
     for (const t of team.teams) expect(t.members.length).toBeGreaterThanOrEqual(1);
     expect(team.personal).toHaveLength(3);
+  });
+  it('gives people their fiim id from the players pane', () => {
+    expect(solo.personal.map((p) => p.id)).toEqual(['6925', '4415', '2185']);
+    expect(team.personal.map((p) => p.id)).toEqual(['3755', '12792', '12364']);
+    expect(team.teams[0].members.map((m) => m.id)).toEqual(['3755', '7881']);
+  });
+  it('resolves nominations by nick when the spelling matches, else leaves them id-less', () => {
+    expect(team.nominations).toContainEqual({ id: '3755', nick: 'Феномен', title: 'MVP' });
+    expect(team.nominations).toContainEqual({ id: '4146', nick: 'Игрок #9', title: 'Кращий чорний' });
+    expect(solo.nominations).toContainEqual({ nick: 'Блукач', title: 'MVP' });
   });
   it('reads the nick of a profile', () => {
     expect(parseFiimProfileNick(fx('../games/fiim-user-14478.html'))).toBe('Луиза');
