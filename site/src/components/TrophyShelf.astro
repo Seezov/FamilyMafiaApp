@@ -37,6 +37,11 @@ const art: Record<string, string> = {
   don: `<path class="m" d="M20 38C20 20 24 14 32 14S44 20 44 38Z"/><path class="s" d="M32 14C40 14 44 20 44 38H32Z"/>
     <path d="M27 16c2 4 8 4 10 0" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>
     <rect x="20" y="31" width="24" height="5" fill="rgba(0,0,0,.35)"/><ellipse class="m" cx="32" cy="40" rx="22" ry="5"/>${column}${plinth}`,
+  // Tournament places: a medal on a ribbon instead of a cup.
+  medal: `<path class="r" d="M15 3H27L37 47H25Z"/><path class="r" d="M49 3H37L27 47H39Z"/><path class="s" d="M49 3H37L27 47H39Z"/>
+    <circle class="m" cx="32" cy="64" r="20"/><path class="s" d="M32 44a20 20 0 0 1 0 40Z"/>
+    <circle cx="32" cy="64" r="14.5" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+    <polygon class="h" points="${star(32, 64, 8, 3.5)}"/>`,
   killed: `<path class="m" d="M19 48V22C19 12 25 7 32 7S45 12 45 22V48Z"/><path class="s" d="M32 7C39 7 45 12 45 22V48H32Z"/>
     <path class="h" d="M32 15V36M25 22H39" fill="none" stroke-width="3"/>${column}${plinth}`,
 };
@@ -47,10 +52,10 @@ const art: Record<string, string> = {
       <h3 class="label">{s.title}</h3>
       <div class="shelf">
         {s.items.map(({ card: c, sub, small }) => (
-          <details class:list={[`trophy tone-${c.tone}`, { small }]} name="trophy">
+          <details class:list={[`trophy tone-${c.tone}`, { small, medal: c.icon === 'medal' }]} name="trophy">
             <summary>
               <span class="fig">
-                <svg viewBox="0 0 64 88" aria-hidden="true" set:html={art[c.tone] ?? art.gold} />
+                <svg viewBox="0 0 64 88" aria-hidden="true" set:html={(c.icon === 'medal' ? art.medal : art[c.tone]) ?? art.gold} />
               </span>
               <span class="count display">×{c.count}</span>
               <span class="name">{c.label}{sub && <small>{sub}</small>}</span>
@@ -83,11 +88,14 @@ const art: Record<string, string> = {
     background: linear-gradient(rgba(0, 0, 0, .18), transparent); }
   .fig svg { height: 88px; transform-origin: 50% 100%; transition: transform .15s; }
   .small .fig svg { transform: scale(.8); }
+  .trophy.medal { width: 100px; }
+  .medal .fig svg { height: 72px; }
   summary:hover .fig svg, .trophy[open] .fig svg { transform: translateY(-3px); }
   .small summary:hover .fig svg, .small[open] .fig svg { transform: translateY(-3px) scale(.8); }
   .fig :global(.m) { fill: var(--c); }
   .fig :global(.s) { fill: rgba(0, 0, 0, .16); }
   .fig :global(.h) { fill: rgba(255, 255, 255, .55); stroke: rgba(255, 255, 255, .55); }
+  .fig :global(.r) { fill: var(--city); }
   .fig :global(.p) { fill: color-mix(in srgb, var(--text) 70%, var(--panel)); }
   .count { margin-top: 6px; font-size: 22px; line-height: 1; color: var(--c); }
   .name { display: grid; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.25; padding: 0 4px; }

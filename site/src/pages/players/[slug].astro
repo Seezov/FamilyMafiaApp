@@ -20,13 +20,15 @@ const prof = profileFor(p.slug);
 const shown = prof?.nick ?? p.name;
 const groups = p.accomplishments.groups;
 const a = { groups, total: groups.reduce((n, g) => n + g.cards.reduce((m, c) => m + c.count, 0), 0) };
-// League places and season awards stand on shelves; the rest stay cards.
+// League places, season awards and tournament medals stand on shelves; the rest stay cards.
+const TOURNAMENTS = 'Призові місця на турнірах';
 const league = groups.filter((g) => g.title === 'Вища ліга' || g.title === 'Мала ліга');
 const shelves = [
   { title: 'Призові місця', items: league.flatMap((g) => g.cards.map((card) => ({ card, sub: g.title, small: g.title === 'Мала ліга' }))) },
   { title: 'Номінації', items: groups.filter((g) => g.title === 'Нагороди сезону').flatMap((g) => g.cards.map((card) => ({ card }))) },
+  { title: 'Призові місця на мінікапах', items: groups.filter((g) => g.title === TOURNAMENTS).flatMap((g) => g.cards.map((card) => ({ card, sub: card.kind }))) },
 ].filter((s) => s.items.length);
-const cardGroups = groups.filter((g) => !['Вища ліга', 'Мала ліга', 'Нагороди сезону'].includes(g.title));
+const cardGroups = groups.filter((g) => !['Вища ліга', 'Мала ліга', 'Нагороди сезону', TOURNAMENTS].includes(g.title));
 const roleColor = { civilian: 'var(--civilian)', sheriff: 'var(--sheriff)', mafia: 'var(--mafia)', don: 'var(--don)' } as const;
 const bm = p.bestMoves;
 const fk = p.firstKill;
