@@ -38,7 +38,7 @@ const sf = p.supportFive;
 const pr = p.protocol;
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 const chase = p.timeline.find((t) => t.needed);
-const DON_MIN = 5;
+const DON_MIN = 10;
 const rosterName = new Map(loadPlayers().players.map((x) => [x.slug, x.name]));
 const dons = topDons(siteFirstKillDons(loadAllGames).get(p.slug), DON_MIN, 10);
 ---
