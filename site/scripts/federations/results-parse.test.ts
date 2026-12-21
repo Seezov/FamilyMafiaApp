@@ -155,6 +155,12 @@ describe('unfinished tournaments', () => {
     const emptied = fx('fiim-tournament-1479.html').replace(final, '<h3>Финальные игры</h3><table></table>');
     expect(parseFiimResults(emptied, '1479').personal).toEqual([]);
   });
+  it('reads teams of a pairs tournament that says team_size 0 (Dual Berrettas 2024)', () => {
+    const j = JSON.parse(fx('eg-json-info-716.json'));
+    j.info.team_size = 0;
+    expect(parseEgResults(j).teams).toHaveLength(3);
+  });
+
   it('ignores team fields of a solo tournament', () => {
     const j = JSON.parse(fx('eg-json-info-716.json'));
     j.info.team_size = 1;

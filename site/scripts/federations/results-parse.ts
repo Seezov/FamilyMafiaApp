@@ -16,8 +16,9 @@ export function parseEgResults(j: any): FedResults {
   const ps: any[] = j.participants ?? [];
   const byPlace = (key: 'place' | 'team_place') => ps.filter((p) => p[key] >= 1 && p[key] <= 3).sort((a, b) => a[key] - b[key]);
   const teams = new Map<number, { place: number; name: string; members: FedPerson[] }>();
-  // A solo tournament may still carry team fields.
-  if (Number(j.info?.team_size) > 1) for (const p of byPlace('team_place')) {
+  // A solo tournament may still carry team fields (team_size 1); pairs tournaments (type_id 3) may say team_size 0.
+  const size = Number(j.info?.team_size) || 0;
+  if (size > 1 || (size === 0 && Number(j.info?.type_id) === 3)) for (const p of byPlace('team_place')) {
     const t = teams.get(p.team_id) ?? { place: p.team_place, name: String(p.team_name).trim(), members: [] as FedPerson[] };
     t.members.push(person(p.id, p.nickname));
     teams.set(p.team_id, t);

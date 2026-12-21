@@ -22,6 +22,8 @@ const EG = 'https://api-v1.emotion.games';
 const SETTLE_DAYS = 2;
 /** A settled tournament whose results are still empty after this long never gets any. */
 const EMPTY_GIVE_UP_DAYS = 30;
+/** Bump when the results parsers change: every cached results file is fetched again. */
+const RESULTS_V = 2;
 
 // left: profiles and tournaments the time budget did not reach.
 type Opts = { fetch: typeof fetch; cacheDir: string; budgetMs: number; now: Date; log: (s: string) => void; delayMs?: number; feds?: readonly Fed[] };
@@ -144,9 +146,9 @@ export async function fetchFederationGames(o: Opts) {
     try {
       const c = JSON.parse(fs.readFileSync(file, 'utf8')) as FedResults & { fetchedAt?: string };
       // A file fetched before the tournament ended holds a partial standing; one without fetchedAt predates the field.
-      // A file without rated predates the flags. Late-published results (e.g. mafgame stats null for days) parse empty: ask again, but not forever.
+      // Late-published results (e.g. mafgame stats null for days) parse empty: ask again, but not forever.
       const filled = c.personal.length || c.teams.length || c.nominations.length;
-      if (c.rated !== undefined && c.date && c.date < settled && c.fetchedAt && c.fetchedAt > c.date && (filled || c.date < giveUp)) {
+      if ((c as { v?: number }).v === RESULTS_V && c.date && c.date < settled && c.fetchedAt && c.fetchedAt > c.date && (filled || c.date < giveUp)) {
         res.skipped++;
         continue;
       }
@@ -156,7 +158,7 @@ export async function fetchFederationGames(o: Opts) {
       continue;
     }
     try {
-      fs.writeFileSync(file, JSON.stringify({ ...(await fetchResults(ref)), fetchedAt: today }));
+      fs.writeFileSync(file, JSON.stringify({ ...(await fetchResults(ref)), fetchedAt: today, v: RESULTS_V }));
       res.fetched++;
     } catch (e) {
       warn(`results ${key}: ${(e as Error).message}`);
