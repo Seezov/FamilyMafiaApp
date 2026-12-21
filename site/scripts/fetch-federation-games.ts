@@ -23,7 +23,7 @@ const SETTLE_DAYS = 2;
 /** A settled tournament whose results are still empty after this long never gets any. */
 const EMPTY_GIVE_UP_DAYS = 30;
 /** Bump when the results parsers change: every cached results file is fetched again. */
-const RESULTS_V = 2;
+const RESULTS_V = 3;
 
 // left: profiles and tournaments the time budget did not reach.
 type Opts = { fetch: typeof fetch; cacheDir: string; budgetMs: number; now: Date; log: (s: string) => void; delayMs?: number; feds?: readonly Fed[] };

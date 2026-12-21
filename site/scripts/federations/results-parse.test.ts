@@ -43,6 +43,11 @@ describe('imafia results', () => {
       'Кращий гравець команди Місто', 'Кращий гравець команди Мафія', 'Найвбиваніший гравець',
     ]);
   });
+  it('takes the personal podium from «Фінал» of a single tournament, and no teams (Star Wars Cup 2025)', () => {
+    const r = parseImafiaResults(fx('imafia-final-889.html'), '889');
+    expect(r.personal.map((p) => [p.place, p.nick])).toEqual([[1, 'Leklerk'], [2, 'StoneCold Steve Austin 3:16'], [3, 'Neitron']]);
+    expect(r.teams).toEqual([]);
+  });
   it('takes only the first listed player of a nomination (ties)', () => {
     // 1760 sheriff: Бетховен 1.2 first; unk and Кубик tie at 0.8 behind him.
     expect(single.nominations.filter((n) => n.title === 'Кращий шериф')).toEqual([{ id: '2935', nick: 'Бетховен', title: 'Кращий шериф' }]);
@@ -60,6 +65,16 @@ describe('imafia results', () => {
 describe('fiim results', () => {
   const solo = parseFiimResults(fx('fiim-tournament-1479.html'), '1479');
   const team = parseFiimResults(fx('fiim-tournament-1555-team.html'), '1555');
+  it('does not map a team tournament\'s per-team numbers to people (Velvet cup 2021: Belial 2nd, not Луна)', () => {
+    const r = parseFiimResults(fx('fiim-tournament-1391-team.html'), '1391');
+    expect(r.personal.map((p) => [p.place, p.id, p.nick])).toEqual([[1, '7692', 'Владюня'], [2, '8872', 'Belial'], [3, expect.any(String), 'Ronnie']]);
+  });
+
+  it('strips pair codes like «23A» (Dual Berettas 2022)', () => {
+    const r = parseFiimResults(fx('fiim-tournament-2150-pairs.html'), '2150');
+    expect(r.personal[0]).toMatchObject({ place: 1, nick: 'Fate' });
+  });
+
   it('reads the podium of older pages («Результаты турнира», «Итоговый рейтинг» with codes, not reg numbers)', () => {
     const r1305 = parseFiimResults(fx('fiim-tournament-1305.html'), '1305');
     expect(r1305.personal[0]).toEqual({ id: '7489', nick: 'Малина', place: 1 });
@@ -89,7 +104,8 @@ describe('fiim results', () => {
   });
   it('gives people their fiim id from the players pane', () => {
     expect(solo.personal.map((p) => p.id)).toEqual(['6925', '4415', '2185']);
-    expect(team.personal.map((p) => p.id)).toEqual(['3755', '12792', '12364']);
+    // 1555 is a team tournament: pane numbers are list positions ([22] Freedom is «20.» there).
+    expect(team.personal.map((p) => p.id)).toEqual(['3755', '12890', '134']);
     expect(team.teams[0].members.map((m) => m.id)).toEqual(['3755', '7881']);
   });
   it('resolves nominations by nick when the spelling matches, else leaves them id-less', () => {
