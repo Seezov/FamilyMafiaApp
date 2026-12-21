@@ -1,11 +1,12 @@
 ---
-// Admin: federation podiums and nominations of linked players (data/federation_achievements.json).
+// Stats: federation podiums and nominations of linked players (data/federation_achievements.json).
 import Base from '../../layouts/Base.astro';
 import Panel from '../../components/Panel.astro';
 import PlayerName from '../../components/PlayerName.astro';
 import { loadFedAchievements } from '../../lib/data';
 import { FEDS, FED_TITLES } from '../../lib/federations/core';
 import { TOURNAMENT_URL } from '../../lib/federations/render';
+import { href } from '../../lib/url';
 import type { Achievement } from '../../lib/federations/achievements';
 
 const { items } = loadFedAchievements();
@@ -31,7 +32,7 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
 <Base title="Турнірні досягнення" description="Призові місця й номінації гравців клубу на турнірах федерацій." active="achievements">
   <div class="pagehead">
     <div>
-      <div class="eyebrow">Адмін</div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
       <h1 class="display">Турнірні досягнення</h1>
       <p class="note">Дані оновлюються щоночі.</p>
     </div>
