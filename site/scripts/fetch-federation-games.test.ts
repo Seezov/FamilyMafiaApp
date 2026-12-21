@@ -145,6 +145,22 @@ describe('fetchFederationGames', () => {
       expect(r.lines.join('\n')).toMatch(/results: 2 fetched, 2 cached/);
     });
 
+    it('refetches a settled results file that is empty or has no date', async () => {
+      const dir = tmp();
+      await run(dir, []);
+      const f = path.join(rDir(dir), 'imafia-1760.json');
+      const good = JSON.parse(fs.readFileSync(f, 'utf8'));
+      expect(good.personal.length + good.teams.length + good.nominations.length).toBeGreaterThan(0);
+      fs.writeFileSync(f, JSON.stringify({ ...good, personal: [], teams: [], nominations: [] }));
+      const g = path.join(rDir(dir), 'eg-716.json');
+      fs.writeFileSync(g, JSON.stringify({ ...JSON.parse(fs.readFileSync(g, 'utf8')), date: '' }));
+      const log: string[] = [];
+      const r = await run(dir, log);
+      expect(log.some((u) => u.endsWith('imafia.org/tournament/1760'))).toBe(true);
+      expect(log.some((u) => u.includes('json_info/716'))).toBe(true);
+      expect(r.lines.join('\n')).toMatch(/results: 2 fetched, 2 cached/);
+    });
+
     it('a results page that fails to parse is a warning', async () => {
       const dir = tmp();
       const r = await fetchFederationGames({ fetch: fakeFetch([], /fiim\.world\/tournaments/), cacheDir: dir, budgetMs: 60_000, now: new Date('2026-10-28'), log: () => {}, delayMs: 0 });

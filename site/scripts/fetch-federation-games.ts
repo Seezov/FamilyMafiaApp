@@ -136,7 +136,9 @@ export async function fetchFederationGames(o: Opts) {
   for (const [key, ref] of tournaments) {
     const file = path.join(rDir, `${key}.json`);
     try {
-      if ((JSON.parse(fs.readFileSync(file, 'utf8')) as FedResults).date < settled) {
+      const c = JSON.parse(fs.readFileSync(file, 'utf8')) as FedResults;
+      // Late-published results (e.g. mafgame stats null for days) parse empty: ask again.
+      if (c.date && c.date < settled && (c.personal.length || c.teams.length || c.nominations.length)) {
         res.skipped++;
         continue;
       }
