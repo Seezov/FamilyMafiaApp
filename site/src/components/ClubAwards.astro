@@ -14,11 +14,11 @@ const find = (who: string) => roster.find((p) => key(p.name) === key(who) || key
 {awards && (
   <div class="ca">
     {awards.items.map((a) => {
-      const p = find(a.who);
+      const p = a.slug ? roster.find((r) => r.slug === a.slug) : find(a.who);
       return (
         <div class="aw"><span class="icon" aria-hidden="true">{a.icon}</span>
           <span class="t">{a.title}</span>
-          <span class="who">{p ? <PlayerName slug={p.slug} name={p.name} /> : a.who}</span></div>
+          <span class="who">{p ? <PlayerName slug={p.slug} name={a.slug ? a.who : p.name} /> : a.who}</span></div>
       );
     })}
   </div>
