@@ -50,9 +50,10 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
               </div>
               <div class="stats">
                 {p.places.map((n, k) => <span class:list={['st', `m${k + 1}`]}><b>{n}</b>{k + 1} місце</span>)}
+                <span class="st team"><b>{p.teams}</b>командні</span>
                 <span class="st nom"><b>{p.noms}</b>номінації</span>
               </div>
-              {p.teams > 0 && <div class="fedlist">Командних призових: {p.teams}</div>}
+              <div class="total">Загалом: <b>{p.list.length}</b></div>
               <div class="fedlist">{FEDS.filter((f) => p.list.some((a) => a.fed === f)).map((f) => FED_TITLES[f]).join(' · ')}</div>
             </summary>
             <div class="scroll inner"><table class="t">
@@ -125,12 +126,15 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   .whats { display: flex; flex-wrap: wrap; gap: 4px; }
   .chev { color: var(--muted); transition: transform .15s; }
   .tile[open] .chev { transform: rotate(90deg); }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 320px; }
-  .st { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-width: 380px; }
+  .total { font-size: 12px; color: var(--muted); }
+  .total b { color: var(--text); font-size: 14px; }
+  .st { display: flex; flex-direction: column; align-items: center; font-size: 9px; white-space: nowrap; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
   .st b { font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 0; }
   .st::before { content: ''; width: 18px; height: 3px; margin-bottom: 4px; background: var(--border); }
   .st.m1::before { background: var(--gold); } .st.m2::before { background: var(--silver); }
   .st.m3::before { background: var(--bronze); } .st.nom::before { background: var(--city); }
+  .st.team::before { background: var(--text); }
   .fedlist { font-size: 12px; color: var(--muted); }
   .scroll.inner { margin: 0; padding: 0 0 8px; border-top: 1px solid var(--border); background: var(--panel); }
   .fed { color: var(--muted); white-space: nowrap; font-size: 13px; }
