@@ -47,12 +47,12 @@ export const GROUPS: Group[] = [
     { key: 'losses', title: '% поразок за одним столом', kind: 'pct', pick: (s) => sum(s.rr, s.rb, s.bb, s.br), loss: true },
   ] },
   { title: 'Однокольорові', note: 'в одній команді', lists: [
-    { key: 'sameW', title: 'Перемоги', kind: 'count', pick: (s) => sum(s.rr, s.bb) },
-    { key: 'sameL', title: 'Поразки', kind: 'count', pick: (s) => sum(s.rr, s.bb), loss: true },
+    { key: 'sameW', title: '% перемог', kind: 'pct', pick: (s) => sum(s.rr, s.bb) },
+    { key: 'sameL', title: '% поразок', kind: 'pct', pick: (s) => sum(s.rr, s.bb), loss: true },
   ] },
   { title: 'Різнокольорові', note: 'у різних командах', lists: [
-    { key: 'diffW', title: 'Перемоги', kind: 'count', pick: (s) => sum(s.rb, s.br) },
-    { key: 'diffL', title: 'Поразки', kind: 'count', pick: (s) => sum(s.rb, s.br), loss: true },
+    { key: 'diffW', title: '% перемог', kind: 'pct', pick: (s) => sum(s.rb, s.br) },
+    { key: 'diffL', title: '% поразок', kind: 'pct', pick: (s) => sum(s.rb, s.br), loss: true },
   ] },
   { title: 'Разом червоні', lists: [
     { key: 'rrW', title: '% перемог', kind: 'pct', pick: (s) => s.rr },

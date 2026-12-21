@@ -28,7 +28,7 @@ describe('rivals', () => {
   });
   it('ranks counts and drops percentages under the minimum', () => {
     expect(top(st, list('games'), 10, 0).map((r) => [r[0], r[1]])).toEqual([[1, 3], [2, 3]]);
-    expect(top(st, list('diffL'), 10, 0).map((r) => [r[0], r[1]])).toEqual([[2, 1], [1, 1]]); // tie: more games first
+    expect(top(st, list('diffL'), 10, 1).map((r) => [r[0], r[1]])).toEqual([[1, 1], [2, 1 / 3]]);
     expect(top(st, list('rbW'), 10, 2).map((r) => [r[0], r[1]])).toEqual([[2, 0.5]]);
     expect(top(st, list('rbW'), 10, 3)).toEqual([]);
     expect(top(st, list('wins'), 10, 3).map((r) => [r[0], r[1]])).toEqual([[1, 2 / 3], [2, 2 / 3]]);
