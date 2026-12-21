@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import DataTable from '../../components/DataTable.astro';
 import Panel from '../../components/Panel.astro';
-import { loadGames, loadIndex, loadPlayers } from '../../lib/data';
+import { loadAllGames, loadPlayers } from '../../lib/data';
 import { jsonScript } from '../../lib/live-dir';
 import { pairs } from '../../lib/pairs';
 import { nameFor, profileFor } from '../../lib/profiles/site';
@@ -10,10 +10,7 @@ import { href } from '../../lib/url';
 import type { SiteTable } from '../../lib/types';
 
 // Every game on the site, rated or not; guests have no slug and are left out.
-const games = loadIndex().seasons.flatMap((s) => {
-  try { return loadGames(s.id).days.flatMap((d) => d.games.map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : [])))); }
-  catch { return []; } // a season without games
-});
+const games = loadAllGames().map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : [])));
 const { top, by } = pairs(games, 20, 15);
 const roster = new Map(loadPlayers().players.map((p) => [p.slug, p.name]));
 const shown = (slug: string) => nameFor(slug, roster.get(slug) ?? slug);

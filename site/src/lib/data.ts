@@ -26,6 +26,10 @@ export const loadAnnual = () => read<AnnualData>('annual.json');
 export const loadAllstars = () => read<AllstarsData>('allstars.json');
 export const loadDebug = () => read<DebugData>('debug.json');
 export const loadGames = (id: number) => read<GamesData>(`games/${id}.json`);
+/** Every game of every season, oldest season first; a season without a games file is skipped. */
+export const loadAllGames = () => loadIndex().seasons.flatMap((s) => {
+  try { return loadGames(s.id).days.flatMap((d) => d.games); } catch { return []; }
+});
 
 // Committed output of scripts/find-federation-players.ts (repo root assets/raw/); empty until its first run.
 export function loadFederationCandidates(): CandidatesFile {

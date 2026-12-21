@@ -1,9 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadAllstars, loadGames, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
+import { loadAllGames, loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
 import { pct } from '../../lib/format';
 import { joinNames, mostSeasons, topRow } from '../../lib/stats-hub';
 import { pairs } from '../../lib/pairs';
+import { blackSeats } from '../../lib/winrates';
 import { nameFor } from '../../lib/profiles/site';
 import { href } from '../../lib/url';
 
@@ -24,10 +25,9 @@ const veteran = mostSeasons(timelines);
 const who = (r: NonNullable<ReturnType<typeof topRow>>) => joinNames(r.entries.map((e) => nameFor(e.link, e.name)));
 
 // Same count as /pairs/: every game on the site, guests left out.
-const [pair] = pairs(index.seasons.flatMap((s) => {
-  try { return loadGames(s.id).days.flatMap((d) => d.games.map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : [])))); }
-  catch { return []; }
-}), 1, 0).top;
+const allGames = loadAllGames();
+const [pair] = pairs(allGames.map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : []))), 1, 0).top;
+const [bestBlack] = blackSeats(allGames, 20);
 const pairName = (slug: string) => timelines.find((p) => p.slug === slug)?.name ?? slug;
 
 const cards = [
@@ -41,11 +41,14 @@ const cards = [
     fact: latestEvent?.podium[0] && `Чемпіон ${latestEvent.year}: ${latestEvent.podium[0].t}` },
   { title: 'Таймлайн клубу', color: 'var(--sheriff)', icon: '<rect x="3" y="4" width="18" height="17" rx="1"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M14 13h3M7 17h3"/>', text: 'Хто в яких сезонах грав.', url: 'timeline/',
     fact: veteran && `Найбільше сезонів: ${joinNames(veteran.names)} — ${veteran.seasons}` },
+  { title: 'Вінрейти', color: 'var(--good)', icon: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    text: 'Як часто вигравають місто й мафія залежно від місць за столом.', url: 'winrates/',
+    fact: bestBlack && `Найчастіше вигравали чорні на місцях ${bestBlack.seats.join(' · ')}: ${pct(bestBlack.wins / bestBlack.games)}` },
   { title: 'Пари гравців', color: 'var(--don)', icon: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 14.5a5 5 0 0 1 6.5 5"/>', text: 'Хто з ким зіграв найбільше ігор. Оберіть гравця, щоб побачити партнерів гравця.', url: 'pairs/',
     fact: pair && `${pairName(pair[0])} і ${pairName(pair[1])} — ${pair[2]} ігор разом` },
 ];
 ---
-<Base title="Статистика" description="Рекорди, огляд клубу, мінікапи, річні турніри, таймлайн і пари гравців." active="stats">
+<Base title="Статистика" description="Рекорди, огляд клубу, мінікапи, річні турніри, таймлайн, вінрейти і пари гравців." active="stats">
   <div class="pagehead"><h1 class="display">Статистика</h1></div>
   <div class="hub">
     {cards.map((c) => (

@@ -1,0 +1,51 @@
+---
+import Base from '../../layouts/Base.astro';
+import DataTable from '../../components/DataTable.astro';
+import Kpi from '../../components/Kpi.astro';
+import Panel from '../../components/Panel.astro';
+import { loadAllGames } from '../../lib/data';
+import { pct } from '../../lib/format';
+import { href } from '../../lib/url';
+import { blackSeats, ROLES, seatRoles, type Tally } from '../../lib/winrates';
+import type { SiteCell, SiteTable } from '../../lib/types';
+
+const MIN = 20;
+const games = loadAllGames();
+const rated = games.filter((g) => g.result !== 'unrated' && g.seats.length === 10);
+const mafiaWins = rated.filter((g) => g.result === 'mafia').length;
+const wr = (t: Tally): SiteCell => (t.games ? { t: pct(t.wins / t.games), s: t.wins / t.games, tone: 'wr' } : { t: '—' });
+const label = { civilian: 'Мирний', sheriff: 'Шериф', mafia: 'Мафія', don: 'Дон' } as const;
+
+const seats: SiteTable = {
+  columns: [{ label: 'Місце', numeric: true }, ...ROLES.map((r) => ({ label: label[r], numeric: true, tip: `Як часто перемагала сторона гравця: ${label[r].toLowerCase()} на цьому місці` }))],
+  rows: seatRoles(games).map((byRole, i) => [{ t: String(i + 1), s: i + 1 }, ...ROLES.map((r) => wr(byRole[r]))]),
+  sortColumn: 0, desc: false, showRank: false,
+};
+const combos = blackSeats(games, MIN);
+const black: SiteTable = {
+  columns: [{ label: 'Місця чорних', numeric: false }, { label: 'Ігор', numeric: true }, { label: 'Перемог мафії', numeric: true }, { label: 'WR мафії', numeric: true }],
+  rows: combos.map((c) => [{ t: c.seats.join(' · ') }, { t: String(c.games), s: c.games }, { t: String(c.wins), s: c.wins }, wr(c)]),
+  sortColumn: 3, desc: true, showRank: true, collapsed: 20,
+};
+---
+<Base title="Вінрейти" description="Як часто вигравають місто й мафія залежно від місць за столом." active="winrates">
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">Вінрейти</h1>
+    </div>
+  </div>
+  <div class="kpis">
+    <Kpi label="Рейтингових ігор" value={String(rated.length)} />
+    <Kpi label="WR мафії" value={pct(mafiaWins / rated.length)} tone="mafia" />
+    <Kpi label="WR міста" value={pct(1 - mafiaWins / rated.length)} tone="city" />
+  </div>
+  <div class="grid">
+    <Panel title="Розсадка чорних" note={`Трійки місць мафії й дона, від ${MIN} ігор`} class="span-6"><DataTable table={black} compact /></Panel>
+    <Panel title="Місце і роль" note="Як часто вигравала сторона гравця" class="span-6"><DataTable table={seats} compact /></Panel>
+  </div>
+</Base>
+
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+</style>
