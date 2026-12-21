@@ -63,6 +63,7 @@ main.wrap { padding-top: 24px; padding-bottom: 64px; }
 h1.display { font-size: clamp(30px, 4.5vw, 52px); line-height: 1.05; margin: 0; text-transform: uppercase; }
 /* Section title: Oswald, upper case. */
 .eyebrow { font-size: 12px; font-weight: 700; color: var(--city); text-transform: uppercase; letter-spacing: .08em; }
+a.eyebrow:hover { text-decoration: underline; }
 .h-section { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.2; text-transform: uppercase; letter-spacing: .01em; }
 .num { font-variant-numeric: tabular-nums; }
 

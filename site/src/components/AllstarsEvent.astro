@@ -16,7 +16,10 @@ const meta = [e.date, e.host && `${e.hostLabel}: ${e.host}`, `${ukCount(e.player
 ---
 <Base title={`${e.name} — Річні турніри`} description={`${e.name}: переможець ${e.podium[0]?.t ?? '—'}, підсумкова таблиця і номінації.`} active="allstars">
   <div class="pagehead">
-    <h1 class="display">{e.name}</h1>
+    <div>
+      <a class="eyebrow" href={href('allstars/')}>Річні турніри</a>
+      <h1 class="display">{e.name}</h1>
+    </div>
     <p class="meta">{meta.join(' · ')}{e.source && <> · <a href={e.source} rel="noopener">Результати на emotion.games</a></>}</p>
     <nav class="years">
       <a href={href('allstars/')}>Усі роки</a>

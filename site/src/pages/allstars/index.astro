@@ -12,7 +12,12 @@ const games = ['гра', 'гри', 'ігор'] as const;
 const d = loadAllstars();
 ---
 <Base title="Річні турніри" description="Royal Battle і Family All Stars: переможці, підсумкові таблиці й номінації кожного року." active="allstars">
-  <div class="pagehead"><h1 class="display">Річні турніри</h1></div>
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">Річні турніри</h1>
+    </div>
+  </div>
   <div class="years">
     {d.events.map((e) => (
       <a class="year" href={href(`allstars/${e.year}/`)}>

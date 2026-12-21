@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import Panel from '../components/Panel.astro';
 import { loadGames, loadIndex, loadPlayer, loadPlayers } from '../lib/data';
 import { nameFor } from '../lib/profiles/site';
-import { playerHref } from '../lib/url';
+import { href, playerHref } from '../lib/url';
 
 const seasons = [...loadIndex().seasons].sort((a, b) => a.id - b.id);
 // The year a season started, from its first dated game; shown above the first season of each year.
@@ -42,7 +42,7 @@ const cols = `grid-template-columns: var(--name-w) repeat(${seasons.length}, var
 <Base title="Таймлайн клубу" description="Хто й скільки грав у кожному сезоні клубу." active="timeline">
   <div class="pagehead">
     <div>
-      <div class="eyebrow">Статистика</div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
       <h1 class="display">Таймлайн клубу</h1>
     </div>
   </div>

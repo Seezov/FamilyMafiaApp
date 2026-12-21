@@ -1,4 +1,5 @@
 ---
+import { href } from '../lib/url';
 import Base from '../layouts/Base.astro';
 import DataTable from '../components/DataTable.astro';
 import Kpi from '../components/Kpi.astro';
@@ -10,7 +11,12 @@ const d = loadIndex();
 const best: Record<string, string> = { civilian: 'Кращий мирний', sheriff: 'Кращий шериф', mafia: 'Краща мафія', don: 'Кращий дон' };
 ---
 <Base title="Огляд" description={`За весь час: сезонів ${d.club.seasons}, ігор ${d.club.games}, гравців ${d.club.players}.`} active="overview">
-  <div class="pagehead"><h1 class="display">За весь час</h1></div>
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">Огляд</h1>
+    </div>
+  </div>
   <div class="kpis">
     <Kpi label="Сезони" value={String(d.club.seasons)} />
     <Kpi label="Ігри" value={String(d.club.games)} />

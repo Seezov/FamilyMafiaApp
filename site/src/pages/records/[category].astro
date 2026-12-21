@@ -34,7 +34,12 @@ const pillHref = (f: FilterName, key: string) => {
 };
 ---
 <Base title={`Рекорди: ${cat.label}`} description={`Рекорди Family Mafia Club за весь час: ${cat.label}.`} active="records">
-  <div class="pagehead"><h1 class="display">Рекорди</h1></div>
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">Рекорди</h1>
+    </div>
+  </div>
   <nav class="pills cats" aria-label="Категорія">
     {groups.map((g) => (
       <>

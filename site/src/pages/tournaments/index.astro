@@ -5,7 +5,7 @@ import Kpi from '../../components/Kpi.astro';
 import Panel from '../../components/Panel.astro';
 import { loadTournaments } from '../../lib/data';
 import PlayerName from '../../components/PlayerName.astro';
-import { seasonHref } from '../../lib/url';
+import { href, seasonHref } from '../../lib/url';
 import { GAMES, ukCount } from '../../lib/format';
 
 const d = loadTournaments();
@@ -17,7 +17,12 @@ const places = ['1 місце', '2 місце', '3 місце'];
   description={`Турнірів: ${d.totals.tournaments}, ігор: ${d.totals.games} — мінікапи, бігкапи, марафони й кубки по сезонах.`}
   active="tournaments"
 >
-  <div class="pagehead"><h1 class="display">Мінікапи</h1></div>
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">Мінікапи</h1>
+    </div>
+  </div>
 
   <div class="kpis">
     <Kpi label="Турніри" value={String(d.totals.tournaments)} />
