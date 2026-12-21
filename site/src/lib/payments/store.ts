@@ -9,7 +9,7 @@ import {
 import { db } from '../firebase';
 import type { ClubAdmin } from '../club/store';
 import {
-  eventDates, isEventType, isPayMethod, nameResolver, snapshotFromDoc, stableJson, toConfig,
+  eventDates, withSeries, isEventType, isPayMethod, nameResolver, snapshotFromDoc, stableJson, toConfig,
   type DayDoc, type DebtSnapshot, type EventType, type Mark, type PaymentRecord, type PaymentsConfig, type PayMethod, type PlayedGame,
 } from './payments';
 
@@ -54,13 +54,14 @@ function toMark(v: unknown): Mark | null {
 export async function loadPayments(): Promise<PaymentsData> {
   const cfgSnap = await getDoc(doc(db, 'payments', 'config'));
   const cfg = toConfig(cfgSnap.exists() ? cfgSnap.data() : undefined);
-  const [games, days, records, debts, players, club] = await Promise.all([
+  const [games, days, records, debts, players, club, series] = await Promise.all([
     getDocs(query(collection(db, 'games'), where('season', '>=', START_SEASON))),
     getDocs(collection(db, 'paymentDays')),
     getDocs(collection(db, 'paymentRecords')),
     getDocs(collection(db, 'playerDebts')),
     getDoc(doc(db, 'config', 'players')),
     getDoc(doc(db, 'config', 'club')),
+    getDocs(collection(db, 'series')),
   ]);
   const rosterList = (players.exists() ? players.data().players : []) as { name: string; nicknames?: string[] }[];
   const resolve = nameResolver(rosterList);
@@ -92,7 +93,7 @@ export async function loadPayments(): Promise<PaymentsData> {
       return { id: d.id, player: String(x.player), amount: Number(x.amount), date: String(x.date), note: String(x.note ?? ''), byEmail: String(x.createdByEmail ?? ''),
         ...(isPayMethod(x.method) ? { method: x.method } : {}) };
     }),
-    auto: eventDates(club.exists() ? club.data().tournaments ?? [] : [], START_SEASON),
+    auto: withSeries(eventDates(club.exists() ? club.data().tournaments ?? [] : [], START_SEASON), series.docs.map((d) => d.data())),
     roster: rosterList.map((p) => p.name),
     resolve,
     existing: new Map(debts.docs.map((d) => [d.id, stableJson(snapshotFromDoc(d.data()))])),

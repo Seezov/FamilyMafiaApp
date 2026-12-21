@@ -160,6 +160,13 @@ export function eventDates(tournaments: { season?: number; type?: string; date?:
   return out;
 }
 
+/** Adds the marathons and series hosts set up on /host/ (Firestore `series`); a config/club tournament on that date wins. */
+export function withSeries(auto: Map<string, EventType>, series: { type?: string; date?: string }[]): Map<string, EventType> {
+  const out = new Map(auto);
+  for (const s of series) if ((s.type === 'marathon' || s.type === 'series') && s.date && !out.has(s.date)) out.set(s.date, s.type);
+  return out;
+}
+
 export interface Row { player: string; games: number; charge: Charge; pay: Settlement; receiver: string; mark?: Mark }
 export interface DayView {
   date: string; eventType: EventType | null; auto: EventType | null; override: DayDoc['eventType']; eventPrice?: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playerKey } from '../profiles/core';
-import { buildLedger, carryFrozen, chargeFor, dayToDoc, snapshotFromDoc, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, markReceiver, nameResolver, orgPay, parseOpening, settle, snapshotsEnabled, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, type PaymentsConfig } from './payments';
+import { buildLedger, carryFrozen, chargeFor, dayToDoc, snapshotFromDoc, DEFAULT_CONFIG, eventDates, judgeHints, kyivToday, markReceiver, nameResolver, orgPay, parseOpening, settle, snapshotsEnabled, snapshotWrites, stableJson, toConfig, toSnapshot, tournamentDays, visibleEvenings, weekday, withSeries, type PaymentsConfig } from './payments';
 import { cfg as eveCfg, day, games } from './fixtures/2026-04-30';
 
 const cfg: PaymentsConfig = { ...DEFAULT_CONFIG, statuses: { Студ: 'С/Ш', Орг: 'Організатор', Пер: 'Переселенець', Нов: 'С/Ш_new', Вій: 'Військовий' },
@@ -307,5 +307,13 @@ describe('cutover and receivers', () => {
     expect(markReceiver('', '', { cash: 50 })).toBeUndefined();
     expect(markReceiver('Скай', 'Луна', {})).toBeUndefined();
     expect(markReceiver('Скай', 'Луна', { cash: 0, card: 0 })).toBeUndefined();
+  });
+});
+
+describe('withSeries', () => {
+  it('adds /host/ marathons and series; a club tournament on the date wins', () => {
+    const auto = withSeries(new Map([['2026-12-05', 'minicap' as const]]),
+      [{ type: 'marathon', date: '2026-12-19' }, { type: 'series', date: '2026-12-05' }, { type: 'x', date: '2026-12-20' }, { type: 'series' }]);
+    expect([...auto]).toEqual([['2026-12-05', 'minicap'], ['2026-12-19', 'marathon']]);
   });
 });
