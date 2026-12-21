@@ -1,0 +1,100 @@
+---
+import Base from '../../layouts/Base.astro';
+import DataTable from '../../components/DataTable.astro';
+import Panel from '../../components/Panel.astro';
+import { loadGames, loadIndex, loadPlayers } from '../../lib/data';
+import { jsonScript } from '../../lib/live-dir';
+import { pairs } from '../../lib/pairs';
+import { nameFor, profileFor } from '../../lib/profiles/site';
+import { href } from '../../lib/url';
+import type { SiteTable } from '../../lib/types';
+
+// Every game on the site, rated or not; guests have no slug and are left out.
+const games = loadIndex().seasons.flatMap((s) => {
+  try { return loadGames(s.id).days.flatMap((d) => d.games.map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : [])))); }
+  catch { return []; } // a season without games
+});
+const { top, by } = pairs(games, 20, 15);
+const roster = new Map(loadPlayers().players.map((p) => [p.slug, p.name]));
+const shown = (slug: string) => nameFor(slug, roster.get(slug) ?? slug);
+
+const table: SiteTable = {
+  columns: [{ label: 'Гравець', numeric: false }, { label: 'Гравець', numeric: false }, { label: 'Ігор разом', numeric: true }],
+  rows: top.map(([a, b, n]) => [{ t: roster.get(a) ?? a, link: a }, { t: roster.get(b) ?? b, link: b }, { t: String(n), s: n }]),
+  sortColumn: 2, desc: true, showRank: true, sortable: false,
+};
+
+// Browser side: players by index (keeps the JSON small), each with name, roster name, avatar, games and partners.
+const slugs = Object.keys(by).filter((s) => roster.has(s)).sort((a, b) => shown(a).localeCompare(shown(b), 'uk'));
+const at = new Map(slugs.map((s, i) => [s, i]));
+const data = {
+  people: slugs.map((s) => [s, shown(s), roster.get(s)!, profileFor(s)?.avatar ?? '']),
+  by: slugs.map((s) => [by[s][0], by[s][1].flatMap(([p, n]) => (at.has(p) ? [at.get(p)!, n] : []))]),
+};
+---
+<Base title="Пари гравців" description="Які гравці найчастіше сідали за один стіл, і з ким найбільше грав кожен гравець." active="pairs">
+  <div class="pagehead">
+    <div>
+      <a class="eyebrow" href={href('stats/')}>Статистика</a>
+      <h1 class="display">Пари гравців</h1>
+    </div>
+  </div>
+  <div class="grid">
+    <Panel title="З ким грав гравець" class="span-6">
+      <div class="pick">
+        <label class="ctl"><span class="label">Гравець</span>
+          <input id="who" type="search" list="people" placeholder="Нік гравця" autocomplete="off" />
+        </label>
+        <datalist id="people">{slugs.map((s) => <option value={shown(s)} />)}</datalist>
+      </div>
+      <div id="partners" class="scroll"><p class="muted hint">Оберіть гравця, щоб побачити, з ким цей гравець зіграв найбільше ігор.</p></div>
+    </Panel>
+    <Panel title="Найбільше ігор разом" note="Усі ігри на сайті, без гостей" class="span-6">
+      <DataTable table={table} compact />
+    </Panel>
+  </div>
+  <script type="application/json" id="pairs-data" set:html={jsonScript(data)} />
+</Base>
+
+<script>
+  import { playerLinkHtml } from '../../lib/game-card';
+  type Person = [slug: string, shown: string, name: string, avatar: string];
+  const { people, by } = JSON.parse(document.getElementById('pairs-data')!.textContent!) as { people: Person[]; by: [number, number[]][] };
+  const input = document.getElementById('who') as HTMLInputElement;
+  const out = document.getElementById('partners')!;
+  const link = (i: number) => { const [slug, shown, name, avatar] = people[i]; return playerLinkHtml(slug, name, shown, avatar || undefined); };
+
+  function show(i: number) {
+    const [games, flat] = by[i];
+    const rows = [];
+    for (let k = 0; k < flat.length; k += 2) {
+      const n = flat[k + 1];
+      rows.push(`<tr><td class="n">${k / 2 + 1}</td><td>${link(flat[k])}</td><td class="n strong">${n}</td><td class="n">${Math.round((n / games) * 100)}%</td></tr>`);
+    }
+    out.innerHTML = `<p class="muted hint">${link(i)} · ігор на сайті: ${games}</p>`
+      + `<table class="t"><thead><tr><th class="n">#</th><th>Партнер</th><th class="n">Ігор разом</th>`
+      + `<th class="n" title="Частка ігор обраного гравця">Частка</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+  const find = (v: string) => { const q = v.trim().toLowerCase(); return people.findIndex(([s, shown, name]) => s === q || shown.toLowerCase() === q || name.toLowerCase() === q); };
+  function pick(update: boolean) {
+    const i = find(input.value);
+    if (i < 0) return;
+    show(i);
+    if (update) history.replaceState(null, '', `?p=${encodeURIComponent(people[i][0])}`);
+  }
+  input.addEventListener('input', () => pick(true));
+  const p = new URLSearchParams(location.search).get('p');
+  if (p) { const i = find(p); if (i >= 0) { input.value = people[i][1]; show(i); } }
+</script>
+
+<style>
+  .pick { padding: 14px 20px 6px; }
+  .ctl { display: flex; flex-direction: column; gap: 4px; max-width: 320px; }
+  .hint { margin: 10px 0; font-size: 13px; }
+  .scroll { overflow-x: auto; padding: 0 20px 12px; }
+  .scroll :global(.t) { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .scroll :global(.t th) { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .scroll :global(.t td) { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .scroll :global(.t .n) { text-align: right; font-variant-numeric: tabular-nums; width: 4em; }
+  .scroll :global(.strong) { font-weight: 700; }
+</style>

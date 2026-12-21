@@ -1,8 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
+import { loadAllstars, loadGames, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
 import { pct } from '../../lib/format';
 import { joinNames, mostSeasons, topRow } from '../../lib/stats-hub';
+import { pairs } from '../../lib/pairs';
 import { nameFor } from '../../lib/profiles/site';
 import { href } from '../../lib/url';
 
@@ -22,6 +23,13 @@ const veteran = mostSeasons(timelines);
 // Same nick resolution as DataTable/PlayerName: the cell link is the player slug.
 const who = (r: NonNullable<ReturnType<typeof topRow>>) => joinNames(r.entries.map((e) => nameFor(e.link, e.name)));
 
+// Same count as /pairs/: every game on the site, guests left out.
+const [pair] = pairs(index.seasons.flatMap((s) => {
+  try { return loadGames(s.id).days.flatMap((d) => d.games.map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : [])))); }
+  catch { return []; }
+}), 1, 0).top;
+const pairName = (slug: string) => timelines.find((p) => p.slug === slug)?.name ?? slug;
+
 const cards = [
   { title: 'Рекорди', text: 'Найкращі показники за весь час у десятках категорій.', url: 'records/mvp/',
     fact: streak && `Найдовша серія перемог: ${who(streak)} — ${streak.value}`, cats: true },
@@ -33,9 +41,11 @@ const cards = [
     fact: latestEvent?.podium[0] && `Чемпіон ${latestEvent.year}: ${latestEvent.podium[0].t}` },
   { title: 'Таймлайн клубу', text: 'Хто в яких сезонах грав.', url: 'timeline/',
     fact: veteran && `Найбільше сезонів: ${joinNames(veteran.names)} — ${veteran.seasons}` },
+  { title: 'Пари гравців', text: 'Хто з ким зіграв найбільше ігор. Оберіть гравця, щоб побачити партнерів гравця.', url: 'pairs/',
+    fact: pair && `${pairName(pair[0])} і ${pairName(pair[1])} — ${pair[2]} ігор разом` },
 ];
 ---
-<Base title="Статистика" description="Рекорди, огляд клубу, турніри, річні турніри, таймлайн і приріст клубу." active="stats">
+<Base title="Статистика" description="Рекорди, огляд клубу, мінікапи, річні турніри, таймлайн і пари гравців." active="stats">
   <div class="pagehead"><h1 class="display">Статистика</h1></div>
   <div class="hub">
     {cards.map((c) => (
