@@ -39,7 +39,7 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
     {players.length === 0 ? <p class="note">Досягнень ще немає.</p> : (
       <div class="tiles">
         {players.map((p, i) => (
-          <details class="tile">
+          <details class:list={['tile', i < 3 && `top${i + 1}`]}>
             <summary>
               <div class="top">
                 <span class="rank">{i + 1}</span>
@@ -99,6 +99,11 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-flow: dense; gap: 12px; }
   .tile { border: 1px solid var(--border); background: var(--panel-2); transition: border-color .15s, transform .15s; }
   .tile:hover { border-color: var(--muted); transform: translateY(-1px); }
+  /* The three most titled: medal-coloured top edge and rank badge, a touch of colour behind. */
+  .tile.top1 { --medal: var(--gold); } .tile.top2 { --medal: var(--silver); } .tile.top3 { --medal: var(--bronze); }
+  .tile[class*='top'] { border-top: 4px solid var(--medal); background: linear-gradient(color-mix(in srgb, var(--medal) 14%, var(--panel-2)), var(--panel-2) 70%); }
+  .tile[class*='top'] .rank { display: grid; place-items: center; width: 24px; height: 24px; min-width: 0; border-radius: 50%; background: var(--medal); color: #1a1a1a; }
+  .tile[class*='top'] .who { font-size: 16px; }
   .tile[open] { grid-column: 1 / -1; transform: none; border-color: var(--city); }
   .tile summary { cursor: pointer; list-style: none; padding: 12px 14px; display: grid; gap: 10px; }
   .tile summary::-webkit-details-marker { display: none; }
