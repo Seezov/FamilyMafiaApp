@@ -1,4 +1,4 @@
-:root[data-season='newyear'] { --fx-color: rgba(100, 130, 175, .45); --fx-wire: #3a3f48; }
+:root[data-season='newyear'] { --fx-color: rgba(100, 130, 175, .6); --fx-wire: #3a3f48; }
 :root[data-season='newyear'][data-theme='dark'] { --fx-color: rgba(255, 255, 255, .7); --fx-wire: #5a606b; }
 [data-season='newyear'] .sd-newyear { display: block; }
 

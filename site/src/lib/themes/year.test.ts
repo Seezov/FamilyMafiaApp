@@ -20,7 +20,7 @@ describe('yearInReview', () => {
   const r = yearInReview(days, 2026);
   it('counts only dated games of the year', () => {
     expect(r).toMatchObject({ games: 5, evenings: 2, players: 4, newPlayers: 3, cityWins: 1, mafiaWins: 3 });
-    expect(r.busiestEvening).toEqual({ date: '2026-01-10', games: 3 });
+    expect(r.busiestEvening).toEqual({ date: '2026-01-10', players: 3 });
     expect(r.topMonth).toEqual({ month: 1, evenings: 1 });
     expect(r.topHost).toEqual({ name: 'H', n: 2 });
   });

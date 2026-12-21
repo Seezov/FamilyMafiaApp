@@ -36,7 +36,7 @@ const facts = ([
   y.mostFirstKilled && { icon: '🌙', label: 'Найчастіше вбитий першим', who: y.mostFirstKilled, note: ukCount(y.mostFirstKilled.n, TIMES) },
   y.mostFouls && { icon: '🟨', label: 'Найбільше фолів', who: y.mostFouls, note: `${y.mostFouls.n} за рік` },
   y.topHost && { icon: '🎙️', label: 'Найбільше ігор провів', text: y.topHost.name, note: ukCount(y.topHost.n, GAMES) },
-  y.busiestEvening && { icon: '🌃', label: 'Найдовший вечір', text: dayLabel(y.busiestEvening.date), note: ukCount(y.busiestEvening.games, GAMES) },
+  y.busiestEvening && { icon: '🌃', label: 'Найбільше гравців за вечір', text: dayLabel(y.busiestEvening.date), note: ukCount(y.busiestEvening.players, PLAYERS) },
   y.topMonth && { icon: '📅', label: 'Найактивніший місяць', text: MONTHS[y.topMonth.month - 1], note: `${y.topMonth.evenings} ${ukWord(y.topMonth.evenings, ['ігровий вечір', 'ігрові вечори', 'ігрових вечорів'])}` },
 ] as (Fact | false | undefined)[]).filter((f): f is Fact => !!f);
 ---

@@ -3,7 +3,7 @@ import type { GameEntry } from '../types';
 export interface Leader { slug: string; name: string; n: number; of?: number }
 export interface YearStats {
   year: number; games: number; evenings: number; players: number; newPlayers: number; cityWins: number; mafiaWins: number;
-  busiestEvening?: { date: string; games: number }; topMonth?: { month: number; evenings: number };
+  busiestEvening?: { date: string; players: number }; topMonth?: { month: number; evenings: number };
   topHost?: { name: string; n: number }; topPair?: { a: Leader; b: Leader; n: number };
   mostGames?: Leader; mostRedWins?: Leader; mostBlackWins?: Leader; bestWinRate?: Leader;
   longestStreak?: Leader; mostFirstKilled?: Leader; mostFouls?: Leader;
@@ -66,7 +66,14 @@ export function yearInReview(days: Day[], year: number): YearStats {
       for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) bump(pairs, `${ids[i]}|${ids[j]}`);
     }
   }
-  const evening = inYear.reduce<{ date: string; games: number } | undefined>((a, d) => (!a || d.games.length > a.games ? { date: d.date, games: d.games.length } : a), undefined);
+  // By distinct players, not games: a day's games carry no reliable table number, so two tables look like one long evening.
+  const dayPlayers = new Map<string, Set<string>>();
+  for (const d of inYear) {
+    const set = dayPlayers.get(d.date) ?? new Set<string>();
+    for (const g of d.games) for (const s of g.seats) { const id = s.slug ?? s.key ?? s.player; if (id) set.add(id); }
+    dayPlayers.set(d.date, set);
+  }
+  const evening = [...dayPlayers].reduce<{ date: string; players: number } | undefined>((a, [date, set]) => (!a || set.size > a.players ? { date, players: set.size } : a), undefined);
   const month = topOf(months), host = topOf(hosts), pair = topOf(pairs);
   const who = (slug: string): Leader => ({ slug, name: names.get(slug) ?? slug, n: 0 });
   return {
