@@ -195,6 +195,10 @@ const kDashboardMinRatingGames = 140;
 /// Number of players shown in each dashboard leaderboard category.
 const kDashboardTopN = 10;
 
+/// Fewest protocol colour guesses a player needs to enter the protocol accuracy
+/// leaderboard; below it a 1/1 or 2/2 tops the table.
+const kProtocolGuessMinTotal = 20;
+
 /// ── Auto points penalty ───────────────────────────────────────────────────
 /// In seasons 18-20, players received 0.3 auto additional points per game
 /// where they met certain criteria. Games WITHOUT auto points are penalized

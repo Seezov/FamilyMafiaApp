@@ -181,7 +181,7 @@ final protocolGuessLeaderboardProvider =
   }
 
   final entries = acc.entries
-      .where((e) => e.value.total > 0)
+      .where((e) => e.value.total >= kProtocolGuessMinTotal)
       .map((e) => (
             player: playersRepo.findPlayer(e.key),
             correct: e.value.correct,
