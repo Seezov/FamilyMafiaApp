@@ -20,10 +20,10 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   const personal = list.filter((a) => a.kind === 'personal');
   return {
     player, slug: list[0].slug, list,
-    wins: personal.filter((a) => a.place === 1).length, podiums: personal.length,
+    places: [1, 2, 3].map((n) => personal.filter((a) => a.place === n).length), podiums: personal.length,
     teams: list.filter((a) => a.kind === 'team').length, noms: list.filter((a) => a.kind === 'nomination').length,
   };
-}).sort((a, b) => b.wins - a.wins || b.podiums - a.podiums || b.list.length - a.list.length || a.player.localeCompare(b.player, 'uk'));
+}).sort((a, b) => b.places[0] - a.places[0] || b.podiums - a.podiums || b.list.length - a.list.length || a.player.localeCompare(b.player, 'uk'));
 ---
 <Base title="Турнірні досягнення" description="Призові місця й номінації гравців клубу на турнірах федерацій." active="achievements">
   <div class="pagehead">
@@ -47,11 +47,10 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
                 <span class="chev" aria-hidden="true">▸</span>
               </div>
               <div class="stats">
-                <span class="st win"><b>{p.wins}</b>перемог</span>
-                <span class="st"><b>{p.podiums}</b>призових</span>
-                <span class="st"><b>{p.teams}</b>командних</span>
-                <span class="st"><b>{p.noms}</b>номінацій</span>
+                {p.places.map((n, k) => <span class:list={['st', `m${k + 1}`]}><b>{n}</b>{k + 1} місце</span>)}
+                <span class="st nom"><b>{p.noms}</b>номінації</span>
               </div>
+              {p.teams > 0 && <div class="fedlist">Командних призових: {p.teams}</div>}
               <div class="fedlist">{FEDS.filter((f) => p.list.some((a) => a.fed === f)).map((f) => FED_TITLES[f]).join(' · ')}</div>
             </summary>
             <div class="scroll inner"><table class="t">
@@ -111,7 +110,9 @@ const players = [...Map.groupBy(items, (a) => a.player)].map(([player, list]) =>
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .st { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
   .st b { font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 0; }
-  .st.win b { color: var(--gold); font-size: 22px; }
+  .st b::before { content: ''; display: block; width: 18px; height: 3px; margin: 0 auto 4px; background: var(--border); }
+  .st.m1 b::before { background: var(--gold); } .st.m2 b::before { background: var(--silver); }
+  .st.m3 b::before { background: var(--bronze); } .st.nom b::before { background: var(--city); }
   .fedlist { font-size: 12px; color: var(--muted); }
   .inner { margin: 0; padding: 0 0 8px; border-top: 1px solid var(--border); background: var(--panel); }
   .fed { color: var(--muted); white-space: nowrap; font-size: 13px; }
