@@ -117,7 +117,8 @@ export async function fetchFederationGames(o: Opts) {
   if ((o.feds ?? FEDS).includes('eg')) {
     try {
       for (const t of JSON.parse(await get(`${EG}/tournament/tournaments`)) as any[]) {
-        if (t.stage === 'finished' && ANNUAL.eg.test(String(t.name))) {
+        // The id becomes a file name: digits only.
+        if (t.stage === 'finished' && /^\d+$/.test(String(t.id)) && ANNUAL.eg.test(String(t.name))) {
           const file = `eg-${t.id}.json`;
           if (!jobs.has(file)) jobs.set(file, { ref: { fed: 'eg', tournamentId: String(t.id), date: day(t.start_date) }, owner: '', file });
         }
