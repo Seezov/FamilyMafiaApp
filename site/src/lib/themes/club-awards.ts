@@ -12,7 +12,7 @@ export const CLUB_AWARDS: Record<number, { video?: string; items: ClubAward[] }>
       { title: 'Містер (місіс) жарт', icon: '😂', who: 'Залізний' },
       { title: 'Найкращий червоний', icon: '❤️', who: 'Малина' },
       { title: 'Найкращий організатор', icon: '📋', who: 'Серпень' },
-      { title: 'Найперспективніший гравець', icon: '🌟', who: 'Мєлок' },
+      { title: 'Найперспективніший гравець', icon: '🌟', who: 'Мілок' },
       { title: 'Найкращий ментор', icon: '🧠', who: 'Залізний' },
       { title: 'Найкращі меми в чаті', icon: '🤣', who: 'Анатоліч', slug: 'anatolich' },
       { title: 'Найтоксичніший гравець клубу', icon: '☢️', who: 'Green' },
