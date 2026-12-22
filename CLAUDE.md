@@ -75,6 +75,8 @@ Bundled seasons from `assets/raw/*.json`. Remote seasons from Google Sheets API 
 
 > **"Players screen"** always refers to `PlayersScreen` (`lib/screens/players/players_screen.dart`), not `HomeScreen`.
 
+- **Historical club sheets:** index of every season / cup Google Sheet in `docs/sheets-archive.md` (archive sheet «Family Mafia Archieve»).
+
 ## Web site
 
 Deployed to https://familymafia.club/ (GitHub Pages custom domain; DNS at Porkbun) by `.github/workflows/web.yml`
