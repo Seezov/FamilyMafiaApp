@@ -3,24 +3,26 @@ import Base from '../../layouts/Base.astro';
 import DataTable from '../../components/DataTable.astro';
 import Kpi from '../../components/Kpi.astro';
 import Panel from '../../components/Panel.astro';
-import { loadAllGames, loadPlayers } from '../../lib/data';
+import { loadGamesFrom, loadPlayers } from '../../lib/data';
 import { pct } from '../../lib/format';
 import { href } from '../../lib/url';
-import { sheriffKillTotals, siteSheriffKills } from '../../lib/sheriff-kills';
+import { SHERIFF_FROM, sheriffKillTotals, siteSheriffKills } from '../../lib/sheriff-kills';
 import type { SiteCell, SiteTable } from '../../lib/types';
 
-const MIN = 10;
-const total = sheriffKillTotals(loadAllGames());
+const MIN = 30;
+const games = loadGamesFrom(SHERIFF_FROM);
+const total = sheriffKillTotals(games);
 const roster = new Map(loadPlayers().players.map((p) => [p.slug, p.name]));
-const share = (n: number, of: number): SiteCell => ({ t: pct(n / of), s: n / of });
+const n = (v: number): SiteCell => ({ t: String(v), s: v });
+const share = (v: number, of: number): SiteCell => ({ t: pct(v / of), s: v / of });
 const table: SiteTable = {
-  columns: [{ label: 'Гравець', numeric: false }, { label: 'Ігор', numeric: true, tip: 'Ігри за чорних, де першим убили шерифа' },
-    { label: 'Вбив сам', numeric: true }, { label: '%', numeric: true, tip: 'Частка ігор, де шерифа знайшов і вбив сам гравець' },
-    { label: 'Партнер', numeric: true }, { label: 'Статика', numeric: true }, { label: '% статики', numeric: true }],
-  rows: [...siteSheriffKills(loadAllGames)].filter(([slug, t]) => t.games >= MIN && roster.has(slug)).map(([slug, t]) => {
+  columns: [{ label: 'Гравець', numeric: false }, { label: 'Ігор за чорних', numeric: true, tip: `Рейтингові ігри за мафію й дона з ${SHERIFF_FROM} сезону` },
+    { label: 'Вбив сам', numeric: true }, { label: '%', numeric: true, tip: 'Від усіх ігор за чорних' },
+    { label: 'Партнер', numeric: true }, { label: '%', numeric: true, tip: 'Від усіх ігор за чорних' },
+    { label: 'Статика', numeric: true }, { label: '%', numeric: true, tip: 'Від усіх ігор за чорних' }],
+  rows: [...siteSheriffKills(() => games)].filter(([slug, t]) => t.black >= MIN && roster.has(slug)).map(([slug, t]) => {
     const st = t.games - t.mine - t.mate;
-    return [{ t: roster.get(slug)!, link: slug }, { t: String(t.games), s: t.games }, { t: String(t.mine), s: t.mine }, share(t.mine, t.games),
-      { t: String(t.mate), s: t.mate }, { t: String(st), s: st }, share(st, t.games)];
+    return [{ t: roster.get(slug)!, link: slug }, n(t.black), n(t.mine), share(t.mine, t.black), n(t.mate), share(t.mate, t.black), n(st), share(st, t.black)];
   }),
   sortColumn: 3, desc: true, showRank: true, collapsed: 30,
 };
@@ -33,11 +35,11 @@ const table: SiteTable = {
     </div>
   </div>
   <div class="kpis">
-    <Kpi label="Ігор" value={String(total.games)} note="Рейтингові, з описами допів (з 19 сезону)" />
-    <Kpi label="Знайшли чорні" value={pct(total.found / total.games)} tone="mafia" note={`${total.found} з ${total.games}`} />
-    <Kpi label="Статика" value={pct(1 - total.found / total.games)} note={`${total.games - total.found} з ${total.games}`} />
+    <Kpi label="Рейтингових ігор" value={String(total.rated)} note={`З ${SHERIFF_FROM} сезону, коли з'явились описи допів`} />
+    <Kpi label="Знайшли чорні" value={pct(total.found / total.rated)} tone="mafia" note={`${total.found} з ${total.rated}`} />
+    <Kpi label="Статика" value={pct((total.games - total.found) / total.rated)} note={`${total.games - total.found} з ${total.rated}`} />
   </div>
-  <Panel title="Гравці" note={`Ігри за чорних, від ${MIN} ігор · хто стріляв, видно з описів допів; без опису — статика`}><DataTable table={table} compact /></Panel>
+  <Panel title="Гравці" note={`Від ${MIN} ігор за чорних · % від усіх ігор за чорних · хто стріляв, видно з описів допів; без опису — статика`}><DataTable table={table} compact /></Panel>
 </Base>
 
 <style>

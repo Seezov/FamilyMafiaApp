@@ -34,6 +34,11 @@ export const loadAllGames = () => (allGames ??= loadIndex().seasons.flatMap((s) 
   try { return loadGames(s.id).days.flatMap((d) => d.games); } catch { return []; }
 }));
 
+/** Every game of seasons from `from` on. */
+export const loadGamesFrom = (from: number) => loadIndex().seasons.filter((s) => s.id >= from).flatMap((s) => {
+  try { return loadGames(s.id).days.flatMap((d) => d.games); } catch { return []; }
+});
+
 /** Every game day of every season (the year pages cut by calendar year, not by season). */
 export const loadAllDays = () => loadIndex().seasons.flatMap((s) => { try { return loadGames(s.id).days; } catch { return []; } });
 

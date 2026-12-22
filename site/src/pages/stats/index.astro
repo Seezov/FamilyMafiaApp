@@ -1,10 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadAllGames, loadFedAchievements, loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
+import { loadAllGames, loadGamesFrom, loadFedAchievements, loadAllstars, loadIndex, loadPlayer, loadPlayers, loadRecords, loadTournaments } from '../../lib/data';
 import { pct } from '../../lib/format';
 import { joinNames, mostSeasons, topRow } from '../../lib/stats-hub';
 import { pairs } from '../../lib/pairs';
-import { sheriffKillTotals } from '../../lib/sheriff-kills';
+import { SHERIFF_FROM, sheriffKillTotals } from '../../lib/sheriff-kills';
 import { nameFor } from '../../lib/profiles/site';
 import { href } from '../../lib/url';
 
@@ -27,7 +27,7 @@ const who = (r: NonNullable<ReturnType<typeof topRow>>) => joinNames(r.entries.m
 // Same count as /pairs/: every game on the site, guests left out.
 const allGames = loadAllGames();
 const [pair] = pairs(allGames.map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : []))), 1, 0).top;
-const sheriffTotal = sheriffKillTotals(allGames);
+const sheriffTotal = sheriffKillTotals(loadGamesFrom(SHERIFF_FROM));
 const pairName = (slug: string) => timelines.find((p) => p.slug === slug)?.name ?? slug;
 
 // Most personal federation tournament wins, as the achievements page sorts.
@@ -51,7 +51,7 @@ const cards = [
     fact: veteran && `Найбільше сезонів: ${joinNames(veteran.names)} — ${veteran.seasons}` },
   { title: 'Вбили шерифа в першу ніч', color: 'var(--sheriff)', icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
     text: 'Як часто чорні знаходять шерифа до першої ночі, а як часто вбивають статикою.', url: 'sheriff/',
-    fact: sheriffTotal.games > 0 && `Знайшли чорні: ${pct(sheriffTotal.found / sheriffTotal.games)} з ${sheriffTotal.games} ігор` },
+    fact: sheriffTotal.rated > 0 && `Чорні знайшли й убили шерифа в першу ніч у ${pct(sheriffTotal.found / sheriffTotal.rated)} ігор` },
   { title: 'Партнери й суперники', color: 'var(--t-bigcap)', icon: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 3 13v3h3l6.5-6.5M3 19l2 2M5 14l4 4"/>',
     text: 'Оберіть гравця: з ким найчастіше виграє й програє, в одній команді й проти, за кольорами.', url: 'rivals/' },
   { title: 'Пари гравців', color: 'var(--don)', icon: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 14.5a5 5 0 0 1 6.5 5"/>', text: 'Хто з ким зіграв найбільше ігор. Оберіть гравця, щоб побачити партнерів гравця.', url: 'pairs/',

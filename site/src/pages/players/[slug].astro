@@ -7,9 +7,9 @@ import GamesBySeasonChart from '../../components/GamesBySeasonChart.astro';
 import Kpi from '../../components/Kpi.astro';
 import ColorCalls from '../../components/ColorCalls.astro';
 import Panel from '../../components/Panel.astro';
-import { loadAllGames, loadPlayer, loadPlayers } from '../../lib/data';
+import { loadAllGames, loadGamesFrom, loadPlayer, loadPlayers } from '../../lib/data';
 import { siteFirstKillDons, topDons } from '../../lib/first-kill-dons';
-import { siteSheriffKills } from '../../lib/sheriff-kills';
+import { SHERIFF_FROM, siteSheriffKills } from '../../lib/sheriff-kills';
 import PlayerName from '../../components/PlayerName.astro';
 import { GAMES, pct, ukCount } from '../../lib/format';
 import { href } from '../../lib/url';
@@ -42,7 +42,7 @@ const chase = p.timeline.find((t) => t.needed);
 const DON_MIN = 10;
 const rosterName = new Map(loadPlayers().players.map((x) => [x.slug, x.name]));
 const dons = topDons(siteFirstKillDons(loadAllGames).get(p.slug), DON_MIN, 10);
-const sk = siteSheriffKills(loadAllGames).get(p.slug);
+const sk = siteSheriffKills(() => loadGamesFrom(SHERIFF_FROM)).get(p.slug);
 const static_ = sk ? sk.games - sk.mine - sk.mate : 0;
 ---
 <Base title={shown} description={`${shown}: ${pct(p.winRate)} WR · ${ukCount(p.games, GAMES)} · сезонів: ${p.seasons}`} active="players">
@@ -106,13 +106,13 @@ const static_ = sk ? sk.games - sk.mine - sk.mate : 0;
         ]} />
       )}
     </Panel>
-    <Panel title="Вбив шерифа в першу ніч" note="Ігри за чорних, де першим убили шерифа · хто стріляв, видно з описів допів (є з 19 сезону)" class="span-12">
-      {!sk ? <p class="label">Таких ігор ще немає.</p> : (
+    <Panel title="Вбив шерифа в першу ніч" note={`Від усіх рейтингових ігор за чорних з ${SHERIFF_FROM} сезону · хто стріляв, видно з описів допів`} class="span-12">
+      {!sk ? <p class="label">Ігор за чорних з {SHERIFF_FROM} сезону ще немає.</p> : (
         <div class="kpi4">
-          <Kpi label="Ігор" value={String(sk.games)} />
-          <Kpi label="Вбив сам" value={pct(sk.mine / sk.games)} note={`${sk.mine} з ${sk.games}`} />
-          <Kpi label="Вбив партнер" value={pct(sk.mate / sk.games)} note={`${sk.mate} з ${sk.games}`} />
-          <Kpi label="Статика" value={pct(static_ / sk.games)} note={`${static_} з ${sk.games}`} />
+          <Kpi label="Ігор за чорних" value={String(sk.black)} />
+          <Kpi label="Вбив сам" value={pct(sk.mine / sk.black)} note={`${sk.mine} з ${sk.black}`} />
+          <Kpi label="Вбив партнер" value={pct(sk.mate / sk.black)} note={`${sk.mate} з ${sk.black}`} />
+          <Kpi label="Статика" value={pct(static_ / sk.black)} note={`${static_} з ${sk.black}`} />
         </div>
       )}
     </Panel>
