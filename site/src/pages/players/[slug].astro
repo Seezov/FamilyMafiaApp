@@ -43,6 +43,7 @@ const DON_MIN = 10;
 const rosterName = new Map(loadPlayers().players.map((x) => [x.slug, x.name]));
 const dons = topDons(siteFirstKillDons(loadAllGames).get(p.slug), DON_MIN, 10);
 const sk = siteSheriffKills(loadAllGames).get(p.slug);
+const static_ = sk ? sk.games - sk.mine - sk.mate : 0;
 ---
 <Base title={shown} description={`${shown}: ${pct(p.winRate)} WR · ${ukCount(p.games, GAMES)} · сезонів: ${p.seasons}`} active="players">
   <div class="pagehead hero">
@@ -105,13 +106,13 @@ const sk = siteSheriffKills(loadAllGames).get(p.slug);
         ]} />
       )}
     </Panel>
-    <Panel title="Шериф першою ніччю" note="Ігри за чорних, де першим убили шерифа · хто стріляв, видно з описів допів" class="span-12">
+    <Panel title="Вбив шерифа в першу ніч" note="Ігри за чорних, де першим убили шерифа · хто стріляв, видно з описів допів (є з 19 сезону)" class="span-12">
       {!sk ? <p class="label">Таких ігор ще немає.</p> : (
         <div class="kpi4">
           <Kpi label="Ігор" value={String(sk.games)} />
-          <Kpi label="Вбив сам" value={String(sk.mine)} note={pct(sk.mine / sk.games)} />
-          <Kpi label="Вбив партнер" value={String(sk.mate)} note={pct(sk.mate / sk.games)} />
-          <Kpi label="Статика" value={String(sk.games - sk.mine - sk.mate)} note={pct((sk.games - sk.mine - sk.mate) / sk.games)} />
+          <Kpi label="Вбив сам" value={pct(sk.mine / sk.games)} note={`${sk.mine} з ${sk.games}`} />
+          <Kpi label="Вбив партнер" value={pct(sk.mate / sk.games)} note={`${sk.mate} з ${sk.games}`} />
+          <Kpi label="Статика" value={pct(static_ / sk.games)} note={`${static_} з ${sk.games}`} />
         </div>
       )}
     </Panel>
