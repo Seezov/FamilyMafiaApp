@@ -7,9 +7,8 @@ import GamesBySeasonChart from '../../components/GamesBySeasonChart.astro';
 import Kpi from '../../components/Kpi.astro';
 import ColorCalls from '../../components/ColorCalls.astro';
 import Panel from '../../components/Panel.astro';
-import { loadAllGames, loadGamesFrom, loadPlayer, loadPlayers } from '../../lib/data';
+import { loadAllGames, loadPlayer, loadPlayers } from '../../lib/data';
 import { siteFirstKillDons, topDons } from '../../lib/first-kill-dons';
-import { SHERIFF_FROM, siteSheriffKills } from '../../lib/sheriff-kills';
 import PlayerName from '../../components/PlayerName.astro';
 import { GAMES, pct, ukCount } from '../../lib/format';
 import { href } from '../../lib/url';
@@ -42,8 +41,6 @@ const chase = p.timeline.find((t) => t.needed);
 const DON_MIN = 10;
 const rosterName = new Map(loadPlayers().players.map((x) => [x.slug, x.name]));
 const dons = topDons(siteFirstKillDons(loadAllGames).get(p.slug), DON_MIN, 10);
-const sk = siteSheriffKills(() => loadGamesFrom(SHERIFF_FROM)).get(p.slug);
-const static_ = sk ? sk.games - sk.mine - sk.mate : 0;
 ---
 <Base title={shown} description={`${shown}: ${pct(p.winRate)} WR · ${ukCount(p.games, GAMES)} · сезонів: ${p.seasons}`} active="players">
   <div class="pagehead hero">
@@ -106,16 +103,6 @@ const static_ = sk ? sk.games - sk.mine - sk.mate : 0;
         ]} />
       )}
     </Panel>
-    <Panel title="Вбив шерифа в першу ніч" note={`Від усіх рейтингових ігор за чорних з ${SHERIFF_FROM} сезону · хто стріляв, видно з описів допів`} class="span-12">
-      {!sk ? <p class="label">Ігор за чорних з {SHERIFF_FROM} сезону ще немає.</p> : (
-        <div class="kpi4">
-          <Kpi label="Ігор за чорних" value={String(sk.black)} />
-          <Kpi label="Вбив сам" value={pct(sk.mine / sk.black)} note={`${sk.mine} з ${sk.black}`} />
-          <Kpi label="Вбив партнер" value={pct(sk.mate / sk.black)} note={`${sk.mate} з ${sk.black}`} />
-          <Kpi label="Статика" value={pct(static_ / sk.black)} note={`${static_} з ${sk.black}`} />
-        </div>
-      )}
-    </Panel>
     <Panel title="Опорна п'ятірка" note="Коли вбитий першим · у списках гравці, яких назвали щонайменше 3 рази" class="span-12">
       {!sf || sf.games === 0 ? <p class="label">Опорних п'ятірок ще немає.</p> : (
         <ColorCalls stats={sf} kpis={[{ label: "Опорних п'ятірок", value: String(sf.games) }, { label: 'Середній бал ОП', value: signed(sf.avgPoints) }]} />
@@ -151,8 +138,5 @@ const static_ = sk ? sk.games - sk.mine - sk.mate : 0;
   .dons .num { text-align: right; font-variant-numeric: tabular-nums; width: 4.5em; }
   .dons .strong { font-weight: 700; }
   .dons .muted { color: var(--muted); }
-  .kpi4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .kpi4 :global(.kpi) { background: var(--panel-2); }
-  @media (max-width: 599px) { .kpi4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
 </style>
