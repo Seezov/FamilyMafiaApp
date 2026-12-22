@@ -37,7 +37,7 @@ const facts = ([
   y.topPair && { icon: '🤝', label: 'Найчастіше за одним столом', who: y.topPair.a, who2: y.topPair.b, note: ukCount(y.topPair.n, GAMES) },
   y.mostFirstKilled && { icon: '🌙', label: 'Найчастіше вбитий першим', who: y.mostFirstKilled, note: ukCount(y.mostFirstKilled.n, TIMES) },
   y.mostFouls && { icon: '🟨', label: 'Найбільше фолів', who: y.mostFouls, note: `${y.mostFouls.n} за рік` },
-  y.topHost && { icon: '🎙️', label: 'Найбільше ігор провів', text: y.topHost.name, note: ukCount(y.topHost.n, GAMES) },
+  y.topHost && { icon: '🎙️', label: 'Найбільше ігор провів / провела', text: y.topHost.name, note: ukCount(y.topHost.n, GAMES) },
   y.busiestEvening && { icon: '🌃', label: 'Найбільше гравців за вечір', text: dayLabel(y.busiestEvening.date), note: ukCount(y.busiestEvening.players, PLAYERS) },
   y.topMonth && { icon: '📅', label: 'Найактивніший місяць', text: MONTHS[y.topMonth.month - 1], note: `${y.topMonth.evenings} ${ukWord(y.topMonth.evenings, ['ігровий вечір', 'ігрові вечори', 'ігрових вечорів'])}` },
 ] as (Fact | false | undefined)[]).filter((f): f is Fact => !!f);
@@ -88,7 +88,7 @@ const facts = ([
         <div class="fact">
           <span class="icon" aria-hidden="true">{f.icon}</span>
           <span class="label">{f.label}</span>
-          <span class="who">{f.who ? <><PlayerName slug={f.who.slug} name={f.who.name} />{f.who2 && <> і <PlayerName slug={f.who2.slug} name={f.who2.name} /></>}</> : f.text}</span>
+          <span class="who">{f.who ? <><PlayerName slug={f.who.slug} name={f.who.name} />{f.who2 && <PlayerName slug={f.who2.slug} name={f.who2.name} />}</> : f.text}</span>
           {f.note && <span class="note">{f.note}</span>}
         </div>
       ))}
@@ -123,7 +123,7 @@ const facts = ([
   .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .fact { display: grid; gap: 6px; align-content: start; padding: 16px 18px; background: var(--panel); border: 1px solid var(--border); }
   .icon { font-size: 26px; line-height: 1; }
-  .who { font-weight: 700; font-size: 17px; }
+  .who { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 700; font-size: 17px; }
   .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 0; margin: 0 0 12px; list-style: none; }
   .podium li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; padding: 14px 16px;
     background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--m); }
