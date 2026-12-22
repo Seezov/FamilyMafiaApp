@@ -9,6 +9,7 @@ import ColorCalls from '../../components/ColorCalls.astro';
 import Panel from '../../components/Panel.astro';
 import { loadAllGames, loadPlayer, loadPlayers } from '../../lib/data';
 import { siteFirstKillDons, topDons } from '../../lib/first-kill-dons';
+import { siteSheriffKills } from '../../lib/sheriff-kills';
 import PlayerName from '../../components/PlayerName.astro';
 import { GAMES, pct, ukCount } from '../../lib/format';
 import { href } from '../../lib/url';
@@ -41,6 +42,7 @@ const chase = p.timeline.find((t) => t.needed);
 const DON_MIN = 10;
 const rosterName = new Map(loadPlayers().players.map((x) => [x.slug, x.name]));
 const dons = topDons(siteFirstKillDons(loadAllGames).get(p.slug), DON_MIN, 10);
+const sk = siteSheriffKills(loadAllGames).get(p.slug);
 ---
 <Base title={shown} description={`${shown}: ${pct(p.winRate)} WR · ${ukCount(p.games, GAMES)} · сезонів: ${p.seasons}`} active="players">
   <div class="pagehead hero">
@@ -103,6 +105,16 @@ const dons = topDons(siteFirstKillDons(loadAllGames).get(p.slug), DON_MIN, 10);
         ]} />
       )}
     </Panel>
+    <Panel title="Шериф першою ніччю" note="Ігри за чорних, де першим убили шерифа · хто стріляв, видно з описів допів" class="span-12">
+      {!sk ? <p class="label">Таких ігор ще немає.</p> : (
+        <div class="kpi4">
+          <Kpi label="Ігор" value={String(sk.games)} />
+          <Kpi label="Вбив сам" value={String(sk.mine)} note={pct(sk.mine / sk.games)} />
+          <Kpi label="Вбив партнер" value={String(sk.mate)} note={pct(sk.mate / sk.games)} />
+          <Kpi label="Статика" value={String(sk.games - sk.mine - sk.mate)} note={pct((sk.games - sk.mine - sk.mate) / sk.games)} />
+        </div>
+      )}
+    </Panel>
     <Panel title="Опорна п'ятірка" note="Коли вбитий першим · у списках гравці, яких назвали щонайменше 3 рази" class="span-12">
       {!sf || sf.games === 0 ? <p class="label">Опорних п'ятірок ще немає.</p> : (
         <ColorCalls stats={sf} kpis={[{ label: "Опорних п'ятірок", value: String(sf.games) }, { label: 'Середній бал ОП', value: signed(sf.avgPoints) }]} />
@@ -138,5 +150,8 @@ const dons = topDons(siteFirstKillDons(loadAllGames).get(p.slug), DON_MIN, 10);
   .dons .num { text-align: right; font-variant-numeric: tabular-nums; width: 4.5em; }
   .dons .strong { font-weight: 700; }
   .dons .muted { color: var(--muted); }
+  .kpi4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .kpi4 :global(.kpi) { background: var(--panel-2); }
+  @media (max-width: 599px) { .kpi4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
 </style>
