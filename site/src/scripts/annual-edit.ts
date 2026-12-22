@@ -7,6 +7,7 @@ import { esc, eventRow, LABEL } from '../lib/annual/render';
 
 const IMPORT_URL = 'https://raw.githubusercontent.com/Seezov/FamilyMafiaApp/master/tool/import/annual_events.json';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const fromGames = JSON.parse($('from-games').textContent!) as Record<string, { player: string; place: number }[]>;
 const names = new Set((JSON.parse($('player-names').textContent!) as string[]).map((n) => n.toLowerCase()));
 
 let user: ClubAdmin | null | 'not-host' = null;
@@ -67,7 +68,8 @@ function renderForm() {
           <button type="button" class="btn" data-rm="${i}" aria-label="Прибрати рядок ${i + 1}">×</button>
         </div>`).join('')}
     </div>
-    <div><button type="button" class="btn" data-add-row>Додати гравця</button></div>
+    <div><button type="button" class="btn" data-add-row>Додати гравця</button>${t ? '' : ` <button type="button" class="btn" data-fill
+      title="Місця з ігор цього дня (сторінка «Марафони»); гравці, що ділили місце через заміну, отримують одне місце">Заповнити з ігор</button>`}</div>
     <ul class="errors">${validateEvent(d).map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
     <div><button type="submit" class="btn primary" ${busy ? 'disabled' : ''}>Зберегти</button> <button type="button" class="btn" data-cancel>Скасувати</button></div>`;
 }
@@ -119,6 +121,13 @@ $('form').addEventListener('click', (ev) => {
   else if (b.hasAttribute('data-add-row')) {
     const next = Math.max(0, ...editing.draft.results.map((r) => (Number.isFinite(r.place) ? r.place : 0))) + 1;
     editing.draft.results.push({ player: '', place: next });
+    renderForm();
+  } else if (b.hasAttribute('data-fill')) {
+    const d = editing.draft;
+    const found = d.date ? fromGames[`${d.kind}|${d.date}`] : undefined;
+    if (!found) { say(`Немає ігор «${LABEL[d.kind]}» за ${d.date ?? 'цю дату'}. Перевір тип і дату; ігри сьогоднішнього дня з'являються після нічної збірки.`, true); return; }
+    d.results = found.map((r) => ({ ...r }));
+    say(`Заповнено з ігор: ${found.length} гравців. Перевір і збережи.`);
     renderForm();
   } else if (b.hasAttribute('data-cancel')) { editing = null; render(); }
 });

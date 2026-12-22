@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marathons } from './marathons';
+import { annualResults, marathons } from './marathons';
 import type { GameEntry, GamesData } from './types';
 
 const game = (label: string | undefined, seats: [string, number, boolean?][]): GameEntry => ({
@@ -74,5 +74,10 @@ describe('marathon prize places', () => {
     ] }] }]);
     expect(m.prizes.map((p) => [p.players.map((x) => x.name).join(' / '), p.total])).toEqual([['a', 4], ['b', 3], ['s / v', 2]]);
     expect(m.standings.map((r) => r.key)).toEqual(['a', 'b', 'c', 'd', 's', 'v']);
+    // Annual rating: both halves of the shared seat take its place; the rest move down behind it.
+    expect(annualResults(m)).toEqual([
+      { player: 'a', place: 1 }, { player: 'b', place: 2 }, { player: 's', place: 3 }, { player: 'v', place: 3 },
+      { player: 'c', place: 4 }, { player: 'd', place: 5 },
+    ]);
   });
 });

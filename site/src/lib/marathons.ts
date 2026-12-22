@@ -9,7 +9,11 @@ export interface Standing { key: string; name: string; slug?: string; games: num
   add: number; bm: number; pr: number; minus: number; firstKilled: number; ci: number }
 /** A podium entry: one player, or the players who shared one seat through substitutions (their points summed). */
 export interface Prize { players: { name: string; slug?: string }[]; total: number; wins: number }
-export interface Marathon { season: number; date: string; kind: string; games: number; autoLabel: string; standings: Standing[]; prizes: Prize[] }
+/** seats: every entry in order (shared seats merged); prizes: its top 3. */
+export interface Marathon { season: number; date: string; kind: string; games: number; autoLabel: string; standings: Standing[]; seats: Prize[]; prizes: Prize[] }
+
+/** Places for the annual rating: players who shared a seat get that seat's place. */
+export const annualResults = (m: Marathon) => m.seats.flatMap((p, i) => p.players.map((x) => ({ player: x.name, place: i + 1 })));
 
 const LABEL = /^(Марафон|Серія) · гра \d+$/;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -59,16 +63,17 @@ export function marathons(seasons: GamesData[]): Marathon[] {
         }
         const standings = [...rows.values()].sort((a, b) => b.total - a.total || b.wins - a.wins || a.games - b.games
           || a.name.localeCompare(b.name, 'uk'));
+        const all = seats(standings, played, games.length);
         out.push({ season: data.season, date: day.date, kind, games: games.length, autoLabel: data.autoLabel, standings,
-          prizes: prizes(standings, played, games.length) });
+          seats: all, prizes: all.slice(0, 3) });
       }
     }
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Top 3, where players who split one seat (no game in common, together every game) count as one entry. */
-function prizes(standings: Standing[], played: Map<string, Set<number>>, games: number): Prize[] {
+/** All entries, best first, where players who split one seat (no game in common, together every game) count as one. */
+function seats(standings: Standing[], played: Map<string, Set<number>>, games: number): Prize[] {
   const used = new Set<string>();
   const entries: Prize[] = [];
   const partial = standings.filter((r) => r.games < games);
@@ -93,5 +98,5 @@ function prizes(standings: Standing[], played: Map<string, Set<number>>, games: 
       wins: group.reduce((a, g) => a + g.wins, 0),
     });
   }
-  return entries.sort((a, b) => b.total - a.total || b.wins - a.wins).slice(0, 3);
+  return entries.sort((a, b) => b.total - a.total || b.wins - a.wins);
 }

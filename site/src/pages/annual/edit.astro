@@ -1,11 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadAnnual, loadPlayers } from '../../lib/data';
+import { loadAnnual, loadGames, loadIndex, loadPlayers } from '../../lib/data';
+import { annualResults, marathons } from '../../lib/marathons';
 
 const years = loadAnnual().years.map((y) => y.year);
 const thisYear = new Date().getFullYear();
 const options = [...new Set([thisYear, ...years])].sort((a, b) => b - a);
 const names = loadPlayers().players.map((p) => p.name);
+// «Заповнити з ігор»: places of every marathon / series from its games, keyed «kind|date» (shared seats share a place).
+const fromGames = Object.fromEntries(marathons(loadIndex().seasons.flatMap((s) => { try { return [loadGames(s.id)]; } catch { return []; } }))
+  .map((m) => [`${m.kind === 'Серія' ? 'series' : 'marathon'}|${m.date}`, annualResults(m)]));
 ---
 <Base title="Річний рейтинг — події" description="Адміни додають турніри, серії й марафони до річного рейтингу." active="annual">
   <div class="pagehead"><h1 class="display">Події річного рейтингу</h1><span class="label" id="state">Завантаження…</span></div>
@@ -28,6 +32,7 @@ const names = loadPlayers().players.map((p) => p.name);
   <div id="list" class="list"></div>
 
   <datalist id="players">{names.map((n) => <option value={n} />)}</datalist>
+  <script type="application/json" id="from-games" set:html={JSON.stringify(fromGames).replace(/</g, '\\u003c')} />
   <script type="application/json" id="player-names" set:html={JSON.stringify(names).replace(/</g, '\\u003c')} />
 </Base>
 
