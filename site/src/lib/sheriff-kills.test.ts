@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEntry } from './types';
-import { sheriffKills } from './sheriff-kills';
+import { sheriffKillTotals, sheriffKills } from './sheriff-kills';
 
 // Seats: 1 me (don), 2 mate (mafia), 3 mafia, 4 sheriff, 5 red (civilian), rest civilians.
 const game = (comments: GameEntry['comments'], firstKilled = 4, result: GameEntry['result'] = 'mafia'): GameEntry => ({
@@ -24,5 +24,9 @@ describe('sheriffKills', () => {
     const kill = [{ seats: [5], text: 'вбив шерифа' }];
     const m = sheriffKills([game(kill), game([{ seats: [1], text: 'вбив шерифа' }], 5), game([{ seats: [1], text: 'вбив шерифа' }], 4, 'unrated'), game(undefined)]);
     expect(m.get('me')).toEqual({ games: 1, mine: 0, mate: 0 });
+  });
+  it('club totals count games once, found when any black seat is credited', () => {
+    expect(sheriffKillTotals([game([{ seats: [1, 2], text: 'вбили шерифа' }]), game([{ seats: [1], text: 'Прикрив шерифа' }]), game(undefined)]))
+      .toEqual({ games: 2, found: 1 });
   });
 });

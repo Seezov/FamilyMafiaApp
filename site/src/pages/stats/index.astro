@@ -4,7 +4,7 @@ import { loadAllGames, loadFedAchievements, loadAllstars, loadIndex, loadPlayer,
 import { pct } from '../../lib/format';
 import { joinNames, mostSeasons, topRow } from '../../lib/stats-hub';
 import { pairs } from '../../lib/pairs';
-import { blackSeats } from '../../lib/winrates';
+import { sheriffKillTotals } from '../../lib/sheriff-kills';
 import { nameFor } from '../../lib/profiles/site';
 import { href } from '../../lib/url';
 
@@ -27,7 +27,7 @@ const who = (r: NonNullable<ReturnType<typeof topRow>>) => joinNames(r.entries.m
 // Same count as /pairs/: every game on the site, guests left out.
 const allGames = loadAllGames();
 const [pair] = pairs(allGames.map((g) => g.seats.flatMap((x) => (x.slug ? [x.slug] : []))), 1, 0).top;
-const [bestBlack] = blackSeats(allGames, 20);
+const sheriffTotal = sheriffKillTotals(allGames);
 const pairName = (slug: string) => timelines.find((p) => p.slug === slug)?.name ?? slug;
 
 // Most personal federation tournament wins, as the achievements page sorts.
@@ -49,16 +49,16 @@ const cards = [
     fact: fedTop.length > 0 && `Найбільше перемог: ${joinNames(fedTop.map((w) => w.name))} — ${fedTop[0].n}` },
   { title: 'Таймлайн клубу', color: 'var(--sheriff)', icon: '<rect x="3" y="4" width="18" height="17" rx="1"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M14 13h3M7 17h3"/>', text: 'Хто в яких сезонах грав.', url: 'timeline/',
     fact: veteran && `Найбільше сезонів: ${joinNames(veteran.names)} — ${veteran.seasons}` },
-  { title: 'Вінрейти', color: 'var(--good)', icon: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
-    text: 'Як часто вигравають місто й мафія залежно від місць за столом.', url: 'winrates/',
-    fact: bestBlack && `Найчастіше вигравали чорні на місцях ${bestBlack.seats.join(' · ')}: ${pct(bestBlack.wins / bestBlack.games)}` },
+  { title: 'Вбили шерифа в першу ніч', color: 'var(--sheriff)', icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+    text: 'Як часто чорні знаходять шерифа до першої ночі, а як часто вбивають статикою.', url: 'sheriff/',
+    fact: sheriffTotal.games > 0 && `Знайшли чорні: ${pct(sheriffTotal.found / sheriffTotal.games)} з ${sheriffTotal.games} ігор` },
   { title: 'Партнери й суперники', color: 'var(--t-bigcap)', icon: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 3 13v3h3l6.5-6.5M3 19l2 2M5 14l4 4"/>',
     text: 'Оберіть гравця: з ким найчастіше виграє й програє, в одній команді й проти, за кольорами.', url: 'rivals/' },
   { title: 'Пари гравців', color: 'var(--don)', icon: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 14.5a5 5 0 0 1 6.5 5"/>', text: 'Хто з ким зіграв найбільше ігор. Оберіть гравця, щоб побачити партнерів гравця.', url: 'pairs/',
     fact: pair && `${pairName(pair[0])} і ${pairName(pair[1])} — ${pair[2]} ігор разом` },
 ];
 ---
-<Base title="Статистика" description="Рекорди, огляд клубу, мінікапи, річні турніри, турнірні досягнення, таймлайн, вінрейти, пари гравців, партнери й суперники." active="stats">
+<Base title="Статистика" description="Рекорди, огляд клубу, мінікапи, річні турніри, турнірні досягнення, таймлайн, вбиті шерифи, пари гравців, партнери й суперники." active="stats">
   <div class="pagehead"><h1 class="display">Статистика</h1></div>
   <div class="hub">
     {cards.map((c) => (
