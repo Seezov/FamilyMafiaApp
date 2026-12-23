@@ -62,6 +62,19 @@ export function docToForm(d: GameDoc): FormState {
   };
 }
 
+/**
+ * A seat given Доп or штраф gets an empty comment row for it, placed in seat order among the seat rows
+ * (whole-game rows, slot 0, stay where they are); taken away again, its row goes if still empty.
+ */
+export function syncSeatComment(comments: FormState['comments'], slot: number, needed: boolean): FormState['comments'] {
+  const has = comments.some((c) => c.slot === slot);
+  if (!needed) return comments.filter((c) => c.slot !== slot || c.text.trim());
+  if (has) return comments;
+  const at = comments.findIndex((c) => c.slot > slot);
+  const row = { slot, text: '' };
+  return at < 0 ? [...comments, row] : [...comments.slice(0, at), row, ...comments.slice(at)];
+}
+
 export const nextGameNumber = (games: Pick<GameDoc, 'date' | 'table' | 'gameNumber'>[], date: string, table: 1 | 2) =>
   1 + Math.max(0, ...games.filter((g) => g.date === date && g.table === table).map((g) => g.gameNumber));
 

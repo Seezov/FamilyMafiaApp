@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, wrapDraft } from './form';
+import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, syncSeatComment, wrapDraft } from './form';
 
 describe('formToDoc', () => {
   it('stores penalties negative whatever sign was typed', () => {
@@ -120,5 +120,21 @@ describe('nextRole', () => {
     expect(nextRole([S, M, M, M, M, M, M, F, F, D], 1)).toBe(F);
     expect(nextRole([S, M, M, M, M, M, M, F, F, D], 7)).toBe(M); // Дон, Шериф full → Мирний
     expect(nextRole([S, M, M, M, M, M, M, F, F, D], 9)).toBe(M);
+  });
+});
+
+describe('syncSeatComment', () => {
+  const c = (slot: number, text = '') => ({ slot, text });
+  it('adds a row for the seat in seat order', () => {
+    expect(syncSeatComment([c(4, 'a')], 1, true)).toEqual([c(1), c(4, 'a')]);
+    expect(syncSeatComment([c(1), c(4)], 7, true)).toEqual([c(1), c(4), c(7)]);
+    expect(syncSeatComment([c(0, 'гра'), c(6)], 3, true)).toEqual([c(0, 'гра'), c(3), c(6)]);
+  });
+  it('keeps an existing row', () => {
+    expect(syncSeatComment([c(4, 'a')], 4, true)).toEqual([c(4, 'a')]);
+  });
+  it('drops the seat row when not needed, only if empty', () => {
+    expect(syncSeatComment([c(1), c(4, 'a')], 1, false)).toEqual([c(4, 'a')]);
+    expect(syncSeatComment([c(4, 'a')], 4, false)).toEqual([c(4, 'a')]);
   });
 });

@@ -1,5 +1,5 @@
 // The /host/ page: sign-in, a host's games, and the protocol form.
-import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, pickDraft, wrapDraft } from '../lib/hosting/form';
+import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, parseNumber, pickDraft, syncSeatComment, wrapDraft } from '../lib/hosting/form';
 import { supportFivePoints } from '../lib/hosting/points';
 import { deleteSeries, updateSeries, explainError, explainSaveError, listSeasonGames, listSeries, millis, onUser, saveGame, saveSeries, signIn, signOutUser, type HostUser, type Series } from '../lib/hosting/store';
 import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, seating, seatingTable, seriesGameLabel, substitute, type SeriesType } from '../lib/hosting/seating';
@@ -238,6 +238,10 @@ function onEdit(t: HTMLInputElement | HTMLSelectElement) {
     if (k === 'fouls') s.fouls = Math.max(0, Math.min(4, Number(t.value) || 0));
     else (s as unknown as Record<string, string>)[k] = t.value;
     if (k === 'player') { t.classList.toggle('new', isNew(t.value)); t.title = isNew(t.value) ? 'новий гравець' : ''; }
+    if (k === 'additional' || k === 'penalty') {
+      form.comments = syncSeatComment(form.comments, +seat.dataset.i! + 1, !!(parseNumber(s.additional) || parseNumber(s.penalty)));
+      renderComments();
+    }
   } else if (t.closest('#support')) readSupport();
   else if (row?.parentElement?.id === 'protocol') readProtocolRow(row);
   else if (row?.parentElement?.id === 'comments') readCommentRow(row);
