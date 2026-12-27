@@ -29,7 +29,7 @@ const mafiaWins = s ? Math.round(s.games * s.mafiaWR) : 0;
 const mainNote = season.thresholdLive && season.thresholdFormula !== null
   ? `від ${season.gameLimit} ігор · формула ${season.thresholdFormula.toFixed(1)}`
   : `від ${season.gameLimit} ігор`;
-const smallNote = `${season.smallLeagueMinGames}–${season.gameLimit - 1} ігор`;
+const smallNote = season.gameLimit > season.smallLeagueMinGames ? `${season.smallLeagueMinGames}–${season.gameLimit - 1} ігор` : `до ${season.gameLimit} ігор`;
 const hasShort = league.ratings.columns.some((c) => c.phone === false);
 
 // The last dated game evening (main tab only).

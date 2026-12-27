@@ -89,12 +89,13 @@ class SeasonConfig {
   }
 
   SeasonConfig _copy({required int gameLimit, required bool gameLimitSet,
-          required double? thresholdFormula, required bool thresholdLive}) =>
+          required double? thresholdFormula, required bool thresholdLive,
+          int? smallLeagueMinGames}) =>
       SeasonConfig(
         id: id,
         title: title,
         gameLimit: gameLimit,
-        smallLeagueMinGames: smallLeagueMinGames,
+        smallLeagueMinGames: smallLeagueMinGames ?? this.smallLeagueMinGames,
         gamesMultiplier: gamesMultiplier,
         source: source,
         gameLimitRule: gameLimitRule,
@@ -103,12 +104,14 @@ class SeasonConfig {
         thresholdLive: thresholdLive,
       );
 
-  /// This config with the loader's effective threshold.
+  /// This config with the loader's effective threshold. While the season is
+  /// played the small league takes everyone below it, from the first game.
   SeasonConfig withThreshold(SeasonThreshold t) => _copy(
       gameLimit: t.gameLimit,
       gameLimitSet: gameLimitSet,
       thresholdFormula: t.formula,
-      thresholdLive: t.live);
+      thresholdLive: t.live,
+      smallLeagueMinGames: t.live ? 1 : null);
 
   /// This config with an admin's final threshold.
   SeasonConfig withAdminLimit(int limit) => _copy(

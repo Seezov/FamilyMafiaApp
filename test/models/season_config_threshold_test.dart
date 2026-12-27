@@ -43,4 +43,10 @@ void main() {
     expect((c.gameLimit, c.thresholdFormula, c.thresholdLive, c.gameLimitSet), (16, 15.4, true, false));
     expect(c.title, 'Season 31');
   });
+
+  test('the small league starts at 1 game only while the season is live', () {
+    final c = SeasonConfig.fromJson(json({'gameLimitRule': 'top3', 'smallLeagueMinGames': 15}));
+    expect(c.withThreshold((gameLimit: 19, formula: 18.2, live: true)).smallLeagueMinGames, 1);
+    expect(c.withThreshold((gameLimit: 19, formula: 18.2, live: false)).smallLeagueMinGames, 15);
+  });
 }
