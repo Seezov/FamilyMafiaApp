@@ -20,6 +20,7 @@ describe('seating', () => {
   });
   it('needs exactly 10 players', () => expect(() => seating(P.slice(0, 9), 5)).toThrow());
   it('labels a game', () => expect(seriesGameLabel('marathon', 3)).toBe('Марафон · гра 3'));
+  it('labels a minicap game', () => expect(seriesGameLabel('minicap', 2)).toBe('Мінікап · гра 2'));
 });
 
 describe('substitute', () => {

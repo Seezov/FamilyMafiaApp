@@ -1,10 +1,11 @@
-// Seating for a marathon or series on one table: 10 players, every game a different seat for each of them.
+// Seating for a marathon, series or minicap on one table: 10 players, every game a different seat for each of them.
 // A random Latin square: game g, seat s → player perm[(row[g] + col[s]) % 10]. Within each block of 10 games
 // every player sits on every seat exactly once; an 11th game starts a fresh square.
 
 export const SEATS = 10;
-export type SeriesType = 'marathon' | 'series';
-export const SERIES_LABEL: Record<SeriesType, string> = { marathon: 'Марафон', series: 'Серія' };
+export type SeriesType = 'marathon' | 'series' | 'minicap';
+export const SERIES_TYPES: SeriesType[] = ['marathon', 'series', 'minicap'];
+export const SERIES_LABEL: Record<SeriesType, string> = { marathon: 'Марафон', series: 'Серія', minicap: 'Мінікап' };
 export const MAX_SERIES_GAMES = 20;
 
 function shuffled(n: number, rand: () => number): number[] {
@@ -64,9 +65,9 @@ export function parseSeriesRest(json: unknown): PublicSeries[] {
   const docs = (json as { documents?: { fields?: Record<string, RestValue> }[] })?.documents ?? [];
   return docs.flatMap(({ fields: f = {} }): PublicSeries[] => {
     const type = str(f.type);
-    if (type !== 'marathon' && type !== 'series') return [];
+    if (!(SERIES_TYPES as string[]).includes(type)) return [];
     return [{
-      type, date: str(f.date),
+      type: type as SeriesType, date: str(f.date),
       players: arr(f.players).map(str),
       rounds: arr(f.rounds).map((r) => arr(r.mapValue?.fields?.seats).map(str)),
       subs: arr(f.subs).map((s) => {

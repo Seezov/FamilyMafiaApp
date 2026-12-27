@@ -16,8 +16,8 @@ const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const who = (slug: string | undefined, name: string) => (slug ? `<a href="${playerHref(slug)}">${esc(nameFor(slug, name))}</a>` : esc(name));
 const live = liveDirectory(seasons[0]?.autoLabel ?? 'ОП');
 ---
-<Base title="Марафони і серії" description="Рейтинг кожного марафону та серії клубу." active="season">
-  <div class="pagehead"><div><div class="eyebrow">Клуб</div><h1 class="display">Марафони і серії</h1></div></div>
+<Base title="Марафони, серії, мінікапи" description="Рейтинг кожного марафону, серії та мінікапу клубу." active="season">
+  <div class="pagehead"><div><div class="eyebrow">Клуб</div><h1 class="display">Марафони, серії, мінікапи</h1></div></div>
   <section id="seatings" hidden></section>
   <div id="events">
     {events.length === 0 && <Panel><p class="label">Ще не було жодного марафону чи серії.</p></Panel>}

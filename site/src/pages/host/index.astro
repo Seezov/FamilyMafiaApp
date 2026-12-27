@@ -35,7 +35,7 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
   <section id="list-view" hidden>
     <div class="toolbar">
       <button class="btn primary" id="new-game" type="button">Нова гра</button>
-      <button class="btn" id="series-open" type="button">Марафон / серія</button>
+      <button class="btn" id="series-open" type="button">Марафон / серія / мінікап</button>
       <label class="inline">Сезон <select id="l-season"></select></label>
       <button class="btn" id="sign-out" type="button">Вийти</button>
     </div>
@@ -47,7 +47,7 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
     <div class="host-form">
       <h2 class="display s-h">Нова розсадка</h2>
       <div class="line head">
-        <label>Тип <select id="s-type"><option value="marathon">Марафон</option><option value="series">Серія</option></select></label>
+        <label>Тип <select id="s-type"><option value="marathon">Марафон</option><option value="series">Серія</option><option value="minicap">Мінікап</option></select></label>
         <label>Дата <input id="s-date" type="date" /></label>
         <label>Ігор <select id="s-games"></select></label>
       </div>
@@ -73,7 +73,7 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
       <label>Стіл <select id="f-table"><option value="1">1</option><option value="2">2</option></select></label>
       <label>Гра <select id="f-number"></select></label>
       <label class="grow">Ведучий <input id="f-host" list="names" autocomplete="off" placeholder="Оберіть ведучого" /></label>
-      <label id="f-series-wrap" hidden>Марафон / серія <select id="f-series"></select></label>
+      <label id="f-series-wrap" hidden>Марафон / серія / мінікап <select id="f-series"></select></label>
       <label>Позначка <input id="f-label" maxlength="60" placeholder="напр. Мінікап" /></label>
       <span id="f-result" class="seg" role="radiogroup" aria-label="Перемога">
         <label><input type="radio" name="result" value="city" /><span>Місто</span></label>

@@ -4,7 +4,8 @@ import type { Marathon } from './marathons';
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const pts = (v: number) => v.toFixed(2).replace(/\.?0+$/, '') || '0';
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-export const eventId = (m: Marathon) => `${m.kind === 'Серія' ? 'series' : 'marathon'}-${m.date}`;
+const KIND_ID: Record<string, string> = { 'Марафон': 'marathon', 'Серія': 'series', 'Мінікап': 'minicap' };
+export const eventId = (m: Marathon) => `${KIND_ID[m.kind] ?? 'marathon'}-${m.date}`;
 
 /** One event panel; the build and the live update render the same markup. who: slug + name → link HTML. */
 export function marathonHtml(m: Marathon, who: (slug: string | undefined, name: string) => string, gamesUrl: string): string {

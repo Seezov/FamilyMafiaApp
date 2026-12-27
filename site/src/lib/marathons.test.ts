@@ -26,6 +26,13 @@ describe('marathons', () => {
     expect([m.kind, m.games, s.kind, s.games]).toEqual(['Марафон', 2, 'Серія', 1]);
     expect(marathons([data])).toHaveLength(2);
   });
+  it('ranks a minicap labelled from the seating; a bare «Мінікап» label is not one', () => {
+    const mc: GamesData = { ...data, days: [{ date: '2026-12-26', games: [
+      game('Мінікап · гра 1', [['a', 1, true], ['b', 0]]), game('Мінікап · гра 2', [['a', 0], ['b', 1.5, true]]),
+    ] }] };
+    const [x] = marathons([mc]);
+    expect([x.kind, x.games, x.prizes[0].players[0].name]).toEqual(['Мінікап', 2, 'b']);
+  });
   it('sums «Разом», ties go to more wins; guests are left out', () => {
     expect(m.standings.map((r) => [r.key, r.total, r.wins, r.games])).toEqual([['b', 1.6, 1, 2], ['a', 1.3, 1, 2], ['c', 1, 1, 1]]);
   });

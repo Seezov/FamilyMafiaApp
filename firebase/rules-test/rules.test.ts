@@ -151,6 +151,9 @@ describe('series (marathons)', () => {
     await assertSucceeds(getDoc(doc(as(STRANGER), 'series', S1)));
     await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'series', S1)));
   });
+  it('a minicap is a valid type too', async () => {
+    await assertSucceeds(setDoc(doc(as(HOST), 'series', S1), series(HOST, { type: 'minicap' })));
+  });
   it('rejects 9 players, a wrong type, 21 games or someone else as author', async () => {
     await assertFails(setDoc(doc(as(HOST), 'series', S1), series(HOST, { players: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] })));
     await assertFails(setDoc(doc(as(HOST), 'series', S1), series(HOST, { type: 'cup' })));

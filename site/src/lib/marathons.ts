@@ -1,4 +1,4 @@
-// Marathon / series standings for /marathons/: the games of one evening labelled «Марафон · гра N» (or «Серія · гра N»,
+// Marathon / series standings for /marathons/: the games of one evening labelled «Марафон · гра N» (or «Серія · гра N» / «Мінікап · гра N»,
 // set on /host/ from the seating) summed per player. No nominations: the sum of each seat's «Разом» (win point, Доп,
 // ОП, protocol, minus penalties), ties broken by wins, then by fewer games.
 import type { GamesData } from './types';
@@ -15,7 +15,7 @@ export interface Marathon { season: number; date: string; kind: string; games: n
 /** Places for the annual rating: players who shared a seat get that seat's place. */
 export const annualResults = (m: Marathon) => m.seats.flatMap((p, i) => p.players.map((x) => ({ player: x.name, place: i + 1 })));
 
-const LABEL = /^(Марафон|Серія) · гра \d+$/;
+const LABEL = /^(Марафон|Серія|Мінікап) · гра \d+$/;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 export function marathons(seasons: GamesData[]): Marathon[] {
