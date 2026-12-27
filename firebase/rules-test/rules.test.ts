@@ -171,6 +171,21 @@ describe('series (marathons)', () => {
     await assertFails(deleteDoc(doc(as(OTHER), 'series', S1)));
     await assertSucceeds(deleteDoc(doc(as(ADMIN), 'series', S1)));
   });
+  it('any host appends one game; not two, not a rewrite of the played ones, not by a stranger', async () => {
+    const base = series(HOST);
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'series', S1), { ...base, createdAt: new Date() }); });
+    const one = { seats: [...base.players].reverse() };
+    await assertFails(updateDoc(doc(as(STRANGER), 'series', S1), { rounds: [...base.rounds, one], subs: [] }));
+    await assertFails(updateDoc(doc(as(OTHER), 'series', S1), { rounds: [...base.rounds, one, one], subs: [] }));
+    await assertFails(updateDoc(doc(as(OTHER), 'series', S1), { rounds: [one, one], subs: [] }));
+    await assertFails(updateDoc(doc(as(OTHER), 'series', S1), { rounds: [...base.rounds, one], players: one.seats, subs: [] }));
+    await assertSucceeds(updateDoc(doc(as(OTHER), 'series', S1), { rounds: [...base.rounds, one], subs: [] }));
+  });
+  it('stops at 20 games', async () => {
+    const twenty = Array.from({ length: 20 }, () => ({ seats: ROLES.map((_, i) => `P${i + 1}`) }));
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'series', S1), { ...series(HOST), rounds: twenty, createdAt: new Date() }); });
+    await assertFails(updateDoc(doc(as(HOST), 'series', S1), { rounds: [...twenty, twenty[0]], subs: [] }));
+  });
 });
 
 describe('game label', () => {

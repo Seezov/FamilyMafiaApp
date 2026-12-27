@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSeriesRest, seating, seatingTable, seriesGameLabel, substitute } from './seating';
+import { extraRound, parseSeriesRest, seating, seatingTable, seriesGameLabel, substitute } from './seating';
 
 const P = Array.from({ length: 10 }, (_, i) => `P${i + 1}`);
 // Deterministic rand so a failure reproduces.
@@ -20,6 +20,21 @@ describe('seating', () => {
   });
   it('needs exactly 10 players', () => expect(() => seating(P.slice(0, 9), 5)).toThrow());
   it('labels a game', () => expect(seriesGameLabel('marathon', 3)).toBe('Марафон · гра 3'));
+  it('adds a game with a new seat for everyone in the block, then starts a new block', () => {
+    let rounds = seating(P.slice(0, 10), 4);
+    for (let g = 4; g < 12; g++) rounds = [...rounds, extraRound(rounds, P.slice(0, 10))];
+    for (const p of P) expect(new Set(rounds.slice(0, 10).map((r) => r.indexOf(p))).size).toBe(10);
+    expect(rounds.slice(10).every((r) => new Set(r).size === 10)).toBe(true);
+  });
+  it('a substitute inherits the seats of the player they replaced', () => {
+    const players = P.slice(0, 10);
+    const s = substitute(seating(players, 3), players, players[0], 'New', 2);
+    const next = extraRound(s.rounds, s.players, [{ out: players[0], in: 'New', from: 2 }]);
+    const had = s.rounds.map((r) => r.findIndex((p) => p === players[0] || p === 'New'));
+    expect(had).not.toContain(next.indexOf('New'));
+    expect(new Set(next).size).toBe(10);
+  });
+  it('refuses a 21st game', () => expect(() => extraRound(seating(P.slice(0, 10), 20), P.slice(0, 10))).toThrow());
   it('labels a minicap game', () => expect(seriesGameLabel('minicap', 2)).toBe('Мінікап · гра 2'));
 });
 

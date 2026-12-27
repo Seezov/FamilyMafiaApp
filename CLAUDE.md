@@ -115,6 +115,9 @@ deploy does not wait for it, so check that job for red after a Dart change. `sit
   game form the host picks «Марафон · гра N»: seats are filled and the game gets that `label` (shown on the games page;
   `firestore_games.dart` reads it). The games are ordinary season games.
   «Заміна» (any host) puts the incoming player on the outgoing one's seats from game N on (`substitute`, `subs` list).
+  «+1 гра» (any host) appends one game (`extraRound`): within the current block of 10 games everyone gets a seat they
+  have not had (a substitute inherits the seats of the one replaced); the rules allow exactly +1 round, earlier rounds and
+  players unchanged, 20 max.
   `/marathons/` ranks each event (games of one evening with that label) by the sum of «Разом», no nominations
   (`site/src/lib/marathons.ts`); the season page gets a «Марафони» tab when the season has one.
   Minicaps are ranked there too but are not annual-rating events (`/annual/edit/` skips them); they reach

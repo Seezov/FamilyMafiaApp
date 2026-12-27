@@ -35,6 +35,34 @@ export const seriesGameLabel = (type: SeriesType, game: number) => `${SERIES_LAB
 
 export interface Sub { out: string; in: string; from: number }
 
+/** One more game for a saved seating: within the current block of 10 games every player (a substitute counts as the one
+ * they replaced) gets a seat they have not had yet, so the block stays a Latin square; game 11, 21… starts afresh. */
+export function extraRound(rounds: string[][], players: string[], subs: Sub[] = [], rand: () => number = Math.random): string[] {
+  if (players.length !== SEATS) throw new Error(`Потрібно рівно ${SEATS} гравців`);
+  if (rounds.length >= MAX_SERIES_GAMES) throw new Error(`Не більше ${MAX_SERIES_GAMES} ігор`);
+  const now = (name: string) => {
+    let n = name;
+    for (const s of subs) if (s.out === n) n = s.in;
+    return n;
+  };
+  const block = rounds.slice(rounds.length - (rounds.length % SEATS));
+  const used = new Map(players.map((p) => [p, new Set<number>()]));
+  for (const r of block) r.forEach((name, seat) => used.get(now(name))?.add(seat));
+  // Random perfect matching player → free seat (Kuhn's augmenting paths); a Latin rectangle always extends.
+  const order = shuffled(SEATS, rand), seatsOrder = shuffled(SEATS, rand);
+  const owner: (number | undefined)[] = Array(SEATS).fill(undefined);
+  const tryPlace = (pi: number, seen: Set<number>): boolean => {
+    for (const s of seatsOrder) {
+      if (used.get(players[pi])!.has(s) || seen.has(s)) continue;
+      seen.add(s);
+      if (owner[s] === undefined || tryPlace(owner[s]!, seen)) { owner[s] = pi; return true; }
+    }
+    return false;
+  };
+  for (const pi of order) if (!tryPlace(pi, new Set())) throw new Error('Не вдалося розсадити ще одну гру');
+  return owner.map((pi) => players[pi!]);
+}
+
 /** A substitution: [incoming] takes [outgoing]'s seats from game [from] (1-based) on, so seats stay unique. */
 export function substitute(rounds: string[][], players: string[], outgoing: string, incoming: string, from: number) {
   if (!incoming.trim() || incoming === outgoing) throw new Error('Вкажіть, хто заходить');

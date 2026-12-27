@@ -2,7 +2,7 @@
 import { canonicalName, docToForm, draftKey, emptyForm, eveningDate, formToDoc, nextGameNumber, nextRole, parseNumber, pickDraft, syncSeatComment, wrapDraft } from '../lib/hosting/form';
 import { supportFivePoints } from '../lib/hosting/points';
 import { deleteSeries, updateSeries, explainError, explainSaveError, listSeasonGames, listSeries, millis, onUser, saveGame, saveSeries, signIn, signOutUser, type HostUser, type Series } from '../lib/hosting/store';
-import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, seating, seatingTable, seriesGameLabel, substitute, type SeriesType } from '../lib/hosting/seating';
+import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, extraRound, seating, seatingTable, seriesGameLabel, substitute, type SeriesType } from '../lib/hosting/seating';
 import { type FormState, type GameDoc, type Role } from '../lib/hosting/types';
 import { GUEST, isGuest, validate } from '../lib/hosting/validate';
 import { loadRoster } from '../lib/roster/store';
@@ -386,6 +386,7 @@ async function refreshSeries() {
       <div class="line"><b>${esc(SERIES_LABEL[s.type] ?? s.type)}</b> · ${esc(s.date)} · ${esc(s.rounds.length)} ігор
         <button class="btn sm" type="button" data-show>Розсадка</button>
         <button class="btn sm" type="button" data-subopen>Заміна</button>
+        ${s.rounds.length < MAX_SERIES_GAMES ? '<button class="btn sm" type="button" data-addgame>+1 гра</button>' : ''}
         ${s.createdBy === user?.uid || user?.admin ? '<button class="btn sm" type="button" data-del>Видалити</button>' : ''}</div>
       ${s.subs?.length ? `<p class="label">Заміни: ${s.subs.map((x) => `з гри ${esc(x.from)} ${esc(x.out)} → ${esc(x.in)}`).join(' · ')}</p>` : ''}
       <div class="line s-sub" hidden>
@@ -466,6 +467,18 @@ $('series-list').addEventListener('click', async (e) => {
         subs: [...(s.subs ?? []), { out: outgoing, in: incoming, from }] });
       await refreshSeries();
       $('s-msg').innerHTML = `<p>Заміна: з гри ${from} ${esc(outgoing)} → ${esc(incoming)}.</p>`;
+    } catch (err) {
+      $('s-msg').innerHTML = `<p class="msg-error">${esc(err instanceof Error && !('code' in err) ? err.message : explainError(err))}</p>`;
+    }
+  }
+  if (t.hasAttribute('data-addgame')) {
+    const s = series.find((x) => x.id === item.dataset.sid);
+    if (!s || !confirm(`Додати гру ${s.rounds.length + 1} до «${SERIES_LABEL[s.type] ?? s.type} · ${s.date}»?`)) return;
+    try {
+      const seats = extraRound(s.rounds.map((r) => r.seats), s.players, s.subs);
+      await updateSeries(s.id, { players: s.players, rounds: [...s.rounds, { seats }], subs: s.subs });
+      await refreshSeries();
+      $('s-msg').innerHTML = `<p>Додано гру ${s.rounds.length + 1}. У «Новій грі» вона вже є у списку.</p>`;
     } catch (err) {
       $('s-msg').innerHTML = `<p class="msg-error">${esc(err instanceof Error && !('code' in err) ? err.message : explainError(err))}</p>`;
     }
