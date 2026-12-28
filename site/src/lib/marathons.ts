@@ -1,6 +1,6 @@
 // Marathon / series standings for /marathons/: the games of one evening labelled «Марафон · гра N» (or «Серія · гра N» / «Мінікап · гра N»,
 // set on /host/ from the seating) summed per player. No nominations: the sum of each seat's «Разом» (win point, Доп,
-// ОП, protocol, minus penalties), ties broken by wins, then by fewer games.
+// ОП, protocol, minus penalties), ties broken by Доп (+ АД), then wins, then fewer games.
 import type { GamesData } from './types';
 
 /** add: Доп + АД; bm: ОП / ЛХ; pr: protocol bonus; minus: Штраф + protocol penalty (≤ 0); firstKilled: killed first night;
@@ -8,7 +8,7 @@ import type { GamesData } from './types';
 export interface Standing { key: string; name: string; slug?: string; games: number; wins: number; total: number;
   add: number; bm: number; pr: number; minus: number; firstKilled: number; ci: number }
 /** A podium entry: one player, or the players who shared one seat through substitutions (their points summed). */
-export interface Prize { players: { name: string; slug?: string }[]; total: number; wins: number }
+export interface Prize { players: { name: string; slug?: string }[]; total: number; add: number; wins: number }
 /** seats: every entry in order (shared seats merged); prizes: its top 3. */
 export interface Marathon { season: number; date: string; kind: string; games: number; autoLabel: string; standings: Standing[]; seats: Prize[]; prizes: Prize[] }
 
@@ -61,7 +61,7 @@ export function marathons(seasons: GamesData[]): Marathon[] {
           const avg = c.red.length ? c.red.reduce((a, b) => a + b, 0) / c.red.length : 0;
           rows.get(key)!.ci = r2(c.fkLost.reduce((sum, v) => sum + Math.max(0, avg - Math.max(v, 0)), 0));
         }
-        const standings = [...rows.values()].sort((a, b) => b.total - a.total || b.wins - a.wins || a.games - b.games
+        const standings = [...rows.values()].sort((a, b) => b.total - a.total || b.add - a.add || b.wins - a.wins || a.games - b.games
           || a.name.localeCompare(b.name, 'uk'));
         const all = seats(standings, played, games.length);
         out.push({ season: data.season, date: day.date, kind, games: games.length, autoLabel: data.autoLabel, standings,
@@ -95,8 +95,9 @@ function seats(standings: Standing[], played: Map<string, Set<number>>, games: n
     entries.push({
       players: group.map((g) => ({ name: g.name, slug: g.slug })),
       total: r2(group.reduce((a, g) => a + g.total, 0)),
+      add: r2(group.reduce((a, g) => a + g.add, 0)),
       wins: group.reduce((a, g) => a + g.wins, 0),
     });
   }
-  return entries.sort((a, b) => b.total - a.total || b.wins - a.wins);
+  return entries.sort((a, b) => b.total - a.total || b.add - a.add || b.wins - a.wins);
 }

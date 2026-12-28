@@ -10,20 +10,21 @@ const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітн�
 const dayTitle = (d: string) => { const [, m, dd] = d.split('-').map(Number); return `${dd} ${MONTHS_GEN[m - 1]}`; };
 const resultLabel = { city: 'Місто', mafia: 'Мафія', unrated: 'Не рейтинг' } as const;
 
-export interface EveningRow { key: string; slug?: string; name: string; games: number; wins: number; total: number }
+export interface EveningRow { key: string; slug?: string; name: string; games: number; wins: number; add: number; total: number }
 
-/** Points per player over the evening's games (the seats' «Разом» summed), best first. Guests are left out. */
+/** Points per player over the evening's games (the seats' «Разом» summed), best first; ties go to more Доп (+ АД), then wins. Guests are left out. */
 export function eveningRows(games: GameEntry[]): EveningRow[] {
   const rows = new Map<string, EveningRow>();
   for (const g of games) for (const s of g.seats) {
     if (!s.key || !s.player) continue;
-    const r = rows.get(s.key) ?? { key: s.key, slug: s.slug, name: s.player, games: 0, wins: 0, total: 0 };
+    const r = rows.get(s.key) ?? { key: s.key, slug: s.slug, name: s.player, games: 0, wins: 0, add: 0, total: 0 };
     r.games++;
     if (s.won) r.wins++;
+    r.add = Math.round((r.add + (s.add ?? 0) + (s.ad ?? 0)) * 100) / 100;
     r.total = Math.round((r.total + (s.total ?? 0)) * 100) / 100;
     rows.set(s.key, r);
   }
-  return [...rows.values()].sort((a, b) => b.total - a.total || b.wins - a.wins || a.name.localeCompare(b.name, 'uk'));
+  return [...rows.values()].sort((a, b) => b.total - a.total || b.add - a.add || b.wins - a.wins || a.name.localeCompare(b.name, 'uk'));
 }
 
 /** allUrl: the season's games page; allLabel: its link text. live: games read after the last build. */

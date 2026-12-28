@@ -23,7 +23,7 @@ const live = liveDirectory(seasons[0]?.autoLabel ?? 'ОП');
     {events.length === 0 && <Panel><p class="label">Ще не було жодного марафону чи серії.</p></Panel>}
     {events.map((m) => <Fragment set:html={marathonHtml(m, who, gamesHref(m.season))} />)}
   </div>
-  <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Номінацій немає. У призових місцях гравці, що ділили одне місце через заміну, йдуть одним рядком із сумою балів.</p>
+  <p class="label foot">Бали — сума «Разом» за ігри події: перемога, Доп, ОП і протокол мінус штрафи. Якщо бали рівні, вище той, у кого більше Доп, потім — перемог. Номінацій немає. У призових місцях гравці, що ділили одне місце через заміну, йдуть одним рядком із сумою балів.</p>
 </Base>
 
 <script type="application/json" id="live-data" set:html={jsonScript(live)} />

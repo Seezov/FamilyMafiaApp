@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { eveningRows } from './evening';
 import { annualResults, marathons } from './marathons';
 import type { GameEntry, GamesData } from './types';
 
@@ -33,8 +34,21 @@ describe('marathons', () => {
     const [x] = marathons([mc]);
     expect([x.kind, x.games, x.prizes[0].players[0].name]).toEqual(['Мінікап', 2, 'b']);
   });
-  it('sums «Разом», ties go to more wins; guests are left out', () => {
+  it('sums «Разом», guests are left out', () => {
     expect(m.standings.map((r) => [r.key, r.total, r.wins, r.games])).toEqual([['b', 1.6, 1, 2], ['a', 1.3, 1, 2], ['c', 1, 1, 1]]);
+  });
+});
+
+describe('equal points', () => {
+  // The 27.12.2026 minicap: both on 3.2, Мідас with 3 wins, Kulav with more Доп.
+  it('go to more Доп, not more wins, in the standings, prizes and the evening table', () => {
+    const g = (seats: [string, number, number, boolean][]): GameEntry => ({ id: 'x', n: 1, result: 'city', label: 'Мінікап · гра 1',
+      seats: seats.map(([k, total, add, won], i) => ({ n: i + 1, role: 'civilian', key: k, slug: k, player: k, total, add, won })) });
+    const games = [g([['midas', 2, 0.5, true], ['kulav', 1.8, 0.8, true]]), g([['midas', 1.2, 0.6, true], ['kulav', 1.4, 0.6, false]])];
+    const [m] = marathons([{ season: 32, autoLabel: 'ОП', players: [], hosts: [], days: [{ date: '2026-12-27', games }] }]);
+    expect(m.standings.map((r) => [r.key, r.total])).toEqual([['kulav', 3.2], ['midas', 3.2]]);
+    expect(m.prizes[0].players[0].name).toBe('kulav');
+    expect(eveningRows(games).map((r) => r.key)).toEqual(['kulav', 'midas']);
   });
 });
 
