@@ -203,8 +203,9 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
 
   .cells { display: inline-flex; gap: 8px; }
   .cell { display: inline-flex; }
-  .cell select { width: 3.6em !important; border-radius: 0 !important; }
-  .host-form .row select { width: 4em; flex: 0 0 auto; }
+  /* Wide enough for «10» beside the arrow, which is widest on Windows. */
+  .cell select { width: 4.8em !important; border-radius: 0 !important; }
+  .host-form .row select { width: 5em; flex: 0 0 auto; }
   .host-form select#f-number, .host-form select#f-season, .toolbar select { width: auto; min-width: 4em; }
   .dot { width: 22px; height: 30px; min-height: 0; border: 1px solid var(--field-border, var(--border)); border-left: 0; border-radius: 0; cursor: pointer; padding: 0; }
   .dot.red { background: var(--civilian); }
@@ -241,6 +242,7 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
     .seats td input[data-k], .seats td input[data-k=fouls] { width: 100%; padding: 2px 1px; }
     .role { width: 28px; padding: 0; }
     .cell input { width: 2.2em !important; padding: 2px !important; }
+    .cell select { width: 3.6em !important; } /* five in one line */
     .dot { width: 16px; }
     .host-form .lbl { min-width: 0; }
   }
