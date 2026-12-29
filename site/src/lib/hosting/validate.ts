@@ -61,6 +61,7 @@ export function validate(f: FormState, aliases: Map<string, string> = new Map())
   // 0 = a comment about the whole game; otherwise the seat it is about.
   if (f.comments.some((c) => c.text.trim() && c.slot !== 0 && !isSlot(c.slot))) fail('Коментар: номер гравця має бути від 1 до 10', 'comments');
   if (f.supportFive.length > 5 || f.supportFive.some((x) => !isSlot(Math.abs(x)))) fail('Опорна 5: невірні номери', 'supportFive');
+  if (f.supportFive.length && !f.firstKilled) fail('Вкажіть ПУ: опорна 5 уже введена', 'firstKilled');
 
   // Club limits on the host's Доп (ОП and protocol points are not part of them):
   // at most 3.6 in total, given to at most 7 players.

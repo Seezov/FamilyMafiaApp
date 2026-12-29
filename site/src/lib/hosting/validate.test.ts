@@ -90,6 +90,16 @@ describe('validate', () => {
     f.comments = [{ slot: 3, text: 'вдалий хід' }, { slot: 7, text: 'репліка після фолу' }];
     expect(validate(f).errors).toEqual([]);
   });
+  it('опорна 5 without ПУ blocks saving; ПУ without опорна 5 is fine', () => {
+    const f = valid(); f.supportFive = [-5];
+    const r = validate(f);
+    expect(r.errors).toEqual(['Вкажіть ПУ: опорна 5 уже введена']);
+    expect(r.fields.has('firstKilled')).toBe(true);
+    f.firstKilled = 6;
+    expect(validate(f).errors).toEqual([]);
+    f.supportFive = [];
+    expect(validate(f).errors).toEqual([]);
+  });
   it('ОП and protocol points need no comment', () => {
     const f = valid(); f.firstKilled = 6; f.supportFive = [5, 7, 9]; f.seats[1].protocolAdditional = '0.3';
     expect(validate(f).errors).toEqual([]);
