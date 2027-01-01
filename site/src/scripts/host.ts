@@ -492,6 +492,8 @@ $('series-list').addEventListener('click', async (e) => {
 function fillSeriesPicker() {
   const here = series.filter((s) => s.date === form.date);
   $('f-series-wrap').hidden = !here.length;
+  // «Позначка» only on an event day, or when the game already has one (so it can still be edited or cleared).
+  $('f-label-wrap').hidden = !here.length && !form.label?.trim();
   $('f-series').innerHTML = '<option value="">—</option>' + here.flatMap((s) => s.rounds.map((_, g) =>
     `<option value="${esc(s.id)}:${g + 1}"${form.label === seriesGameLabel(s.type, g + 1) ? ' selected' : ''}>${esc(seriesGameLabel(s.type, g + 1))}</option>`)).join('');
 }

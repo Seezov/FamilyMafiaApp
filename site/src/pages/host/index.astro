@@ -74,7 +74,7 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
       <label>Гра <select id="f-number"></select></label>
       <label class="grow">Ведучий <input id="f-host" list="names" autocomplete="off" placeholder="Оберіть ведучого" /></label>
       <label id="f-series-wrap" hidden>Марафон / серія / мінікап <select id="f-series"></select></label>
-      <label>Позначка <input id="f-label" maxlength="60" placeholder="напр. Мінікап" /></label>
+      <label id="f-label-wrap" hidden>Позначка <input id="f-label" maxlength="60" placeholder="напр. Мінікап" /></label>
       <span id="f-result" class="seg" role="radiogroup" aria-label="Перемога">
         <label><input type="radio" name="result" value="city" /><span>Місто</span></label>
         <label><input type="radio" name="result" value="mafia" /><span>Мафія</span></label>
@@ -160,6 +160,7 @@ const data = JSON.stringify({ names, defaultSeason, aliases }).replace(/</g, '\\
   .host-form .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
   .host-form .line.top { align-items: flex-start; }
   .host-form .line label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+  .host-form .line label[hidden] { display: none; }
   .host-form .grow { flex: 1 1 180px; }
   .host-form .grow input { flex: 1; width: 100%; }
   .host-form .lbl { color: var(--muted); min-width: 5.5em; }
