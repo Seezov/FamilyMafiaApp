@@ -1,6 +1,6 @@
 // Firestore calls for /account/ and /account/admin/. Shapes must match firestore.rules.
 import { onAuthStateChanged } from 'firebase/auth';
-import { rememberAccount, rememberAdmin, rememberFinance } from '../admin-flag';
+import { rememberAccount, rememberAdmin, rememberFinance, rememberHost } from '../admin-flag';
 import {
   collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch, type Timestamp,
 } from 'firebase/firestore';
@@ -13,10 +13,11 @@ export type AccountUser = { uid: string; email: string; name: string; admin: boo
 
 export function onAccount(cb: (u: AccountUser | null) => void) {
   onAuthStateChanged(auth, async (u) => {
-    if (!u?.email) { rememberAdmin(false); rememberFinance(false); rememberAccount(null); return cb(null); }
+    if (!u?.email) { rememberAdmin(false); rememberFinance(false); rememberHost(null); rememberAccount(null); return cb(null); }
     const host = await getDoc(doc(db, 'hosts', u.email)).catch(() => null);
     rememberAdmin(host?.exists() === true && host.data().admin === true);
     rememberFinance(host?.exists() === true && host.data().finance === true);
+    rememberHost(host?.exists() ? String(host.data().name ?? u.email) : null);
     cb({ uid: u.uid, email: u.email, name: u.displayName ?? u.email, admin: host?.exists() === true && host.data().admin === true });
   });
 }

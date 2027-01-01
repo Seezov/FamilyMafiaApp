@@ -1,7 +1,7 @@
 // Firebase client for /debug/'s club config. Access control lives in firestore.rules
 // (config/club: public read, admin write).
 import { onAuthStateChanged } from 'firebase/auth';
-import { rememberAccount, rememberAdmin, rememberFinance } from '../admin-flag';
+import { rememberAccount, rememberAdmin, rememberFinance, rememberHost } from '../admin-flag';
 import { rememberBadge } from '../account/store';
 import { doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db, signIn, signOutUser } from '../firebase';
@@ -16,12 +16,13 @@ const stamp = (u: ClubAdmin) => ({ updatedAt: serverTimestamp(), updatedBy: u.ui
 
 export function onClubUser(cb: (u: ClubAdmin | null | 'not-host') => void) {
   onAuthStateChanged(auth, async (u) => {
-    if (!u?.email) { rememberAdmin(false); rememberFinance(false); rememberAccount(null); return cb(null); }
+    if (!u?.email) { rememberAdmin(false); rememberFinance(false); rememberHost(null); rememberAccount(null); return cb(null); }
     void rememberBadge(u.uid, u.displayName ?? u.email);
     const host = await getDoc(doc(db, 'hosts', u.email)).catch(() => null);
-    if (!host?.exists()) { rememberAdmin(false); rememberFinance(false); return cb('not-host'); }
+    if (!host?.exists()) { rememberAdmin(false); rememberFinance(false); rememberHost(null); return cb('not-host'); }
     rememberAdmin(host.data().admin === true);
     rememberFinance(host.data().finance === true);
+    rememberHost(String(host.data().name ?? u.email));
     cb({ uid: u.uid, email: u.email, name: String(host.data().name ?? u.email), admin: host.data().admin === true, finance: host.data().finance === true });
   });
 }

@@ -1,6 +1,8 @@
 import { filtersToSearch, initialView, matchesFilters, parseFilters, type GameFilters } from '../lib/games';
 import { GAMES, ukCount, ukWord } from '../lib/format';
 import type { LiveDirectory } from '../lib/live-games';
+import { ADMIN_FLAG, HOST_FLAG } from '../lib/admin-flag';
+import { canEditCard, editHref } from '../lib/hosting/edit-link';
 
 const players: { name: string; key: string }[] = JSON.parse(document.getElementById('games-players')!.textContent!);
 let games = [...document.querySelectorAll<HTMLDetailsElement>('details.game')];
@@ -64,6 +66,19 @@ if (view.open) {
   history.replaceState(null, '', location.pathname + filtersToSearch(view.filters) + location.hash);
 }
 
+// «Редагувати» for the signed-in host's games (flags set by the Firebase pages; /host/ and the rules check again).
+function addEditLinks() {
+  let me: { host: string | null; admin: boolean };
+  try { me = { host: localStorage.getItem(HOST_FLAG), admin: localStorage.getItem(ADMIN_FLAG) === '1' }; } catch { return; }
+  const season = Number(document.querySelector<HTMLElement>('.days')?.dataset.season);
+  for (const g of games) {
+    const copy = g.querySelector<HTMLElement>('button.copy');
+    if (!copy || copy.nextElementSibling?.classList.contains('edit') || !canEditCard(me, g.dataset.host || undefined, season)) continue;
+    copy.insertAdjacentHTML('afterend', `<a class="copy edit" href="${editHref(import.meta.env.BASE_URL.replace(/\/?$/, '/'), season, g.id)}">Редагувати</a>`);
+  }
+}
+addEditLinks();
+
 // live-games.ts adds the evenings saved after the build: filter them like the rest.
 async function addLive() {
   const el = document.getElementById('games-live');
@@ -82,6 +97,7 @@ async function addLive() {
     else list.insertAdjacentHTML('afterbegin', html);
   }
   games = [...document.querySelectorAll<HTMLDetailsElement>('details.game')];
+  addEditLinks();
   apply(current());
 }
 addLive().catch(() => { /* offline: the built games stay */ });

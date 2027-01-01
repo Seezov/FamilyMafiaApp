@@ -5,6 +5,7 @@ import { deleteSeries, updateSeries, explainError, explainSaveError, listSeasonG
 import { MAX_SERIES_GAMES, SEATS, SERIES_LABEL, extraRound, seating, seatingTable, seriesGameLabel, substitute, type SeriesType } from '../lib/hosting/seating';
 import { type FormState, type GameDoc, type Role } from '../lib/hosting/types';
 import { GUEST, isGuest, validate } from '../lib/hosting/validate';
+import { findByCardId } from '../lib/hosting/edit-link';
 import { loadRoster } from '../lib/roster/store';
 import { aliasPairs, autocompleteNames } from '../lib/roster/roster';
 import { loadClubSeasons } from '../lib/seasons/store';
@@ -372,7 +373,22 @@ onUser(async (u) => {
   fillSeason('l-season', form.season ?? page.defaultSeason);
   void refreshSeries();
   try { await refreshList(); } catch (e) { $('games').innerHTML = `<p class="msg-error">${esc(explainError(e))}</p>`; }
+  await openFromLink();
 });
+
+/** «Редагувати» on the games page: /host/?season=N&edit=<card id> opens that game once. */
+async function openFromLink() {
+  const q = new URLSearchParams(location.search);
+  const id = q.get('edit'), season = Number(q.get('season'));
+  if (!id || !season) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const all = season === (form.season ?? page.defaultSeason) ? games : await listSeasonGames(season);
+    const g = findByCardId(all, id);
+    if (g) openExisting(g);
+    else $('games').insertAdjacentHTML('beforebegin', '<p class="msg-error">Цю гру не знайдено — можливо, її вже змінили або видалили.</p>');
+  } catch (e) { $('games').insertAdjacentHTML('beforebegin', `<p class="msg-error">${esc(explainError(e))}</p>`); }
+}
 
 // ── Marathons / series: 10 players, a new seat for each of them every game ──
 let series: Series[] = [];

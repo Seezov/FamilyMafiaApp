@@ -31,7 +31,7 @@ const live = loadIndex().latestSeasonId === id ? { season: id, ...liveDirectory(
     </label>
     <span id="count" class="count display" aria-live="polite">{ukCount(total, GAMES)}</span>
   </div>
-  <div class="days" set:html={[...data.days].reverse().map((d) => dayHtml(d, data.autoLabel, whoBuild)).join('')} />
+  <div class="days" data-season={id} set:html={[...data.days].reverse().map((d) => dayHtml(d, data.autoLabel, whoBuild)).join('')} />
   <script type="application/json" id="games-players" set:html={jsonScript(data.players)} />
   {live && <script type="application/json" id="games-live" set:html={jsonScript(live)} />}
 </Base>

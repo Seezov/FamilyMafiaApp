@@ -100,6 +100,10 @@ deploy does not wait for it, so check that job for red after a Dart change. `sit
   season's JSON — the repositories hold rating games only). Host comments, event labels and
   «Стіл N» come from the raw sheet rows via `lib/services/sheet_game_extras.dart`; if a season's
   anchors don't match its games the extras are dropped (alignment test names the season).
+- **«Редагувати» on the games page:** for seasons 32+ a card gets an edit link when the browser's `fm-host` flag (host
+  name, set by the Firebase pages' sign-in like `fm-admin`) matches the card's host, or `fm-admin` is set. It opens
+  `/host/?season=N&edit=<card id>`; `findByCardId` maps the card id (`g-<date>-<table>-<n>`, n by gameNumber) back to the
+  Firestore game (`site/src/lib/hosting/edit-link.ts`). Rules still decide who may save.
 - `web/`, `WebFrame` and the `kIsWeb` branches still exist in the app but are no longer deployed.
 - GitHub disables `schedule` workflows in public repos after 60 days without
   repo activity; if the nightly build stops, re-enable it in the Actions tab.

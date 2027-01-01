@@ -4,6 +4,8 @@
 export const ADMIN_FLAG = 'fm-admin';
 export const FINANCE_FLAG = 'fm-finance';
 export const ACCOUNT_KEY = 'fm-account';
+/** The signed-in host's name (hosts/{email}.name): the games page shows «Редагувати» on their games. */
+export const HOST_FLAG = 'fm-host';
 
 // Base.astro defines it; repaints the header after sign-in or sign-out on this page.
 const repaint = () => (window as { fmHeader?: () => void }).fmHeader?.();
@@ -21,4 +23,8 @@ export function rememberFinance(v: boolean) {
 export function rememberAccount(v: { label: string; avatar?: string } | null) {
   try { if (v) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(v)); else localStorage.removeItem(ACCOUNT_KEY); } catch { /* private mode */ }
   repaint();
+}
+
+export function rememberHost(name: string | null) {
+  try { if (name) localStorage.setItem(HOST_FLAG, name); else localStorage.removeItem(HOST_FLAG); } catch { /* private mode */ }
 }
